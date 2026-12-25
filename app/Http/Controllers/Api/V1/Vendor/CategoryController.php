@@ -27,12 +27,9 @@ class CategoryController extends Controller
                     $query->module(config('module.current_module_data')['id']);
                 })
                 ->orderBy('priority', 'desc')
-                ->select('categories.*')
-                ->selectRaw('categories.*, ( SELECT COUNT(*)
-                            FROM items WHERE items.store_id = ?
-                            AND JSON_CONTAINS(items.category_ids, JSON_OBJECT("id", CAST(categories.id AS CHAR)), "$") AND JSON_CONTAINS(items.category_ids, JSON_OBJECT("position", 1), "$") ) AS products_count', [$vendor->stores[0]->id])
                 ->get();
-
+            $counts = StoreCategoryService::itemCounts($vendor->stores[0]->id);
+            $categories->each(fn ($category) => $category->setAttribute('products_count', $counts[$category->id] ?? 0));
 
 
             return response()->json($categories, 200);
@@ -71,9 +68,9 @@ class CategoryController extends Controller
     public function getCategoryWiseProducts(Request $request, $id)
     {
         $vendor = $request['vendor'];
-        $limit = $request['limit'] ?? 25;
+        $limit = min($request['limit'] ?? 25, 200);
         $offset = $request['offset'] ?? 1;
-        $items = Item::where('store_id', $vendor->stores[0]->id)
+        $items = Item::with(Item::LIST_RELATIONS)->where('store_id', $vendor->stores[0]->id)
         ->where('is_approved', 1);
         if($request->sub_category == 1){
             $items = $items->where('category_id', $id);
@@ -84,7 +81,7 @@ class CategoryController extends Controller
             );
         }
 
-        $items = $items->paginate($limit, ['*'], 'page', $offset);
+        $items = $items->orderBy('id')->paginate($limit, ['*'], 'page', $offset);
 
         $formated_items = Helpers::product_data_formatting($items->items(), true, false, app()->getLocale());
 

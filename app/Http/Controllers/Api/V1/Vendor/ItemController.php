@@ -863,7 +863,7 @@ class ItemController extends Controller
         $key = explode(' ', $request['name']);
 
         $products = Item::active()
-        ->with(['rating'])
+        ->with(Item::LIST_RELATIONS)
         ->where('store_id', $request['vendor']->stores[0]->id)
         ->when($request->category_id, function($query)use($request){
             $query->whereHas('category',function($q)use($request){
@@ -885,6 +885,7 @@ class ItemController extends Controller
                 });
             });
         })
+        ->orderBy('id')
         ->limit(50)
         ->get();
 
@@ -916,7 +917,12 @@ class ItemController extends Controller
             });
 
         })
-        ->latest()->get();
+        ->when($request->rating, fn ($query) => $query->where('rating', $request->rating))
+        ->latest()->latest('id');
+
+        // Pages only when asked for: older apps expect the whole list.
+        $page = $request->limit ? $reviews->paginate(min($request->limit, 200), ['*'], 'page', $request->offset ?? 1) : null;
+        $reviews = $page ? $page->items() : $reviews->get();
 
         $storage = [];
         foreach ($reviews as $item) {
@@ -944,6 +950,15 @@ class ItemController extends Controller
             unset($item['item']);
             unset($item['customer']);
             array_push($storage, $item);
+        }
+
+        if ($page) {
+            return response()->json([
+                'total_size' => $page->total(),
+                'limit' => $page->perPage(),
+                'offset' => $page->currentPage(),
+                'reviews' => $storage,
+            ], 200);
         }
 
         return response()->json($storage, 200);
@@ -1223,10 +1238,10 @@ class ItemController extends Controller
             $query->where('is_rejected',1);
         })
 
-        ->type($type)->latest()->select(['id','name' ,'image','price','is_rejected','item_id','category_ids'])->paginate($limit, ['*'], 'page', $offset);
+        ->type($type)->latest()->latest('id')->select(['id','name' ,'image','price','is_rejected','item_id','category_ids'])->paginate($limit, ['*'], 'page', $offset);
         $storage = [];
-        $categories = [];
         foreach($items->items() as $item){
+            $categories = [];
             foreach (json_decode($item['category_ids']) as $value) {
                 $category_name = Category::where('id',$value->id)->pluck('name');
                 $categories[] = ['id' => (string)$value->id, 'position' => $value->position, 'name'=>data_get($category_name,'0','NA')];
@@ -1314,12 +1329,12 @@ class ItemController extends Controller
     }
     public function stock_limit_list(Request $request)
     {
-        $limit = $request['limit']??25;
+        $limit = min($request['limit'] ?? 25, 200);
         $offset = $request['offset']??1;
 
         $category_id = $request->query('category_id', 'all');
         $type = $request->query('type', 'all');
-        $items = Item::where('store_id',$request['vendor']?->stores[0]?->id)->
+        $items = Item::with(Item::LIST_RELATIONS)->where('store_id',$request['vendor']?->stores[0]?->id)->
         when(is_numeric($category_id), function($query)use($category_id){
             return $query->whereHas('category',function($q)use($category_id){
                 return $q->whereId($category_id)->orWhere('parent_id', $category_id);
@@ -1332,7 +1347,7 @@ class ItemController extends Controller
             $items= $items->where('stock',0 );
         }
 
-        $items=  $items->orderby('stock')->latest()->paginate($limit, ['*'], 'page', $offset);
+        $items=  $items->orderby('stock')->orderByDesc('id')->paginate($limit, ['*'], 'page', $offset);
         $category =$category_id !='all'? Category::findOrFail($category_id):null;
 
 

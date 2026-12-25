@@ -167,10 +167,13 @@ class StorePerformanceInsightsService
         $prev = $sum($prevLines);
         $with = self::orderedWith($curLines);
 
-        $storeItems = Item::withoutGlobalScopes()->where('store_id', $store->id)->get(['id', 'name', 'category_id', 'status', 'created_at']);
+        // Only the items that sold: a store can have tens of thousands that did not.
+        $menu = fn () => Item::withoutGlobalScopes()->where('store_id', $store->id);
+        $sold = $menu()->whereIntegerInRaw('id', $cur->keys()->merge($prev->keys())->unique())
+            ->get(['id', 'name', 'category_id', 'status', 'created_at']);
         $top = $cur->sortByDesc('sales')->take(self::TOP_ITEMS);
-        $known = $storeItems->keyBy('id');
-        $categories = Category::withoutGlobalScopes()->whereIn('id', $storeItems->pluck('category_id')->filter()->unique())->get(['id', 'name'])->keyBy('id');
+        $known = $sold->keyBy('id');
+        $categories = Category::withoutGlobalScopes()->whereIn('id', $sold->pluck('category_id')->filter()->unique())->get(['id', 'name'])->keyBy('id');
         $name = fn ($id) => $known[$id]->name ?? null;
 
         $items = $top->map(fn ($c, $id) => [
@@ -186,7 +189,12 @@ class StorePerformanceInsightsService
         ])->filter(fn ($i) => $i['name'] !== '')->values();
 
         // On the menu for the whole period, fewest orders first.
-        $slow = $storeItems->filter(fn ($i) => (int) $i->status === 1 && $i->created_at && Carbon::parse($i->created_at)->lt($utc($from)))
+        // Of those that never sold in either period, the first few by id can make the list.
+        $unsold = $menu()->where('status', 1)->where('created_at', '<', $utc($from))
+            ->whereIntegerNotInRaw('id', $sold->pluck('id'))
+            ->orderBy('id')->limit(self::SLOW_ITEMS)->get(['id', 'name', 'status', 'created_at']);
+        $slow = $sold->concat($unsold)->sortBy('id')
+            ->filter(fn ($i) => (int) $i->status === 1 && $i->created_at && Carbon::parse($i->created_at)->lt($utc($from)))
             ->map(fn ($i) => [
                 'item_id' => $i->id,
                 'name' => $i->name,
@@ -196,7 +204,7 @@ class StorePerformanceInsightsService
             ->sortBy([['orders', 'asc'], ['previous_orders', 'desc']])
             ->take(self::SLOW_ITEMS)->values();
         // A short menu where everything sells is not a slow-mover problem.
-        if ($storeItems->count() <= self::SLOW_ITEMS * 2) {
+        if ($menu()->count() <= self::SLOW_ITEMS * 2) {
             $slow = collect();
         }
 

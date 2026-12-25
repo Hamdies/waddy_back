@@ -961,15 +961,12 @@ class VendorController extends Controller
 
     public function get_items(Request $request)
     {
-        $limit=$request->limit?$request->limit:25;
+        $limit = min($request->limit ?: 25, 200);
         $offset=$request->offset?$request->offset:1;
 
         $type = $request->query('type', 'all');
         $category_id = $request->category_id??0;
-        // Everything the formatter reads per item, loaded once for the page:
-        // it lazy-loaded them item by item (218 queries for 8 items on prod).
-        $paginator = Item::with(['tags', 'module', 'unit', 'store.storeConfig', 'store.discount', 'pharmacy_item_details',
-            'ecommerce_item_details', 'nutritions', 'allergies', 'generic', 'taxVats']);
+        $paginator = Item::with(['tags', ...Item::LIST_RELATIONS]);
 
           if($category_id != 0)
         {
@@ -987,7 +984,9 @@ class VendorController extends Controller
             });
         });
 
-       $paginator = $paginator->type($type)->Approved()->where('store_id', $request['vendor']->stores[0]->id)->latest()->paginate($limit, ['*'], 'page', $offset);
+       $paginator = $paginator->type($type)->Approved()->where('store_id', $request['vendor']->stores[0]->id)
+            // Newest first by id: imported products share created_at, so sorting by it repeated some across pages and skipped others.
+            ->orderByDesc('id')->paginate($limit, ['*'], 'page', $offset);
         $data = [
             'total_size' => $paginator->total(),
             'limit' => $limit,

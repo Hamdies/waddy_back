@@ -287,6 +287,10 @@ class Item extends Model
         return $this->hasMany(OrderDetail::class);
     }
 
+    /** What Helpers::product_data_formatting reads per item; load it with any list, or it queries item by item. */
+    public const LIST_RELATIONS = ['module', 'unit', 'store.storeConfig', 'store.discount', 'pharmacy_item_details',
+        'ecommerce_item_details', 'nutritions', 'allergies', 'generic', 'taxVats'];
+
     protected static function booted()
     {
         if (auth('vendor')->check() || auth('vendor_employee')->check()) {

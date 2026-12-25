@@ -127,6 +127,27 @@ class StoreCategoryService
         })->values()->all();
     }
 
+    /**
+     * How many of the store's items each category holds, its subcategories included.
+     *
+     * @return array<int, int> category id => items
+     */
+    public static function itemCounts(int $storeId): array
+    {
+        $own = Item::withoutGlobalScopes()->where('store_id', $storeId)->whereNotNull('category_id')
+            ->selectRaw('category_id, COUNT(*) as n')->groupBy('category_id')->toBase()->pluck('n', 'category_id');
+        $parents = Category::withoutGlobalScopes()->whereIn('id', $own->keys())->toBase()->pluck('parent_id', 'id');
+
+        $counts = [];
+        foreach ($own as $id => $n) {
+            $counts[$id] = ($counts[$id] ?? 0) + (int) $n;
+            if ($parent = $parents[$id] ?? 0) {
+                $counts[$parent] = ($counts[$parent] ?? 0) + (int) $n;
+            }
+        }
+        return $counts;
+    }
+
     /** Items filed under the category or any of its subcategories. */
     public static function itemCount(Store $store, Category $category): int
     {
