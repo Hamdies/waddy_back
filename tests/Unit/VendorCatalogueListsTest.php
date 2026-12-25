@@ -173,4 +173,13 @@ class VendorCatalogueListsTest extends VendorApiTestCase
         // Sold before but not now comes first, then those that never sold, by id. (Product 1 was created today.)
         $this->assertSame([1009, 1003, 1004], $body['slow_items']->pluck('item_id')->all());
     }
+
+    /** LC-4: the store app opens a product from this call and names its taxes. */
+    public function test_product_details_name_the_taxes(): void
+    {
+        DB::table('taxes')->insert(['id' => 1, 'name' => 'VAT', 'tax_rate' => 14]);
+        $this->callAs('tok1', 'GET', 'item/details/1')->assertStatus(200)->assertJsonPath('tax_data', []);
+        DB::table('taxables')->insert(['taxable_type' => (new \App\Models\Item)->getMorphClass(), 'taxable_id' => 1, 'tax_id' => 1]);
+        $this->callAs('tok1', 'GET', 'item/details/1')->assertStatus(200)->assertJsonPath('tax_data.0.name', 'VAT');
+    }
 }

@@ -458,6 +458,8 @@ class ItemController extends Controller
         try {
             $item = StoreOwned::find(Item::withoutGlobalScope('translate')->with(['tags','taxVats']), $id, $request);
             $item = Helpers::product_data_formatting_translate($item, false, false, app()->getLocale());
+            // The product screen names the taxes, as the list does.
+            $item['tax_data'] = empty($item['tax_ids']) ? [] : \Modules\TaxModule\Entities\Tax::whereIn('id', $item['tax_ids'])->get(['id', 'name', 'tax_rate']);
             return response()->json($item, 200);
         } catch (\Exception $e) {
             return response()->json([
