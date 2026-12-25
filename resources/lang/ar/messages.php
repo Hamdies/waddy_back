@@ -6162,4 +6162,5 @@
   'feed_before' => 'قبل',
   'feed_after' => 'بعد',
   'feed_first_rows' => 'عرض أول :count.',
+  'menu_changed_since' => 'القائمة اتغيرت. راجعها وحاول تاني.',
 );

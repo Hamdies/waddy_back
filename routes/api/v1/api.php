@@ -331,6 +331,14 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
             Route::delete('delete', 'DeliveryManController@delete');
             Route::post('search', 'DeliveryManController@search');
         });
+        // LC-3: the Menu tab and Stock count
+        Route::group(['prefix' => 'menu'], function () {
+            Route::get('summary', 'MenuController@summary');
+            Route::get('items', 'MenuController@items');
+            Route::put('status', 'MenuController@status');
+            Route::put('stock', 'MenuController@stock');
+        });
+
         // Food
         Route::group(['prefix'=>'item'], function(){
             Route::post('store', 'ItemController@store');

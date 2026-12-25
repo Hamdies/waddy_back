@@ -44,6 +44,7 @@ abstract class VendorApiTestCase extends TestCase
         'ecommerce_item_details' => 'item_id temp_product_id brand_id',
         'taxes' => 'name tax_rate',
         'xp_settings' => 'key value',
+        'store_category_settings' => 'store_id category_id priority sort hidden schedule',
         'units' => 'unit', 'categories' => 'name parent_id position status image store_id module_id priority slug featured',
         'reviews' => 'item_id user_id order_id store_id rating comment reply replied_at review_id status',
         'add_ons' => 'name price store_id status addon_category_id',
@@ -73,7 +74,9 @@ abstract class VendorApiTestCase extends TestCase
             Schema::create($name, function ($t) use ($columns) {
                 $t->id();
                 foreach (explode(' ', $columns) as $column) {
-                    $t->string($column)->nullable();
+                    // Numbers must compare as numbers, as they do in MySQL.
+                    in_array($column, ['stock', 'status', 'is_approved', 'category_id', 'parent_id', 'position'], true)
+                        ? $t->integer($column)->nullable() : $t->string($column)->nullable();
                 }
                 $t->timestamps();
             });

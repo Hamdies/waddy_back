@@ -21,7 +21,7 @@ class ItemAvailabilityService
     {
         $item->status = 0;
         $item->unavailable_since = now();
-        $item->available_again_at = self::until($for, now(), self::openings($item->store));
+        $item->available_again_at = $item->store ? self::backAt($item->store, $for) : self::until($for, now(), []);
         $item->save();
     }
 
@@ -58,6 +58,12 @@ class ItemAvailabilityService
             }
         }
         return $local->addDay()->setTime(6, 0)->setTimezone(AppClock::storageTimezone());
+    }
+
+    /** When something this store hides now comes back. */
+    public static function backAt(Store $store, string $for): ?Carbon
+    {
+        return self::until($for, now(), self::openings($store));
     }
 
     /** @return array<int, string> */

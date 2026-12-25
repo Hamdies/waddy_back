@@ -8844,4 +8844,5 @@ Smartly or Earn. ',
   'feed_before' => 'Before',
   'feed_after' => 'After',
   'feed_first_rows' => 'Showing the first :count.',
+  'menu_changed_since' => 'The list has changed. Check it and try again.',
 );
