@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
 use Illuminate\Support\Facades\Validator;
 use App\Scopes\StoreScope;
+use App\Support\StoreOwned;
 use App\Models\Translation;
 use App\Services\StoreAddonGroupService;
 
@@ -160,7 +161,7 @@ class AddOnController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
 
-        $addon = AddOn::withoutGlobalScope(StoreScope::class)->find($request->id);
+        $addon = StoreOwned::find(AddOn::withoutGlobalScope(StoreScope::class), $request->id, $request);
         $addon->name = $data[0]['value'];;
         $addon->price = $request->price;
         $addon->addon_category_id = $request->addon_category_id;
@@ -219,7 +220,7 @@ class AddOnController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
-        $addon = AddOn::withoutGlobalScope(StoreScope::class)->withoutGlobalScope('translate')->findOrFail($request->id);
+        $addon = StoreOwned::find(AddOn::withoutGlobalScope(StoreScope::class)->withoutGlobalScope('translate'), $request->id, $request);
         $addon->translations()->delete();
         $addon?->taxVats()->delete();
         $addon->delete();
@@ -245,7 +246,7 @@ class AddOnController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
 
-        $addon_data = AddOn::withoutGlobalScope(StoreScope::class)->findOrFail($request->id);
+        $addon_data = StoreOwned::find(AddOn::withoutGlobalScope(StoreScope::class), $request->id, $request);
         $addon_data->status = $request->status;
         $addon_data->save();
 

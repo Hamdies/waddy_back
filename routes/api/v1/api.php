@@ -81,10 +81,11 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
     Route::group(['prefix' => 'vendor','namespace' => 'Vendor'], function () {
         Route::get('package-view', 'SubscriptionController@package_view');
         Route::post('business_plan', 'SubscriptionController@business_plan');
-        Route::post('subscription/payment/api', 'SubscriptionController@subscription_payment_api')->name('subscription_payment_api');
-        Route::post('package-renew', 'SubscriptionController@package_renew_change_update_api');
-        Route::post('cancel-subscription', 'SubscriptionController@cancelSubscription');
-        Route::get('check-product-limits', 'SubscriptionController@checkProductLimits');
+        // LC-1: these act on the signed-in store only.
+        Route::middleware('vendor.api')->group(function () {
+            Route::post('cancel-subscription', 'SubscriptionController@cancelSubscription');
+            Route::get('check-product-limits', 'SubscriptionController@checkProductLimits');
+        });
     });
 
     // Module

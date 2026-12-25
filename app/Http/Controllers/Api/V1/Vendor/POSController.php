@@ -55,7 +55,7 @@ class POSController extends Controller
         foreach ($cart as $c) {
             if(is_array($c))
             {
-                $product = Item::find($c['item_id']);
+                $product = Item::where('store_id', $store->id)->whereKey($c['item_id'])->first();
                 if ($product) {
                     if (count(json_decode($product['variations'], true)) > 0) {
                         $price = Helpers::variation_price($product, json_encode($c['variation']));
@@ -65,7 +65,7 @@ class POSController extends Controller
 
                     $product->tax = $store->tax;
                     $product = Helpers::product_data_formatting($product);
-                    $addon_data = Helpers::calculate_addon_price(\App\Models\AddOn::whereIn('id',$c['add_on_ids'])->get(), $c['add_on_qtys']);
+                    $addon_data = Helpers::calculate_addon_price(\App\Models\AddOn::where('store_id', $store->id)->whereIn('id',$c['add_on_ids'])->get(), $c['add_on_qtys']);
                     $or_d = [
                         'item_id' => $product->id,
                         'item_campaign_id' => null,

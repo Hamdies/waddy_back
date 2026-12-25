@@ -10,6 +10,7 @@ use App\Models\Allergy;
 use App\Models\Category;
 use App\Models\Nutrition;
 use App\Scopes\StoreScope;
+use App\Support\StoreOwned;
 use App\Models\GenericName;
 use App\Models\TempProduct;
 use App\Models\Translation;
@@ -437,7 +438,7 @@ class ItemController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
 
-        $product = Item::find($request->id);
+        $product = StoreOwned::find(Item::class, $request->id, $request);
         // `for` (2h / today / manual) is optional, so older apps keep working.
         if ($request->status) {
             ItemAvailabilityService::show($product);
@@ -452,11 +453,10 @@ class ItemController extends Controller
         ], 200);
     }
 
-    public function get_item($id)
+    public function get_item(Request $request, $id)
     {
         try {
-            $item = Item::withoutGlobalScope('translate')->with(['tags','taxVats'])->where('id',$id)
-            ->first();
+            $item = StoreOwned::find(Item::withoutGlobalScope('translate')->with(['tags','taxVats']), $id, $request);
             $item = Helpers::product_data_formatting_translate($item, false, false, app()->getLocale());
             return response()->json($item, 200);
         } catch (\Exception $e) {
@@ -505,6 +505,9 @@ class ItemController extends Controller
         if ($request['price'] <= $dis || count($data) < 1 || $validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 402);
         }
+        // Before anything is saved, so another store's id leaves nothing behind.
+        $p = StoreOwned::find(Item::class, $request->id, $request);
+
         $tag_ids = [];
         if ($request->tags != null) {
             $tags = explode(",", $request->tags);
@@ -555,8 +558,6 @@ class ItemController extends Controller
             array_push($generic_ids, $generic_name->id);
         }
 
-
-        $p = Item::findOrFail($request->id);
 
         $p->name = $data[0]['value'];
 
@@ -819,10 +820,10 @@ class ItemController extends Controller
 
 
         if($request?->temp_product){
-            $product = TempProduct::findOrFail($request->id);
+            $product = StoreOwned::find(TempProduct::class, $request->id, $request);
         }
         else{
-            $product = Item::findOrFail($request->id);
+            $product = StoreOwned::find(Item::class, $request->id, $request);
             $product?->temp_product?->translations()?->delete();
             $product?->temp_product()?->delete();
             $product?->carts()?->delete();
@@ -968,7 +969,7 @@ class ItemController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
-        $product = Item::find($request->id);
+        $product = StoreOwned::find(Item::class, $request->id, $request);
         $product->organic = $request->organic??0;
         $product->save();
 
@@ -996,7 +997,7 @@ class ItemController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
-        $product = Item::find($request->id);
+        $product = StoreOwned::find(Item::class, $request->id, $request);
         $product->recommended = $request->status;
         $product->save();
 
@@ -1244,9 +1245,9 @@ class ItemController extends Controller
         return response()->json($data,200);
     }
 
-    public function requested_item_view($id){
+    public function requested_item_view(Request $request, $id){
 
-        $product=TempProduct::withoutGlobalScope('translate')->with(['translations','store','unit'])->findOrFail($id);
+        $product=StoreOwned::find(TempProduct::withoutGlobalScope('translate')->with(['translations','store','unit']), $id, $request);
         $product=  Helpers::product_data_formatting($product, false, false, app()->getLocale() , true);
         return response()->json($product,200);
 
@@ -1263,7 +1264,10 @@ class ItemController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
 
-        $review = Review::findOrFail($request->id);
+        // A review belongs to the store that sells the reviewed item; reviews.store_id is only set by a reply.
+        $review = StoreOwned::orNotFound(
+            Review::whereHas('item', fn ($q) => $q->where('store_id', StoreOwned::storeId($request)))->whereKey($request->id)->first()
+        );
         $review->reply = $request->reply;
         $review->replied_at = now();
         $review->store_id = $request['vendor']?->stores[0]?->id;
@@ -1283,7 +1287,7 @@ class ItemController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
-        $product = Item::find($request['product_id']);
+        $product = StoreOwned::find(Item::class, $request['product_id'], $request);
 
         if( count(json_decode($product->variations , true) ?? []) > 0  &&  !$request['type']){
             $validator->getMessageBag()->add('type', translate("Variation types_are_required"));

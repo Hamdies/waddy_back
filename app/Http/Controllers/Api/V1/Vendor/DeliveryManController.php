@@ -154,7 +154,7 @@ class DeliveryManController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)],403);
         }
 
-        $delivery_man = DeliveryMan::find($request->delivery_man_id);
+        $delivery_man = DeliveryMan::where('store_id', $request->vendor->stores[0]->id)->whereKey($request->delivery_man_id)->first();
         if(!$delivery_man)
         {
             return response()->json([
@@ -229,7 +229,7 @@ class DeliveryManController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)],403);
         }
 
-        $delivery_man = DeliveryMan::find($id);
+        $delivery_man = DeliveryMan::where('store_id', $request->vendor->stores[0]->id)->whereKey($id)->first();
         if(!$delivery_man)
         {
             return response()->json([
@@ -288,7 +288,7 @@ class DeliveryManController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)],403);
         }
 
-        $delivery_man = DeliveryMan::find($request->delivery_man_id);
+        $delivery_man = DeliveryMan::where('store_id', $request->vendor->stores[0]->id)->whereKey($request->delivery_man_id)->first();
         if(!$delivery_man)
         {
             return response()->json([

@@ -6,6 +6,7 @@ use App\Models\Banner;
 use App\Models\Translation;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
+use App\Support\StoreOwned;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Validator;
 
@@ -61,14 +62,11 @@ class BannerController extends Controller
         return response()->json(['message' => translate('messages.banner_added_successfully')], 200);
     }
 
-    public function edit($id)
+    public function edit(Request $request, $id)
     {
-        $banner = Banner::withoutGlobalScope('translate')->with('translations')->find($id);
+        $banner = StoreOwned::find(Banner::withoutGlobalScope('translate')->with('translations')->where('created_by', 'store'), $id, $request, 'data');
 
-        if ($banner) {
-            return response()->json($banner, 200);
-        }
-        return response()->json(['message' => translate('messages.banner_not_found.')], 400);
+        return response()->json($banner, 200);
     }
 
     public function update(Request $request)
@@ -85,7 +83,7 @@ class BannerController extends Controller
 
         $data = json_decode($request->translations, true);
 
-        $banner = Banner::find($request->id);
+        $banner = StoreOwned::find(Banner::where('created_by', 'store'), $request->id, $request, 'data');
         $banner->title = $data[0]['value'];
         $banner->image = $request->has('image') ? Helpers::update('banner/', $banner->image, 'png', $request->file('image')) : $banner->image;
         $banner->default_link = $request->default_link;
@@ -113,7 +111,7 @@ class BannerController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
-        $banner = Banner::findOrFail($request->id);
+        $banner = StoreOwned::find(Banner::where('created_by', 'store'), $request->id, $request, 'data');
 
         Helpers::check_and_delete('banner/' , $banner['image']);
 
@@ -133,7 +131,7 @@ class BannerController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
-        $banner = Banner::findOrFail($request->id);
+        $banner = StoreOwned::find(Banner::where('created_by', 'store'), $request->id, $request, 'data');
         $banner->status = $request->status;
         $banner->save();
 

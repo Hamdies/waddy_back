@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Vendor;
 use App\Models\DisbursementWithdrawalMethod;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
+use App\Support\StoreOwned;
 use App\Models\WithdrawalMethod;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
@@ -115,7 +116,7 @@ class WithdrawMethodController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
-        $method = DisbursementWithdrawalMethod::find($request->id);
+        $method = StoreOwned::find(DisbursementWithdrawalMethod::class, $request->id, $request);
         $method->is_default = $request->is_default;
         $method->save();
         DisbursementWithdrawalMethod::whereNot('id', $request->id)->where('store_id',$store['id'])->update(['is_default' => 0]);
@@ -132,7 +133,7 @@ class WithdrawMethodController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
 
-        $method = DisbursementWithdrawalMethod::find($request->id);
+        $method = StoreOwned::find(DisbursementWithdrawalMethod::class, $request->id, $request);
         $method->delete();
         return response()->json(['message'=>translate('messages.method_deleted_successfully')], 200);
     }

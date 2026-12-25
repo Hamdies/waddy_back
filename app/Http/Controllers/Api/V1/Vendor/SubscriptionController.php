@@ -8,6 +8,8 @@ use App\Models\StoreWallet;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
 use App\Models\BusinessSetting;
+use App\Support\StoreOwned;
+use App\Http\Middleware\VendorTokenIsValid;
 use App\Mail\SubscriptionCancel;
 use App\Models\StoreSubscription;
 use Illuminate\Support\Facades\DB;
@@ -46,6 +48,20 @@ class SubscriptionController extends Controller
         }
 
         $store = Store::Where('id', $request->store_id)->first();
+        if (!$store) {
+            return StoreOwned::notFound();
+        }
+        // LC-1: registration picks the first plan before there is a login. Once a
+        // store has a plan, only that store can change it.
+        if ($store->store_business_model != 'none') {
+            $refused = app(VendorTokenIsValid::class)->handle($request, fn () => null);
+            if ($refused) {
+                return $refused;
+            }
+            if (StoreOwned::storeId($request) !== (int) $store->id) {
+                return StoreOwned::notFound();
+            }
+        }
         if ($request->business_plan == 'subscription' && $request->package_id != null) {
             $package = SubscriptionPackage::withoutGlobalScope('translate')->find($request->package_id);
             $pending_bill = SubscriptionBillingAndRefundHistory::where([
@@ -169,6 +185,9 @@ class SubscriptionController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
 
+        // The store comes from the login, never from the request.
+        $request->merge(['store_id' => StoreOwned::storeId($request)]);
+
         StoreSubscription::where(['id' => $request->subscription_id, 'store_id' => $request->store_id])->update([
             'is_canceled' => 1,
             'canceled_by' => 'store',
@@ -236,6 +255,9 @@ class SubscriptionController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
+
+        // The store comes from the login, never from the request.
+        $request->merge(['store_id' => StoreOwned::storeId($request)]);
 
         $disable_item_count = 0;
         if (data_get(Helpers::subscriptionConditionsCheck(store_id: $request->store_id, package_id: $request->package_id), 'disable_item_count') > 0) {

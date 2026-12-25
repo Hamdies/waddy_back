@@ -72,6 +72,13 @@ class VendorTokenIsValid
             $request['vendor']=$vendor->vendor;
             $request['vendor_employee']=$vendor;
             Config::set('module.current_module_data', $vendor->vendor->stores[0]->module);
+        } else {
+            // LC-1: any other value used to pass with no check of the token at all.
+            return response()->json([
+                'errors' => [
+                    ['code' => 'vendor_type', 'message' => translate('messages.vendor_type_required')]
+                ]
+            ], 403);
         }
         return $next($request);
     }

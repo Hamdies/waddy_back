@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Coupon;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
+use App\Support\StoreOwned;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 use App\Models\Translation;
@@ -99,7 +100,7 @@ class CouponController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
-        $coupon = Coupon::find($request->coupon_id);
+        $coupon = StoreOwned::find(Coupon::where('created_by', 'vendor'), $request->coupon_id, $request);
         $coupon['data'] = json_decode($coupon['data'],true);
         $coupon['customer_id'] = json_decode($coupon['customer_id'],true);
         return response()->json([$coupon],200);
@@ -113,7 +114,7 @@ class CouponController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
-        $coupon = Coupon::withoutGlobalScope('translate')->find($request->coupon_id);
+        $coupon = StoreOwned::find(Coupon::withoutGlobalScope('translate')->where('created_by', 'vendor'), $request->coupon_id, $request);
         $coupon['data'] = json_decode($coupon['data'],true);
         $coupon['customer_id'] = json_decode($coupon['customer_id'],true);
         return response()->json([$coupon],200);

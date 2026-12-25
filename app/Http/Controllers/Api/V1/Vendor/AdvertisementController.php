@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use App\Models\Advertisement;
 use App\Rules\WordValidation;
 use App\CentralLogics\Helpers;
+use App\Support\StoreOwned;
 use Illuminate\Support\Carbon;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Mail;
@@ -224,7 +225,7 @@ class AdvertisementController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
 
         }
-        $advertisement =Advertisement::where('id',$id)->first();
+        $advertisement = StoreOwned::find(Advertisement::class, $id, $request);
 
         $advertisement->title = $data[0]['value'];
         $advertisement->description = $data[1]['value'];
@@ -302,8 +303,7 @@ class AdvertisementController extends Controller
 
     public function destroy(Request $request,$id)
     {
-        $store_id = $request?->vendor?->stores[0]?->id;
-        $advertisement =Advertisement::where('id',$id)->where('store_id', $store_id)->first();
+        $advertisement = StoreOwned::find(Advertisement::class, $id, $request);
 
         if($advertisement?->cover_image)
         {
@@ -322,8 +322,7 @@ class AdvertisementController extends Controller
 
         $advertisement?->delete();
 
-        $adds=Advertisement::whereNotNull('priority')->where('module_id',$module_id)
-        ->orderByRaw('ISNULL(priority), priority ASC')->get();
+        $adds=Advertisement::whereNotNull('priority')->where('module_id',$module_id)->orderBy('priority')->get();
 
         $newPriority = 1;
         foreach ($adds as $advertisement) {
@@ -348,8 +347,7 @@ class AdvertisementController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
 
-        $store_id = $request?->vendor?->stores[0]?->id;
-        $advertisement =Advertisement::where('id',$request->id)->where('store_id', $store_id)->first();
+        $advertisement = StoreOwned::find(Advertisement::class, $request->id, $request);
         $advertisement->status = in_array($request->status,['paused','approved']) ? $request->status : $advertisement->status;
         $advertisement->pause_note = $request?->pause_note ?? null;
         $advertisement?->save();
@@ -384,7 +382,7 @@ class AdvertisementController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
 
-        $advertisement= Advertisement::where('id', $request->id)->first();
+        $advertisement = StoreOwned::find(Advertisement::class, $request->id, $request);
         $store_id = $request?->vendor?->stores[0]?->id;
 
 
