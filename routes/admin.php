@@ -152,6 +152,18 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::get('{id}/merge', 'CatalogController@mergePreview')->whereNumber('id')->name('merge-preview');
                 Route::post('{id}/merge', 'CatalogController@merge')->whereNumber('id')->name('merge');
             });
+
+            // Grocers' price and stock files (StoreFeedService)
+            Route::group(['prefix' => 'feeds', 'as' => 'feeds.'], function () {
+                Route::get('/', 'StoreFeedController@index')->name('index');
+                Route::post('/', 'StoreFeedController@store')->name('store');
+                Route::get('{id}', 'StoreFeedController@show')->whereNumber('id')->name('show');
+                Route::post('{id}', 'StoreFeedController@update')->whereNumber('id')->name('update');
+                Route::post('{id}/upload', 'StoreFeedController@upload')->whereNumber('id')->name('upload');
+                Route::get('{id}/files/{file}', 'StoreFeedController@file')->whereNumber(['id', 'file'])->name('file');
+                Route::post('{id}/files/{file}/rerun', 'StoreFeedController@rerun')->whereNumber(['id', 'file'])->name('rerun');
+                Route::post('{id}/products/{product}', 'StoreFeedController@match')->whereNumber(['id', 'product'])->name('match');
+            });
         });
 
         Route::group(['prefix' => 'promotional-banner', 'as' => 'promotional-banner.', 'middleware' => ['module:banner']], function () {

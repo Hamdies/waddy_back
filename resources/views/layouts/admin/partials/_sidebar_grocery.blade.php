@@ -492,6 +492,12 @@
                                 <span class="text-truncate">{{ translate('messages.catalogue') }}</span>
                             </a>
                         </li>
+                        <li class="nav-item {{ Request::is('admin/item/feeds*') ? 'active' : '' }}">
+                            <a class="nav-link " href="{{ route('admin.item.feeds.index') }}" title="{{ translate('messages.feed_title') }}">
+                                <span class="tio-circle nav-indicator-icon"></span>
+                                <span class="text-truncate">{{ translate('messages.feed_title') }}</span>
+                            </a>
+                        </li>
                         {{-- @if (\App\CentralLogics\Helpers::get_mail_status('product_gallery')) --}}
                         <li class="nav-item {{  Request::is('admin/item/product-gallery') ? 'active' : '' }}">
                             <a class="nav-link " href="{{ route('admin.item.product_gallery') }}" title="{{ translate('messages.Product_Gallery') }}">

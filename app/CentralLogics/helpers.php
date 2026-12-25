@@ -1528,7 +1528,34 @@ class Helpers
             ]
         ];
 
-        return self::sendNotificationToHttp($postData);
+        return self::sendNotificationToHttp(self::as_rider_alarm($postData, (string) $data['type']));
+    }
+
+    /**
+     * Rider order requests and assignments as a data-only push on Android, so
+     * the rider app's background handler shows them as a looping (insistent)
+     * alarm. With a notification block Android shows the push itself, rings
+     * once, and the app's code never runs. iOS keeps its alert through the
+     * apns block. This replaced a mediaPlayback foreground service, which
+     * Google Play rejected. Off until config('order.rider_alarm_push').
+     *
+     * The admin panel also gets 'order_request' on its own topic; that one
+     * keeps its notification block.
+     */
+    private static function as_rider_alarm(array $postData, string $type, ?string $topic = null): array
+    {
+        if (!config('order.rider_alarm_push')
+            || !in_array($type, ['order_request', 'assign'], true)
+            || ($topic !== null && str_starts_with($topic, 'admin_'))) {
+            return $postData;
+        }
+        $notification = $postData['message']['notification'] ?? [];
+        unset($postData['message']['notification']);
+        $postData['message']['apns']['payload']['aps']['alert'] = [
+            'title' => (string) ($notification['title'] ?? ''),
+            'body' => (string) ($notification['body'] ?? ''),
+        ];
+        return $postData;
     }
 
     private static function push_rings(array $data, $order_id): bool
@@ -1639,7 +1666,7 @@ class Helpers
                 ]
             ];
         }
-        return self::sendNotificationToHttp($postData);
+        return self::sendNotificationToHttp(self::as_rider_alarm($postData, (string) $type, (string) $topic));
     }
 
 

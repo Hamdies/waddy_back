@@ -14,6 +14,13 @@ return [
     |--------------------------------------------------------------------------
     */
     
+    // Rider order requests and assignments go to Android as data-only, so
+    // the rider app posts them itself as a looping (insistent) alarm. Turn on
+    // only once riders have the app build with the background handler
+    // (Waddy Rider 3.3, versionCode 5 or later): older builds show nothing for
+    // a data-only push while in the background.
+    'rider_alarm_push' => env('RIDER_ALARM_PUSH', false),
+
     // Maximum orders a delivery man can accept at once
     'dm_maximum_orders' => env('DM_MAXIMUM_ORDERS', 10),
     
