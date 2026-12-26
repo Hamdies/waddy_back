@@ -20,10 +20,10 @@
     <label for="total_qty" class="input-label" >
         {{translate('Total_Quantity')}}
     </label>
-    <input type="number" min="1" class="form-control" id="total_qty" name="current_stock" value="{{$product->stock}}" id="quantity" {{count(json_decode($product['variations'],true)) > 0 ? 'readonly' : ""}}>
+    <input type="number" min="1" class="form-control" id="total_qty" name="current_stock" value="{{$product->stock}}" id="quantity" {{count(json_decode($product["variations"] ?? "[]", true) ?: []) > 0 ? 'readonly' : ""}}>
 </div>
 
-@if (count(json_decode($product['variations'],true)) > 0)
+@if (count(json_decode($product["variations"] ?? "[]", true) ?: []) > 0)
 
 <div class="table-responsive mb-5">
     <table class="table table-borderless table-thead-bordered table-nowrap table-align-middle mb-0">

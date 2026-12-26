@@ -955,38 +955,14 @@ class ItemController extends Controller
         ]);
     }
 
-    public function list(Request $request)
+    /** The page only; its products come from MenuController. */
+    public function list()
     {
-        $category_id = $request->query('category_id', 'all');
-        $type = $request->query('type', 'all');
-        $sub_category_id = $request->query('sub_category_id', 'all');
-        $key = explode(' ', $request['search']);
-        $items = Item::when(is_numeric($category_id), function ($query) use ($category_id) {
-                return $query->whereHas('category', function ($q) use ($category_id) {
-                    return $q->whereId($category_id)->orWhere('parent_id', $category_id);
-                });
-            })
-            ->when(is_numeric($sub_category_id), function ($query) use ($sub_category_id) {
-                return $query->where('category_id', $sub_category_id);
-            })
-            ->where('is_approved', 1)
-            ->when(isset($key), function ($q) use ($key) {
-                    $q->where(function ($q) use ($key) {
-                    foreach ($key as $value) {
-                        $q->where('name', 'like', "%{$value}%");
-                    }
-                });
-            })
+        $store = Helpers::get_store_data();
+        $showVeg = $store->module->module_type === 'food' && config('toggle_veg_non_veg');
 
-            ->type($type)->latest()->paginate(config('default_pagination'));
-        $sub_categories = $category_id != 'all' ? Category::where('parent_id', $category_id)->get(['id', 'name']) : [];
-
-        $taxData = Helpers::getTaxSystemType();
-        $productWiseTax = $taxData['productWiseTax'];
-
-
-        $category = $category_id != 'all' ? Category::findOrFail($category_id) : null;
-        return view('vendor-views.product.list', compact('items', 'category', 'type', 'sub_categories','productWiseTax'));
+        return view('vendor-views.product.list', ['showVeg' => $showVeg, 'showStock' => (bool) config("module.{$store->module->module_type}.stock"),
+            'showTax' => Helpers::getTaxSystemType(false)['productWiseTax']]);
     }
 
     public function search(Request $request)

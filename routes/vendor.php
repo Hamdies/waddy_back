@@ -124,6 +124,10 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
             Route::get('edit/{id}', 'ItemController@edit')->name('edit');
             Route::post('update/{id}', 'ItemController@update')->name('update');
             Route::get('list', 'ItemController@list')->name('list');
+            Route::get('menu/summary', 'MenuController@summary')->name('menu.summary');
+            Route::get('menu/items', 'MenuController@items')->name('menu.items');
+            Route::put('menu/status', 'MenuController@status')->name('menu.status');
+            Route::put('menu/recommended', 'MenuController@recommended')->name('menu.recommended');
             Route::delete('delete/{id}', 'ItemController@delete')->name('delete');
             Route::get('status/{id}/{status}', 'ItemController@status')->name('status');
             Route::post('search', 'ItemController@search')->name('search');

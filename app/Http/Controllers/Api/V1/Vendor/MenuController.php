@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Vendor;
 
 use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
+use App\Models\Store;
 use App\Services\ItemAvailabilityService;
 use App\Services\StoreMenuService;
 use Illuminate\Http\JsonResponse;
@@ -11,17 +12,19 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
-/** LC-3: the store app's Menu tab and Stock count. See StoreMenuService. */
+/** LC-3: the store app's Menu tab and Stock count. See StoreMenuService. The dashboard's product list extends it. */
 class MenuController extends Controller
 {
     /** Most products in one change; an undo of "select all" sends its ids back. */
     private const MAX_IDS = 100000;
     private const MAX_COUNTS = 200;
 
-    private const RULE = [
+    protected const RULE = [
         'category_id' => 'nullable|integer|min:0',
         'search' => 'nullable|string|max:255',
         'countable' => 'nullable|boolean',
+        'sub_category_id' => 'nullable|integer|min:0',
+        'type' => 'nullable|in:all,veg,non_veg',
     ];
 
     public function summary(Request $request): JsonResponse
@@ -64,13 +67,15 @@ class MenuController extends Controller
             'all.category_id' => self::RULE['category_id'],
             'all.search' => self::RULE['search'],
             'all.countable' => self::RULE['countable'],
+            'all.sub_category_id' => self::RULE['sub_category_id'],
+            'all.type' => self::RULE['type'],
             'all.filter' => ['nullable', Rule::in(StoreMenuService::FILTERS)],
             'expected' => 'required_with:all|integer|min:0',
             'ids_sent' => $all === null ? 'accepted' : 'declined',
         ])) {
             return $refused;
         }
-        $store = $request['vendor']->stores[0];
+        $store = $this->store($request);
         if (!$store->item_section && $store->product_uploaad_check === 'commission') {
             return $this->refuse('unauthorized', 'messages.permission_denied');
         }
@@ -115,9 +120,14 @@ class MenuController extends Controller
         return response()->json($this->menu($request)->saveStock($counts));
     }
 
-    private function menu(Request $request): StoreMenuService
+    protected function store(Request $request): Store
     {
-        return new StoreMenuService($request['vendor']->stores[0]);
+        return $request['vendor']->stores[0];
+    }
+
+    protected function menu(Request $request): StoreMenuService
+    {
+        return new StoreMenuService($this->store($request));
     }
 
     private function rule(array $input): array
@@ -126,6 +136,8 @@ class MenuController extends Controller
             'category_id' => isset($input['category_id']) ? (int) $input['category_id'] : null,
             'filter' => $input['filter'] ?? 'all',
             'search' => $input['search'] ?? null,
+            'sub_category_id' => isset($input['sub_category_id']) ? (int) $input['sub_category_id'] : null,
+            'type' => $input['type'] ?? null,
             'countable' => filter_var($input['countable'] ?? false, FILTER_VALIDATE_BOOLEAN),
         ];
     }
@@ -137,13 +149,13 @@ class MenuController extends Controller
         return array_values(array_unique(array_map('intval', array_filter($values, fn ($v) => is_int($v) || (is_string($v) && ctype_digit($v))))));
     }
 
-    private function invalid(array $input, array $rules): ?JsonResponse
+    protected function invalid(array $input, array $rules): ?JsonResponse
     {
         $validator = Validator::make($input, $rules);
         return $validator->fails() ? response()->json(['errors' => Helpers::error_processor($validator)], 403) : null;
     }
 
-    private function refuse(string $code, string $message, int $status = 403, array $extra = []): JsonResponse
+    protected function refuse(string $code, string $message, int $status = 403, array $extra = []): JsonResponse
     {
         return response()->json(['errors' => [['code' => $code, 'message' => translate($message)]]] + $extra, $status);
     }

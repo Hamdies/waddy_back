@@ -59,21 +59,29 @@ class StoreMenuService
 
     // ---------------------------------------------------------------- reading
 
-    /** Counts for the filter buttons and each category, in the store's own order. */
-    public function summary(?string $search = null, bool $countable = false): array
+    /**
+     * Counts for the filter buttons and each category, in the store's own order.
+     *
+     * @param  bool  $withSubs  also each category's used subcategories, as `subs`
+     */
+    public function summary(?string $search = null, bool $countable = false, ?string $type = null, bool $withSubs = false): array
     {
         $lowAt = $this->lowAt();
         $low = $lowAt === null ? '0' : "items.status = 1 AND COALESCE(items.stock, 0) <= $lowAt";
-        $rows = $this->matching(['search' => $search, 'countable' => $countable])
+        $rows = $this->matching(['search' => $search, 'countable' => $countable, 'type' => $type])
             ->selectRaw("items.category_id, COUNT(*) AS total, SUM(items.status = 1) AS available, SUM($low) AS low")
             ->groupBy('items.category_id')->toBase()->get();
 
         $categories = $this->categoriesOf($rows->pluck('category_id')->filter()->all());
-        $counts = [];
+        $counts = $subs = [];
         foreach ($rows as $row) {
             $top = $this->topOf($row->category_id, $categories);
             foreach (['total', 'available', 'low'] as $key) {
                 $counts[$top][$key] = ($counts[$top][$key] ?? 0) + (int) $row->$key;
+            }
+            if ($withSubs && $top !== self::OTHER && $top !== (int) $row->category_id) {
+                $subs[$top][] = ['id' => (int) $row->category_id, 'name' => $categories->get($row->category_id)->name,
+                    'total' => (int) $row->total, 'available' => (int) $row->available, 'low' => (int) $row->low, 'out' => $row->total - $row->available];
             }
         }
 
@@ -82,7 +90,8 @@ class StoreMenuService
         if (isset($counts[self::OTHER])) {
             $list[] = ['id' => self::OTHER, 'name' => null] + $counts[self::OTHER];
         }
-        $list = array_map(fn ($c) => $c + ['out' => $c['total'] - $c['available']], $list);
+        $list = array_map(fn ($c) => $c + ['out' => $c['total'] - $c['available']]
+            + ($withSubs ? ['subs' => collect($subs[$c['id']] ?? [])->sortBy('name')->values()->all()] : []), $list);
         $sum = fn (string $key) => array_sum(array_column($list, $key));
 
         return [
@@ -100,7 +109,7 @@ class StoreMenuService
         ];
     }
 
-    /** @param  array{category_id?: ?int, filter?: ?string, search?: ?string, countable?: bool}  $rule */
+    /** @param  array{category_id?: ?int, sub_category_id?: ?int, filter?: ?string, search?: ?string, type?: ?string, countable?: bool}  $rule */
     public function page(array $rule, int $page): array
     {
         $query = $this->matching($rule);
@@ -152,6 +161,12 @@ class StoreMenuService
 
         if (($rule['category_id'] ?? null) !== null) {
             $this->inCategory($query, (int) $rule['category_id']);
+        }
+        if (($rule['sub_category_id'] ?? null) !== null) {
+            $query->where('items.category_id', (int) $rule['sub_category_id']);
+        }
+        if (in_array($rule['type'] ?? null, ['veg', 'non_veg'], true)) {
+            $query->where('items.veg', $rule['type'] === 'veg' ? 1 : 0);
         }
 
         $filter = $rule['filter'] ?? 'all';

@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
 class VendorPanelOwnershipTest extends VendorApiTestCase
 {
     private const EXTRA = [
-        'orders' => 'store_id user_id order_status order_amount store_discount_amount total_tax_amount delivery_charge dm_tips additional_charge coupon_code order_proof module_id',
+        'orders' => 'store_id user_id order_status order_amount store_discount_amount total_tax_amount delivery_charge dm_tips additional_charge coupon_code order_proof module_id schedule_at scheduled order_type delivery_man_id payment_method checked',
         'withdraw_requests' => 'vendor_id amount approved',
         'store_wallets' => 'vendor_id pending_withdraw balance total_withdrawn',
         'conversations' => 'sender_id sender_type receiver_id receiver_type last_message_id last_message_time unread_message_count',
@@ -174,6 +174,17 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
         $before = $this->snapshot();
         $this->panel($method, $path, $input);
         $this->assertEquals($before, $this->snapshot());
+    }
+
+    public function test_the_product_list_opens(): void
+    {
+        Schema::create('system_tax_setups', function ($t) {
+            $t->id();
+            foreach (['is_active', 'tax_payer', 'is_default', 'tax_type'] as $column) {
+                $t->string($column)->nullable();
+            }
+        });
+        $this->panel('GET', 'item/list')->assertOk()->assertSee('window.vendorMenu', false)->assertDontSee('id="menu_type"', false);
     }
 
     public function test_a_store_cannot_change_a_setting_that_is_not_a_switch(): void

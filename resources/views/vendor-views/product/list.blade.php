@@ -1,250 +1,173 @@
 @extends('layouts.vendor.app')
 
-@section('title',translate('messages.item_list'))
+@section('title', translate('messages.item_list'))
 
 @push('css_or_js')
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <link rel="stylesheet" href="{{ asset('public/assets/admin/css/view-pages/vendor-menu.css') }}?v={{ filemtime(public_path('assets/admin/css/view-pages/vendor-menu.css')) }}">
 @endpush
 
 @section('content')
-@php($store_data=\App\CentralLogics\Helpers::get_store_data())
-    <div class="content container-fluid">
-        <!-- Page Header -->
-        <div class="page-header">
-            <div class="btn--container align-items-center mb-0">
-                <div class="mr-auto">
-                    <h1 class="page-header-title"><i class="tio-filter-list"></i> {{translate('messages.item_list')}}<span class="badge badge-soft-dark ml-2" id="itemCount">{{$items->total()}}</span></h1>
-                </div>
-
-
-            </div>
+    <div class="content container-fluid" id="menu_page">
+        <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h1 class="page-header-title mb-0"><i class="tio-filter-list"></i> {{ translate('messages.item_list') }}
+                <span class="badge badge-soft-dark ml-2" id="menu_total"></span></h1>
+            <a href="{{ route('vendor.item.add-new') }}" class="btn btn--primary"><i class="tio-add-circle"></i> {{ translate('messages.add_new_item') }}</a>
         </div>
-        <!-- End Page Header -->
 
-
-        <!-- End Page Header -->
-        <div class="card mb-3">
-            <!-- Header -->
-            <div class="card-header py-2 border-0">
-                <h1>{{ translate('search_data') }}</h1>
+        <div class="row g-3">
+            <div class="col-xl-3 d-none d-xl-block">
+                <div class="card menu-categories">
+                    <div class="card-header py-3"><h5 class="card-title">{{ translate('messages.categories') }}</h5></div>
+                    <div class="list-group list-group-flush" id="menu_categories"></div>
+                </div>
             </div>
-                <div class="row mr-1 ml-2 mb-5">
 
-                    <div class="col-sm-6 col-md-4">
-                        <div class="select-item">
-                            <select name="category_id" id="category" data-placeholder="{{ translate('messages.select_category') }}"
-                                class="js-data-example-ajax form-control set-filter" id="category_id"
-                                data-url="{{url()->full()}}" data-filter="category_id">
-                                @if($category)
-                                <option value="{{$category->id}}" selected>{{$category->name}}</option>
-                                @else
-                                <option value="all" selected>{{translate('messages.all_category')}}</option>
-                                @endif
-                            </select>
+            <div class="col-xl-9">
+                <div class="card">
+                    <div class="card-body pb-0">
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <div class="input-group input--group flex-grow-1 menu-search">
+                                <input type="search" id="menu_search" class="form-control" maxlength="255" placeholder="{{ translate('messages.menu_search') }}" aria-label="{{ translate('messages.menu_search') }}">
+                                <span class="btn btn--secondary" aria-hidden="true"><i class="tio-search"></i></span>
+                            </div>
+                            <select id="menu_category" class="form-control w-auto d-xl-none" aria-label="{{ translate('messages.category') }}"></select>
+                            <select id="menu_sub" class="form-control w-auto d-none" aria-label="{{ translate('messages.sub_category') }}"></select>
+                            @if ($showVeg)
+                                <select id="menu_type" class="form-control w-auto" aria-label="{{ translate('messages.type') }}">
+                                    <option value="all">{{ translate('messages.all') }}</option>
+                                    <option value="veg">{{ translate('messages.veg') }}</option>
+                                    <option value="non_veg">{{ translate('messages.non_veg') }}</option>
+                                </select>
+                            @endif
                         </div>
-                    </div>
-                    <div class="col-sm-6 col-md-4">
-                        <div class="select-item">
-                            <select name="sub_category_id" class="form-control js-select2-custom set-filter" data-placeholder="{{ translate('messages.select_sub_category') }}" id="sub-categories" data-url="{{url()->full()}}" data-filter="sub_category_id">
-                                <option value="all" selected>{{translate('messages.all_sub_category')}}</option>
-                                @foreach($sub_categories as $z)
-                                <option
-                                    value="{{$z['id']}}" {{ request()?->sub_category_id == $z['id']?'selected':''}}>
-                                    {{$z['name']}}
-                                </option>
+                        <div class="d-flex flex-wrap gap-2" role="group" id="menu_filters">
+                            @foreach (['all', 'available', 'low', 'out'] as $filter)
+                                <button type="button" class="menu-filter {{ $filter === 'low' ? 'd-none' : '' }}" data-filter="{{ $filter }}">
+                                    {{ translate("messages.menu_filter_$filter") }} <span data-count></span>
+                                </button>
                             @endforeach
-                            </select>
                         </div>
                     </div>
 
-
-                    @if (($store_data->module->module_type == 'food') && $toggle_veg_non_veg)
-                    <!-- Veg/NonVeg filter -->
-
-                <div class="col-sm-6 col-md-4">
-                    <div class="select-item">
-                        <select name="category_id" data-url="{{url()->full()}}" data-filter="type" data-placeholder="{{translate('messages.all')}}" class="form-control max-lg-h-40px set-filter">
-                            <option value="all" {{$type=='all'?'selected':''}}>{{translate('messages.all')}}</option>
-                            <option value="veg" {{$type=='veg'?'selected':''}}>{{translate('messages.veg')}}</option>
-                            <option value="non_veg" {{$type=='non_veg'?'selected':''}}>{{translate('messages.non_veg')}}</option>
-                        </select>
-                    </div>
-                </div>
-                    <!-- End Veg/NonVeg filter -->
-                    @endif
-                </div>
-            </div>
-
-
-        <!-- Card -->
-        <div class="card">
-            <!-- Header -->
-            <div class="card-header py-2  border-0">
-                <div class="search--button-wrapper justify-content-end">
-                    <form class="search-form">
-                    @csrf
-                        <!-- Search -->
-                        <div class="input-group input--group">
-                            <input id="" type="search" name="search" value="{{ request()?->search ?? null }}" class="form-control" placeholder="{{translate('messages.ex_search_name')}}" aria-label="{{translate('messages.search_here')}}">
-                            <button type="submit" class="btn btn--secondary"><i class="tio-search"></i></button>
+                    <div class="menu-actions" id="menu_actions">
+                        <div class="custom-control custom-checkbox">
+                            <input type="checkbox" class="custom-control-input" id="menu_check_page">
+                            <label class="custom-control-label" for="menu_check_page" id="menu_selected">{{ translate('messages.menu_select_page') }}</label>
                         </div>
-                        <!-- End Search -->
-                    </form>
-                    <!-- End Unfold -->
-                    <div>
-                        <a href="{{route('vendor.item.add-new')}}" class="btn btn--primary m-0 pull-right"><i
-                                    class="tio-add-circle"></i> {{translate('messages.add_new_item')}}</a>
+                        <button type="button" class="btn btn-link p-0 d-none" id="menu_select_all"></button>
+                        <div class="d-none gap-2" id="menu_bulk">
+                            <button type="button" class="btn btn-sm btn--primary" id="menu_bulk_on"></button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" id="menu_bulk_off"></button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive" id="menu_table" aria-live="polite">
+                        <table class="table table-borderless table-thead-bordered table-align-middle card-table mb-0">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th class="menu-check"></th>
+                                    <th>{{ translate('messages.product') }}</th>
+                                    @if ($showStock)<th>{{ translate('messages.stock') }}</th>@endif
+                                    <th>{{ translate('messages.price') }}</th>
+                                    @if ($showTax)<th>{{ translate('messages.Vat/Tax') }}</th>@endif
+                                    <th class="text-center">{{ translate('messages.Recommended') }}</th>
+                                    <th class="text-center">{{ translate('messages.menu_filter_available') }}</th>
+                                    <th class="text-center">{{ translate('messages.action') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody id="menu_rows"></tbody>
+                        </table>
+                    </div>
+                    <div class="text-center p-5 d-none" id="menu_message">
+                        <h5 class="mb-2"></h5>
+                        <button type="button" class="btn btn--primary btn-sm d-none" id="menu_retry">{{ translate('messages.menu_try_again') }}</button>
+                    </div>
+                    <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2 d-none" id="menu_footer">
+                        <span id="menu_range"></span>
+                        <ul class="pagination mb-0" id="menu_pages"></ul>
                     </div>
                 </div>
             </div>
-            <!-- End Header -->
-
-
-            <!-- Table -->
-            <div class="table-responsive datatable-custom">
-                <table id="datatable" class="table table-borderless table-thead-bordered table-nowrap table-align-middle card-table"
-                    data-hs-datatables-options='{
-                        "columnDefs": [{
-                            "targets": [],
-                            "width": "5%",
-                            "orderable": false
-                        }],
-                        "order": [],
-                        "info": {
-                        "totalQty": "#datatableWithPaginationInfoTotalQty"
-                        },
-
-                        "entries": "#datatableEntries",
-                        "isResponsive": false,
-                        "isShowPaging": false,
-                            "paging":false
-                    }'>
-                    <thead class="thead-light">
-                        <tr>
-                            <th class="border-0">{{translate('messages.#')}}</th>
-                            <th class="border-0 w-20p">{{translate('messages.name')}}</th>
-                            <th class="border-0 w-20p">{{translate('messages.category')}}</th>
-                            @if ($store_data->module->module_type != 'food')
-                            <th class="border-0 w-20p">{{translate('messages.quantity')}}</th>
-                            @endif
-                            <th class="border-0">{{translate('messages.price')}}</th>
-                            <th class="border-0 text-center">{{translate('messages.Recommended')}}</th>
-                             @if ($productWiseTax)
-                            <th  class="border-0 ">{{ translate('messages.Vat/Tax') }}</th>
-                            @endif
-                            <th class="border-0 text-center">{{translate('messages.status')}}</th>
-                            <th class="border-0 text-center">{{translate('messages.action')}}</th>
-                        </tr>
-                    </thead>
-
-                    <tbody id="set-rows">
-                    @foreach($items as $key=>$item)
-                        <tr>
-                            <td>{{$key+$items->firstItem()}}</td>
-                            <td>
-                                <a class="media align-items-center" href="{{route('vendor.item.view',[$item['id']])}}">
-                                    <img class="avatar avatar-lg mr-3 onerror-image" src="{{ $item['image_full_url'] }}"
-                                         data-onerror-image="{{asset('public/assets/admin/img/160x160/img2.jpg')}}" alt="{{$item->name}} image">
-                                    <div class="media-body">
-                                        <h5 class="text-hover-primary mb-0">{{Str::limit($item['name'],20,'...')}}</h5>
-                                    </div>
-                                </a>
-                            </td>
-                            <td>
-                            {{Str::limit($item->category?$item->category->name:translate('messages.category_deleted'),20,'...')}}
-                            </td>
-                            @if ($store_data->module->module_type != 'food')
-                            <td>
-                                <div class="d-flex align-items-center gap-2">
-                                    <h5 class="text-hover-primary fw-medium mb-0">{{$item->stock}}</h5>
-                                    <span data-toggle="modal"  data-id="{{ $item->id }}"  data-target="#update-quantity" class="text-primary tio-add-circle fs-22 cursor-pointer update-quantity"></span>
-                                </div>
-                            </td>
-                            @endif
-                            <td>
-                                <div class="mw--85px">
-                                    {{\App\CentralLogics\Helpers::format_currency($item['price'])}}
-                                </div>
-                            </td>
-                            <td>
-                                <div class="d-flex">
-                                    <div class="mx-auto">
-                                        <label class="toggle-switch toggle-switch-sm mr-2"  data-toggle="tooltip" data-placement="top" title="{{ translate('messages.Recommend_to_customers') }}" for="recCheckbox{{$item->id}}">
-                                            <input type="checkbox" data-url="{{route('vendor.item.recommended',[$item['id'],$item->recommended?0:1])}}" class="toggle-switch-input redirect-url" id="recCheckbox{{$item->id}}" {{$item->recommended?'checked':''}}>
-                                            <span class="toggle-switch-label">
-                                                <span class="toggle-switch-indicator"></span>
-                                            </span>
-                                        </label>
-                                    </div>
-                                </div>
-                            </td>
-
-                              @if ($productWiseTax)
-                                <td>
-                                    <span class="d-block font-size-sm text-body">
-                                        @forelse ($item?->taxVats?->pluck('tax.name', 'tax.tax_rate')->toArray() as $key => $tax)
-                                            <span> {{ $tax }} : <span class="font-bold">
-                                                    ({{ $key }}%)
-                                                </span> </span>
-                                            <br>
-                                        @empty
-                                            <span> {{ translate('messages.no_tax') }} </span>
-                                        @endforelse
-                                    </span>
-                                </td>
-                                @endif
-
-
-
-                            <td>
-                                <label class="toggle-switch toggle-switch-sm" for="stocksCheckbox{{$item->id}}">
-                                    <input type="checkbox" data-url="{{route('vendor.item.status',[$item['id'],$item->status?0:1])}}" class="toggle-switch-input redirect-url" id="stocksCheckbox{{$item->id}}" {{$item->status?'checked':''}}>
-                                    <span class="toggle-switch-label mx-auto">
-                                        <span class="toggle-switch-indicator"></span>
-                                    </span>
-                                </label>
-                            </td>
-                            <td>
-                                <div class="btn--container justify-content-center">
-                                    <a class="btn btn-sm btn--primary btn-outline-primary action-btn"
-                                        href="{{route('vendor.item.edit',[$item['id']])}}" title="{{translate('messages.edit_item')}}"><i class="tio-edit"></i>
-                                    </a>
-                                    <a class="btn btn-sm btn--danger btn-outline-danger action-btn form-alert" href="javascript:"
-                                        data-id="food-{{$item['id']}}" data-message="{{ translate('Want to delete this item ?') }}" title="{{translate('messages.delete_item')}}"><i class="tio-delete-outlined"></i>
-                                    </a>
-                                </div>
-                                <form action="{{route('vendor.item.delete',[$item['id']])}}"
-                                        method="post" id="food-{{$item['id']}}">
-                                    @csrf @method('delete')
-                                </form>
-                            </td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                </table>
-                <hr>
-                <div class="page-area">
-                    <table>
-                        <tfoot class="border-top">
-                        {!! $items->links() !!}
-                        </tfoot>
-                    </table>
-                </div>
-                @if(count($items) === 0)
-                <div class="empty--data">
-                    <img src="{{asset('/public/assets/admin/svg/illustrations/sorry.svg')}}" alt="public">
-                    <h5>
-                        {{translate('no_data_found')}}
-                    </h5>
-                </div>
-                @endif
-            </div>
-            <!-- End Table -->
         </div>
-        <!-- End Card -->
     </div>
-</div>
 
+    <template id="menu_row">
+        <tr>
+            <td class="menu-check">
+                <div class="custom-control custom-checkbox">
+                    <input type="checkbox" class="custom-control-input" data-check>
+                    <label class="custom-control-label" data-check-label><span class="sr-only">{{ translate('messages.menu_select') }}</span></label>
+                </div>
+            </td>
+            <td>
+                <a class="media align-items-center" data-view>
+                    <img class="avatar mr-3" data-image alt="" loading="lazy" width="48" height="48">
+                    <div class="media-body menu-name">
+                        <h5 class="text-hover-primary mb-0" data-name></h5>
+                        <small class="text-muted d-block" data-category></small>
+                        <small class="d-block" data-note></small>
+                    </div>
+                </a>
+            </td>
+            @if ($showStock)
+                <td>
+                    <button type="button" class="btn btn-link p-0 text-nowrap" data-stock title="{{ translate('messages.update_stock') }}"><span data-stock-text></span> <i class="tio-edit"></i></button>
+                </td>
+            @endif
+            <td class="text-nowrap" data-price></td>
+            @if ($showTax)<td data-tax></td>@endif
+            <td>
+                <label class="toggle-switch toggle-switch-sm justify-content-center" title="{{ translate('messages.Recommend_to_customers') }}">
+                    <input type="checkbox" class="toggle-switch-input" data-recommended>
+                    <span class="toggle-switch-label"><span class="toggle-switch-indicator"></span></span>
+                </label>
+            </td>
+            <td>
+                <label class="toggle-switch toggle-switch-sm justify-content-center">
+                    <input type="checkbox" class="toggle-switch-input" data-on>
+                    <span class="toggle-switch-label"><span class="toggle-switch-indicator"></span></span>
+                </label>
+            </td>
+            <td>
+                <div class="btn--container justify-content-center flex-nowrap">
+                    <a class="btn btn-sm btn--primary btn-outline-primary action-btn" data-edit title="{{ translate('messages.edit_item') }}"><i class="tio-edit"></i></a>
+                    <button type="button" class="btn btn-sm btn--danger btn-outline-danger action-btn" data-delete title="{{ translate('messages.delete_item') }}"><i class="tio-delete-outlined"></i></button>
+                </div>
+            </td>
+        </tr>
+    </template>
+
+    <form method="post" id="menu_delete" class="d-none">@csrf @method('delete')</form>
+
+    {{-- Turn on, or mark out of stock and for how long --}}
+    <div class="modal fade" id="menu_confirm" tabindex="-1" role="dialog" aria-labelledby="menu_confirm_title">
+        <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-body p-4">
+                    <h3 class="mb-1" id="menu_confirm_title"></h3>
+                    <p class="text-muted" id="menu_confirm_text"></p>
+                    <div id="menu_for">
+                        @foreach (['2h', 'today', 'manual'] as $for)
+                            <label class="menu-for">
+                                <input type="radio" name="menu_for" value="{{ $for }}">
+                                <span><strong>{{ translate("messages.menu_for_$for") }}</strong><small class="d-block text-muted">{{ translate("messages.menu_for_{$for}_sub") }}</small></span>
+                            </label>
+                        @endforeach
+                    </div>
+                    <div class="btn--container justify-content-end mt-4">
+                        <button type="button" class="btn btn--reset" data-dismiss="modal">{{ translate('messages.menu_cancel') }}</button>
+                        <button type="button" class="btn" id="menu_confirm_yes"></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="menu-toast d-none" id="menu_toast" role="status">
+        <span></span>
+        <button type="button" class="btn btn-link p-0">{{ translate('messages.menu_undo') }}</button>
+    </div>
 
     {{-- Add Quantity Modal --}}
     <div class="modal fade update-quantity-modal" id="update-quantity" tabindex="-1">
@@ -273,121 +196,19 @@
 
 @push('script_2')
     <script>
-        "use strict";
-        $(document).on('ready', function () {
-        // INITIALIZATION OF DATATABLES
-        // =======================================================
-        let datatable = $.HSCore.components.HSDatatables.init($('#datatable'), {
-          select: {
-            style: 'multi',
-            classMap: {
-              checkAll: '#datatableCheckAll',
-              counter: '#datatableCounter',
-              counterInfo: '#datatableCounterInfo'
-            }
-          },
-          language: {
-            zeroRecords: '<div class="text-center p-4">' +
-                '<img class="w-7rem mb-3" src="{{asset('public/assets/admin/svg/illustrations/sorry.svg')}}" alt="Image Description">' +
-
-                '</div>'
-          }
-        });
-
-
-
-
-
-
-            // INITIALIZATION OF SELECT2
-            // =======================================================
-            $('.js-select2-custom').each(function () {
-                let select2 = $.HSCore.components.HSSelect2.init($(this));
-            });
-        });
-
-        $('#category').select2({
-            ajax: {
-                url: '{{route("vendor.category.get-all")}}',
-                data: function (params) {
-                    return {
-                        q: params.term, // search term
-                        all:true,
-                        page: params.page
-                    };
-                },
-                processResults: function (data) {
-                    return {
-                    results: data
-                    };
-                },
-                __port: function (params, success, failure) {
-                    let $request = $.ajax(params);
-
-                    $request.then(success);
-                    $request.fail(failure);
-
-                    return $request;
-                }
-            }
-        });
-
-        // $('#search-form').on('submit', function (e) {
-        //     e.preventDefault();
-        //     let formData = new FormData(this);
-        //     $.ajaxSetup({
-        //         headers: {
-        //             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-        //         }
-        //     });
-        //     $.post({
-        //         url: '{{route('vendor.item.search')}}',
-        //         data: formData,
-        //         cache: false,
-        //         contentType: false,
-        //         processData: false,
-        //         beforeSend: function () {
-        //             $('#loading').show();
-        //         },
-        //         success: function (data) {
-        //             $('#set-rows').html(data.view);
-        //             $('#itemCount').html(data.count);
-        //             $('.page-area').hide();
-        //         },
-        //         complete: function () {
-        //             $('#loading').hide();
-        //         },
-        //     });
-        // });
-
-        $('.update-quantity').on('click', function (){
-        let val = $(this).data('id');
-        $.get({
-            url: '{{ route('vendor.item.get_stock') }}',
-            data: { id: val },
-            dataType: 'json',
-            success: function (data) {
-                $('.rest-part').empty().html(data.view);
-                update_qty();
-            },
-        });
-    })
-
-    function update_qty() {
-            let total_qty = 0;
-            let qty_elements = $('input[name^="stock_"]');
-            for (let i = 0; i < qty_elements.length; i++) {
-                total_qty += parseInt(qty_elements.eq(i).val());
-            }
-            if(qty_elements.length > 0)
-            {
-
-                $('input[name="current_stock"]').attr("readonly", 'readonly');
-                $('input[name="current_stock"]').val(total_qty);
-            }
-            else{
-                $('input[name="current_stock"]').attr("readonly", false);
-            }
-        }
+        window.vendorMenu = {{ Illuminate\Support\Js::from([
+            'urls' => ['summary' => route('vendor.item.menu.summary'), 'items' => route('vendor.item.menu.items'), 'status' => route('vendor.item.menu.status'),
+                'recommended' => route('vendor.item.menu.recommended'), 'stock' => route('vendor.item.get_stock'),
+                'view' => route('vendor.item.view', ['id' => '-id-']), 'edit' => route('vendor.item.edit', ['id' => '-id-']), 'delete' => route('vendor.item.delete', ['id' => '-id-'])],
+            'noImage' => asset('public/assets/admin/img/160x160/img2.jpg'),
+            'locale' => app()->getLocale() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB',
+            'timezone' => config('app.timezone'),
+            'text' => collect(['menu_all_categories', 'menu_other', 'menu_all_subs', 'menu_group_out', 'menu_selected', 'menu_select_page', 'menu_select_all_of', 'menu_clear',
+                'menu_turn_on_count', 'menu_mark_out_count', 'menu_mark_out_title', 'menu_mark_out_one', 'menu_turn_on_title', 'menu_for_how_long', 'menu_hidden_toast', 'menu_on_toast',
+                'menu_bulk_off_toast', 'menu_bulk_on_toast', 'menu_mark_out', 'menu_change_failed', 'menu_list_changed', 'menu_loading', 'menu_load_failed', 'menu_empty', 'menu_empty_search',
+                'menu_range', 'menu_only_left', 'menu_no_stock', 'menu_back_on_date', 'menu_out_since', 'menu_hidden_until_on', 'menu_delete_confirm', 'menu_undone', 'yes', 'no'])
+                ->mapWithKeys(fn ($key) => [$key => translate("messages.$key")]),
+        ]) }};
     </script>
+    <script src="{{ asset('public/assets/admin/js/view-pages/vendor/menu.js') }}?v={{ filemtime(public_path('assets/admin/js/view-pages/vendor/menu.js')) }}"></script>
 @endpush
