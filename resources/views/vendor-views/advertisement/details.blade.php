@@ -13,7 +13,6 @@ active
 active
 @endsection
 @push('css_or_js')
-    <link rel="stylesheet" type="text/css" href="{{asset('public/assets/admin/css/daterangepicker.css')}}"/>
 @endpush
 
 @section('content')

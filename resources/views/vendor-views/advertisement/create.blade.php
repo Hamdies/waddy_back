@@ -1,6 +1,6 @@
 @extends('layouts.vendor.app')
 
-@section('title','Advertisement Create')
+@section('title',translate('Create_Advertisement'))
 
 
 @section('advertisement_create')
@@ -9,7 +9,6 @@ active
 
 
 @push('css_or_js')
-    <link rel="stylesheet" type="text/css" href="{{asset('public/assets/admin/css/daterangepicker.css')}}"/>
 @endpush
 
 @section('content')
@@ -121,7 +120,7 @@ active
                             <label class="form-label">{{ translate('Validity') }}</label>
                             <div class="position-relative">
                                 <i class="tio-calendar-month icon-absolute-on-right"></i>
-                                <input type="text" class="form-control h-45 position-relative bg-transparent" name="dates" placeholder="dd/mm/yyyy - dd/mm/yyyy">
+                                <input type="text" dir="ltr" class="form-control h-45 position-relative bg-transparent" name="dates" placeholder="dd/mm/yyyy - dd/mm/yyyy">
                             </div>
                         </div>
 

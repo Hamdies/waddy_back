@@ -605,11 +605,11 @@
                                     <div class="form-group">
                                         @php($tagids=json_decode($product?->tag_ids) ?? [])
                                         @php( $tags =\App\Models\Tag::whereIn('id',$tagids )->get('tag'))
-                                        <input type="text" class="form-control" name="tags" placeholder="Enter tags" value="@foreach($tags as $c) {{$c->tag.','}} @endforeach" data-role="tagsinput">
+                                        <input type="text" class="form-control" name="tags" placeholder="{{ translate('Enter_tags') }}" value="@foreach($tags as $c) {{$c->tag.','}} @endforeach" data-role="tagsinput">
                                     </div>
                                     @else
                                     <div class="form-group">
-                                        <input type="text" class="form-control" name="tags" placeholder="Enter tags" value="@foreach($product->tags as $c) {{$c->tag.','}} @endforeach" data-role="tagsinput">
+                                        <input type="text" class="form-control" name="tags" placeholder="{{ translate('Enter_tags') }}" value="@foreach($product->tags as $c) {{$c->tag.','}} @endforeach" data-role="tagsinput">
                                     </div>
                                     @endif
                                 </div>

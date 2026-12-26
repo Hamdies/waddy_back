@@ -5,10 +5,9 @@ namespace App\Http\Controllers\Vendor;
 use App\Models\Review;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
-use App\Exports\ReviewsExport;
+use App\Services\SheetDownload;
 use App\Http\Controllers\Controller;
 use Brian2694\Toastr\Facades\Toastr;
-use Maatwebsite\Excel\Facades\Excel;
 
 class ReviewController extends Controller
 {
@@ -37,18 +36,24 @@ class ReviewController extends Controller
             });
         })
 
-        ->latest()->get();
+        ->latest();
 
-        $data = [
-            'data'=>$reviews,
-            'search'=>$request->search??null,
-        ];
+        $rows = (function () use ($reviews) {
+            $line = 0;
+            foreach ($reviews->toBase()->pluck('reviews.id')->chunk(500) as $ids) {
+                $group = Review::with(['item', 'customer'])->whereIn('id', $ids)->get()->keyBy('id');
+                foreach ($ids as $id) {
+                    if ($review = $group->get($id)) {
+                        yield [++$line, $review->review_id, $review->item?->name, $review->order_id,
+                            $review->customer ? trim($review->customer->f_name . ' ' . $review->customer->l_name) . " ({$review->customer->phone})" : translate('messages.customer_not_found'),
+                            $review->rating, $review->comment, Helpers::time_date_format($review->created_at)];
+                    }
+                }
+            }
+        })();
+        $titles = ['messages.#', 'messages.Review_Id', 'messages.item', 'messages.order_id', 'messages.reviewer', 'messages.rating', 'messages.review', 'messages.date'];
 
-        if ($request->export_type == 'excel') {
-            return Excel::download(new ReviewsExport($data), 'ReviewsExport.xlsx');
-        } else if ($request->export_type == 'csv') {
-            return Excel::download(new ReviewsExport($data), 'ReviewsExport.csv');
-        }
+        return SheetDownload::make($request->export_type === 'csv' ? 'ReviewsExport.csv' : 'ReviewsExport.xlsx', array_map('translate', $titles), $rows);
     }
 
     public function update_reply(Request $request, $id)

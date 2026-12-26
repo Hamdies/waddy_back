@@ -12,7 +12,7 @@
                 <th></th>
                 <th>
                     @if($data['type'] == 'store')
-                        {{ translate($data['is_provider'] ? 'Provider' : 'Store') }} - {{ $data['store'] }}
+                        {{ translate(($data['is_provider'] ?? null) ? 'Provider' : 'Store') }} - {{ $data['store'] }}
                     @else
                         {{ translate('Delivery_man') }} - {{ $data['delivery_man'] }}
                     @endif
@@ -41,8 +41,8 @@
             {{\App\CentralLogics\Helpers::format_currency($disb['disbursement_amount'])}}
         </td>
         <td>
-            <div class="name">{{translate('payment_method')}} : {{$disb->withdraw_method->method_name}}</div>
-            @forelse(json_decode($disb->withdraw_method->method_fields, true) as $key=> $item)
+            <div class="name">{{translate('payment_method')}} : {{$disb->withdraw_method?->method_name}}</div>
+            @forelse(json_decode($disb->withdraw_method?->method_fields ?? '', true) ?? [] as $key=> $item)
             <br>
                 <div>
                     <span>{{  translate($key) }}</span>

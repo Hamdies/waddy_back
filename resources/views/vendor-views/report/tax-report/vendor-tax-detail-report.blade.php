@@ -20,7 +20,7 @@
                             <div class="position-relative">
 
                                 <i class="tio-calendar-month icon-absolute-on-right"></i>
-                                <input type="text" data-title="{{ translate('Select_Date_Range') }}" name="dates"
+                                <input type="text" dir="ltr" data-title="{{ translate('Select_Date_Range') }}" name="dates"
                                     value="{{ $dataRange ?? null }}" class="form-control">
                             </div>
                         </div>

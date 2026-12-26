@@ -32,12 +32,12 @@
                 <div class="col-sm-auto">
                     <a class="btn btn-icon btn-sm btn-soft-secondary rounded-circle mr-1"
                         href="{{ route('vendor.order.details', [$order['id'] - 1]) }}" data-toggle="tooltip"
-                        data-placement="top" title="Previous order">
+                        data-placement="top" title="{{ translate('Previous_order') }}">
                         <i class="tio-chevron-left"></i>
                     </a>
                     <a class="btn btn-icon btn-sm btn-soft-secondary rounded-circle"
                         href="{{ route('vendor.order.details', [$order['id'] + 1]) }}" data-toggle="tooltip"
-                        data-placement="top" title="Next order">
+                        data-placement="top" title="{{ translate('Next_order') }}">
                         <i class="tio-chevron-right"></i>
                     </a>
                 </div>

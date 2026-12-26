@@ -339,7 +339,7 @@
                                         <div class="ml-3">
                                         <span class="d-block h5 text-hover-primary mb-0">{{$review->customer['f_name']." ".$review->customer['l_name']}} <i
                                                 class="tio-verified text-primary" data-toggle="tooltip" data-placement="top"
-                                                title="Verified Customer"></i></span>
+                                                title="{{ translate('Verified_Customer') }}"></i></span>
                                             <span class="d-block font-size-sm text-body">{{$review->customer->email}}</span>
                                         </div>
                                     </div>

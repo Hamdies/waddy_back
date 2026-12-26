@@ -115,7 +115,7 @@
                                 <label for="firstNameLabel" class="col-sm-3 col-form-label input-label">{{translate('messages.full_name')}} <i
                                         class="tio-help-outlined text-body ml-1" data-toggle="tooltip"
                                         data-placement="top"
-                                        title="Display name"></i></label>
+                                        title="{{ translate('Display_name') }}"></i></label>
 
                                 <div class="col-sm-9">
                                     <div class="input-group input-group-sm-down-break">

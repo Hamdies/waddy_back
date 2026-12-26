@@ -7,7 +7,6 @@ use App\Models\Order;
 use App\Models\OrderCancelReason;
 use App\Models\Store;
 use App\Models\Coupon;
-use App\Exports\OrderExport;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
 use App\Models\BusinessSetting;
@@ -18,8 +17,8 @@ use App\Http\Controllers\Controller;
 use App\Models\OrderPayment;
 use App\Traits\PlaceNewOrder;
 use App\Services\EstimatedDeliveryService;
+use App\Services\SheetDownload;
 use Brian2694\Toastr\Facades\Toastr;
-use Maatwebsite\Excel\Facades\Excel;
 
 
 class OrderController extends Controller
@@ -91,7 +90,7 @@ class OrderController extends Controller
         ->when(in_array($status, ['pending','confirmed']), function($query){
             return $query->OrderScheduledIn(30);
         })
-        ->when(isset($key), function ($query) use ($key) {
+        ->when(filled(request()?->search), function ($query) use ($key) {
             return $query->where(function ($q) use ($key) {
                 foreach ($key as $value) {
                     $q->orWhere('id', 'like', "%{$value}%")
@@ -185,30 +184,42 @@ class OrderController extends Controller
         })
         ->StoreOrder()->NotDigitalOrder()
         ->where('store_id',\App\CentralLogics\Helpers::get_store_id())
-        ->orderBy('schedule_at', 'desc')
-        ->get();
+        ->orderBy('schedule_at', 'desc');
 
-        $data = [
-            'orders'=>$orders,
-            'type'=>$type,
-            'status'=>$status,
-            'order_status'=>isset($request->orderStatus)?implode(', ', $request->orderStatus):null,
-            'search'=>$request->search??null,
-            'from'=>$request->from_date??null,
-            'to'=>$request->to_date??null,
-            'zones'=>isset($request->zone)?Helpers::get_zones_name($request->zone):null,
-            'stores'=>isset($request->vendor)?Helpers::get_stores_name(Helpers::get_store_id()):null,
-        ];
+        $date = $status === 'scheduled' ? 'schedule_at' : 'created_at';
+        $titles = ['messages.sl', 'messages.order_id', $date === 'schedule_at' ? 'messages.Scheduled_at' : 'messages.Date', 'messages.customer_name', 'messages.store_name', 'messages.item_price', 'messages.item_discount',
+            'messages.coupon_discount', 'messages.discounted_amount', 'messages.tax', 'messages.total_amount', 'messages.payment_status', 'messages.order_status', 'messages.order_type'];
 
-    if ($file_type == 'excel') {
-        return Excel::download(new OrderExport($data), 'Orders.xlsx');
-    } else if ($file_type == 'csv') {
-        return Excel::download(new OrderExport($data), 'Orders.csv');
+        return SheetDownload::make($file_type === 'csv' ? 'Orders.csv' : 'Orders.xlsx', array_map('translate', $titles), self::exportRows($orders, $date));
     }
 
+    /** One row per order, read in groups so a store with many orders can export them all. */
+    private static function exportRows($orders, string $date): \Generator
+    {
+        $store = Helpers::get_store_data()->name;
+        $words = [];
+        $say = function ($word) use (&$words) { // translate() reads the whole language file each time
+            return $words[$word] ??= translate($word);
+        };
+        $line = 0;
+        foreach ($orders->toBase()->pluck('orders.id')->chunk(500) as $ids) {
+            $discounts = DB::table('order_details')->whereIn('order_id', $ids)->groupBy('order_id')->selectRaw('order_id, SUM(discount_on_item) AS discount')->pluck('discount', 'order_id');
+            $group = Order::withoutGlobalScopes()->with(['customer' => fn ($query) => $query->withoutGlobalScopes()])->whereIn('id', $ids)->get()->keyBy('id');
+            foreach ($ids as $id) {
+                if (!$order = $group->get($id)) {
+                    continue;
+                }
+                $amount = fn ($value) => round((float) $value, 2);
+                yield [
+                    ++$line, $order->id, Helpers::time_date_format($order->$date),
+                    $order->customer ? trim($order->customer->f_name . ' ' . $order->customer->l_name) : $say('not_found'), $store,
+                    $amount($order->order_amount - $order->dm_tips - $order->total_tax_amount - $order->delivery_charge + $order->coupon_discount_amount + $order->store_discount_amount),
+                    $amount($discounts[$id] ?? 0), $amount($order->coupon_discount_amount), $amount($order->coupon_discount_amount + $order->store_discount_amount + $order->ref_bonus_amount),
+                    $amount($order->total_tax_amount), $amount($order->order_amount), $say($order->payment_status), $say($order->order_status), $say($order->order_type),
+                ];
+            }
+        }
     }
-
-
 
     public function details(Request $request,$id)
     {

@@ -1467,7 +1467,8 @@ class ItemController extends Controller
         $settings = Helpers::get_mail_status('product_gallery');
         $settings_access = Helpers::get_mail_status('access_all_products');
 
-        $items = Item::when($settings_access == 1, function ($q) {
+        // Only the ids are shuffled: sorting whole products is slow in a big store.
+        $ids = Item::when($settings_access == 1, function ($q) {
             $q->withoutGlobalScope(StoreScope::class);
         })
             ->where('is_approved', 1)
@@ -1487,7 +1488,15 @@ class ItemController extends Controller
             ->inRandomOrder()
             ->module(Helpers::get_store_data()->module_id)
             ->limit(12)
-            ->get();
+            ->pluck('id');
+
+        $items = Item::when($settings_access == 1, function ($q) {
+            $q->withoutGlobalScope(StoreScope::class);
+        })
+            ->with(['module', 'unit', 'tags', 'category.parent'])
+            ->whereIn('id', $ids)
+            ->get()
+            ->shuffle();
 
         $category = $category_id != 'all' ? Category::findOrFail($category_id) : null;
 

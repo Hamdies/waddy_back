@@ -16,7 +16,6 @@ active
 
 
 @push('css_or_js')
-    <link rel="stylesheet" type="text/css" href="{{asset('public/assets/admin/css/daterangepicker.css')}}"/>
 @endpush
 
 @section('content')
@@ -161,7 +160,7 @@ active
                             <label class="form-label">{{ translate('Validity') }}</label>
                             <div class="position-relative">
                                 <i class="tio-calendar-month icon-absolute-on-right"></i>
-                                <input type="text" class="form-control h-45 position-relative bg-transparent" name="dates" value="{{ Carbon\Carbon::parse($advertisement?->start_date)->format('m/d/Y')  . ' - '.  Carbon\Carbon::parse($advertisement?->end_date)->format('m/d/Y')  }}" placeholder="dd/mm/yyyy - dd/mm/yyyy">
+                                <input type="text" dir="ltr" class="form-control h-45 position-relative bg-transparent" name="dates" value="{{ Carbon\Carbon::parse($advertisement?->start_date)->format('m/d/Y')  . ' - '.  Carbon\Carbon::parse($advertisement?->end_date)->format('m/d/Y')  }}" placeholder="dd/mm/yyyy - dd/mm/yyyy">
                             </div>
                         </div>
 

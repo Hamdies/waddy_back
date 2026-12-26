@@ -60,7 +60,7 @@
                                 {{ translate('messages.excel') }}
                             </a>
                             <a id="export-csv" class="dropdown-item"
-                                href="{{ route('vendor.reviewsExport', ['export_type' => 'excel', request()->getQueryString()]) }}">
+                                href="{{ route('vendor.reviewsExport', ['export_type' => 'csv', request()->getQueryString()]) }}">
                                 <img class="avatar avatar-xss avatar-4by3 mr-2"
                                     src="{{ asset('public/assets/admin/svg/components/placeholder-csv-format.svg') }}"
                                     alt="Image Description">
@@ -104,9 +104,9 @@
                             <td>{{$review->review_id}}</td>
                             <td>
                                 @if ($review->item)
-                                    <div class="position-relative media align-items-center">
-                                        <a class=" text-hover-primary absolute--link" href="{{route('vendor.item.view',[$review->item['id']])}}">
-                                            <img class="avatar avatar-lg mr-3  onerror-image"  data-onerror-image="{{asset('public/assets/admin/img/160x160/img1.jpg')}}"
+                                    <div class="position-relative media align-items-center" style="min-width: 220px">
+                                        <a class="text-hover-primary absolute--link flex-shrink-0" href="{{route('vendor.item.view',[$review->item['id']])}}">
+                                            <img class="avatar avatar-lg mr-3 flex-shrink-0 onerror-image"  data-onerror-image="{{asset('public/assets/admin/img/160x160/img1.jpg')}}"
                                                  src="{{ $review->item['image_full_url'] }}" alt="{{$review->item->name}} image">
                                         </a>
                                         <div class="media-body">
@@ -125,7 +125,7 @@
                                     <div>
                                         <h5 class="d-block text-hover-primary mb-1">{{Str::limit($review->customer['f_name']." ".$review->customer['l_name'])}} <i
                                                 class="tio-verified text-primary" data-toggle="tooltip" data-placement="top"
-                                                title="Verified Customer"></i></h5>
+                                                title="{{ translate('Verified_Customer') }}"></i></h5>
                                         <span class="d-block font-size-sm text-body">{{Str::limit($review->customer->phone)}}</span>
                                     </div>
                                 @else
@@ -179,10 +179,10 @@
                                             </button>
                                         </div>
                                         <div class="modal-body">
-                                            <div class="position-relative media align-items-center">
+                                            <div class="position-relative media align-items-center" style="min-width: 220px">
                                                 <a class="absolute--link" href="{{route('vendor.item.view',[$review->item['id']])}}">
                                                 </a>
-                                                <img class="avatar avatar-lg mr-3  onerror-image"  data-onerror-image="{{asset('public/assets/admin/img/160x160/img1.jpg')}}"
+                                                <img class="avatar avatar-lg mr-3 flex-shrink-0 onerror-image"  data-onerror-image="{{asset('public/assets/admin/img/160x160/img1.jpg')}}"
                                                      src="{{ $review->item['image_full_url'] }}" alt="{{$review->item->name}} image">
                                                 <div>
                                                     <h5 class="text-hover-primary mb-0">{{ $review->item['name'] }}</h5>
@@ -291,7 +291,7 @@
                                                     <div>
                                                         <h5 class="d-block text-hover-primary mb-1">{{Str::limit($review->customer['f_name']." ".$review->customer['l_name'])}} <i
                                                                 class="tio-verified text-primary" data-toggle="tooltip" data-placement="top"
-                                                                title="Verified Customer"></i></h5>
+                                                                title="{{ translate('Verified_Customer') }}"></i></h5>
                                                         <span class="d-block font-size-sm text-body">{{$review->comment}}</span>
                                                     </div>
                                                 @else

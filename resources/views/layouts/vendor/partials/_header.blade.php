@@ -182,7 +182,7 @@ $cash_in_hand_overflow_store_amount =  \App\Models\BusinessSetting::where('key' 
 $val= (string) ($cash_in_hand_overflow_store_amount - (($cash_in_hand_overflow_store_amount * 10)/100));
 
     $store_data=\App\CentralLogics\Helpers::get_store_data();
-    $store_data->load(['translations','orders','storage','storeConfig','module']);
+    $store_data->load(['translations','storage','storeConfig','module']);
     // ->loadCount([
     //     'orders as total_orders',
     //     'orders as canceled_orders' => function ($query) {
