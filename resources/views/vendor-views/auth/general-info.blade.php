@@ -32,6 +32,7 @@
             display: none;
         }
     </style>
+    <link rel="stylesheet" href="{{ \App\Support\VendorDesign::asset('join.css') }}">
 @endpush
 @section('content')
     <section class="m-0 py-5">

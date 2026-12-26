@@ -2,15 +2,15 @@
 .menu-categories { position: sticky; top: 80px; }
 .menu-categories .list-group { max-height: calc(100vh - 170px); overflow-y: auto; }
 .menu-categories .list-group-item { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 10px 16px; border: 0; background: none; text-align: start; color: inherit; }
-.menu-categories .list-group-item:hover { background: rgba(0, 217, 165, .06); }
-.menu-categories .list-group-item.active { background: rgba(0, 217, 165, .14); color: #005555; font-weight: 600; }
+.menu-categories .list-group-item:hover { background: rgba(19,78,74,.06); }
+.menu-categories .list-group-item.active { background: rgba(19,78,74,.14); color: #134E4A; font-weight: 600; }
 .menu-categories small { white-space: nowrap; }
 .menu-search { min-width: 220px; }
-.menu-filter { border: 1px solid #dfe5e8; border-radius: 20px; background: #fff; padding: 6px 14px; color: #334257; }
-.menu-filter span { color: #6b7a86; margin-inline-start: 2px; }
-.menu-filter.active { background: #005555; border-color: #005555; color: #fff; }
-.menu-filter.active span { color: #cfeee6; }
-.menu-filter.attention:not(.active) span { color: #a85b00; }
+.menu-filter { border: 1px solid #E4ECEA; border-radius: 20px; background: #fff; padding: 6px 14px; color: #3D4744; }
+.menu-filter span { color: #5A6765; margin-inline-start: 2px; }
+.menu-filter.active { background: #134E4A; border-color: #134E4A; color: #fff; }
+.menu-filter.active span { color: #E6F4F3; }
+.menu-filter.attention:not(.active) span { color: #8A5A00; }
 .menu-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 58px; padding: 10px 21px; }
 .menu-actions .d-none { display: none !important; }
 #menu_bulk { display: flex; margin-inline-start: auto; }
@@ -20,11 +20,11 @@
 #menu_table tr.off .avatar { opacity: .5; }
 .menu-check { width: 24px; padding-inline-end: 0 !important; }
 .menu-name { min-width: 150px; max-width: 320px; white-space: normal; overflow-wrap: anywhere; }
-.menu-for { display: flex; gap: 12px; align-items: flex-start; border: 1px solid #dfe5e8; border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; }
+.menu-for { display: flex; gap: 12px; align-items: flex-start; border: 1px solid #E4ECEA; border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; }
 .menu-for input { margin-top: 4px; }
-.menu-for:has(input:checked) { border-color: #005555; background: rgba(0, 217, 165, .08); }
-.menu-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 1100; display: flex; gap: 18px; align-items: center; max-width: 92vw; padding: 12px 20px; border-radius: 12px; background: #1a3a3a; color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); }
-.menu-toast .btn { color: #00d9a5; font-weight: 700; }
+.menu-for:has(input:checked) { border-color: #134E4A; background: rgba(19,78,74,.08); }
+.menu-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 1100; display: flex; gap: 18px; align-items: center; max-width: 92vw; padding: 12px 20px; border-radius: 12px; background: #1A1F1E; color: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); }
+.menu-toast .btn { color: #134E4A; font-weight: 700; }
 #menu_page .d-none, .menu-toast.d-none { display: none !important; }
 @media (min-width: 1200px) { #menu_page .d-xl-block { display: block !important; } }
 #menu_table { max-height: none; overflow-y: visible; }
@@ -32,7 +32,7 @@
 .count-field { display: inline-flex; align-items: center; gap: 6px; }
 .count-field .btn { width: 40px; height: 40px; padding: 0; font-size: 18px; }
 .count-input { width: 96px; height: 40px; text-align: center; font-weight: 600; }
-.count-field.changed .count-input { border-color: #005555; background: rgba(0, 217, 165, .1); }
+.count-field.changed .count-input { border-color: #134E4A; background: rgba(19,78,74,.1); }
 .count-field .count-input.is-invalid { background-image: none; padding-inline-end: .75rem; }
 .count-bar { position: sticky; bottom: 0; z-index: 90; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px 20px; padding: 14px 32px; background: #fff; box-shadow: 0 -4px 16px rgba(0, 0, 0, .08); }
 #count_restored:not(.d-none) { display: flex; }

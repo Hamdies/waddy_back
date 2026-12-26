@@ -416,4 +416,7 @@
     </div>
 </div>
 
+{{-- A whole page loads this file itself, after jQuery. --}}
+@if (request()->ajax())
 <script src="{{asset('public/assets/admin')}}/js/view-pages/common.js"></script>
+@endif

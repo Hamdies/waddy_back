@@ -338,7 +338,7 @@
                 type: 'warning',
                 showCancelButton: true,
                 cancelButtonColor: 'default',
-                confirmButtonColor: '#FC6A57',
+                confirmButtonColor: '#134E4A',
                 cancelButtonText: '{{translate('messages.no')}}',
                 confirmButtonText: '{{translate('messages.yes')}}',
                 reverseButtons: true
@@ -356,7 +356,7 @@
                     type: 'warning',
                     showCancelButton: true,
                     cancelButtonColor: 'default',
-                    confirmButtonColor: '#FC6A57',
+                    confirmButtonColor: '#134E4A',
                     cancelButtonText: '{{ translate('messages.Cancel') }}',
                     confirmButtonText: '{{ translate('messages.submit') }}',
                     inputPlaceholder: "{{ translate('Enter_a_reason') }}",

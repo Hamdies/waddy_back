@@ -15,7 +15,10 @@
                     <img src="{{asset('public/assets/admin/img/order.png')}}" class="w--26" alt="">
                 </span>
                 <span>
-                    @if (app()->getLocale() === 'ar')
+                    @php($orderTab = 'panel.orders_' . (['ready_for_delivery' => 'ready', 'item_on_the_way' => 'on_the_way'][$status] ?? $status))
+                    @if (\Illuminate\Support\Facades\Lang::has($orderTab))
+                        {{ __('panel.orders') }}: {{ __($orderTab) }}
+                    @elseif (app()->getLocale() === 'ar')
                         {{translate('messages.orders')}}: {{translate(str_replace('_',' ',$status))}}
                     @else
                         {{translate(str_replace('_',' ',$status))}} {{translate('messages.orders')}}

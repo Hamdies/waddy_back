@@ -11,6 +11,7 @@
     $storeId = \App\CentralLogics\Helpers::get_store_id();
     $store = \App\Models\Store::findOrFail($storeId);
     $moduleType = $store?->module?->module_type;
+    $newDesign = \App\Support\VendorDesign::covers($store);
 ?>
 {{-- {{ dd($countryCode) }} --}}
 <html dir="{{ $site_direction }}" lang="{{ str_replace('_', '-', app()->getLocale()) }}"  class="{{ $site_direction === 'rtl'?'active':'' }}">
@@ -22,10 +23,11 @@
     <!-- Title -->
     <title>@yield('title')</title>
     <!-- Favicon -->
-    @php($logo = \App\Models\BusinessSetting::where(['key'=>'icon'])->first())
-    <link rel="shortcut icon" href="">
-    <link rel="icon" type="image/x-icon" href="{{\App\CentralLogics\Helpers::get_full_url('business', $logo?->value?? '', $logo?->storage[0]?->value ?? 'public','favicon')}}">
+    <link rel="icon" href="{{ \App\Support\VendorDesign::asset('mark.png') }}">
     <!-- Font -->
+    @if ($newDesign)
+        <link rel="stylesheet" href="{{ \App\Support\VendorDesign::asset('theme.css') }}">
+    @else
     <link href="{{asset('public/assets/admin/css/fonts.css')}}" rel="stylesheet">
     <!-- CSS Implementing Plugins -->
     <link rel="stylesheet" href="{{asset('public/assets/admin')}}/css/vendor.min.css">
@@ -37,13 +39,21 @@
     <link rel="stylesheet" href="{{asset('public/assets/admin/css/style.css')}}">
     <link rel="stylesheet" href="{{asset('public/assets/admin/intltelinput/css/intlTelInput.css')}}">
     <link rel="stylesheet" href="{{asset('public/assets/admin/css/owl.min.css')}}">
+    @endif
     @stack('css_or_js')
 
     <script src="{{asset('public/assets/admin')}}/vendor/hs-navbar-vertical-aside/hs-navbar-vertical-aside-mini-cache.js"></script>
-    <link rel="stylesheet" href="{{asset('public/assets/admin')}}/css/toastr.css">
+    @if (!$newDesign)
+        <link rel="stylesheet" href="{{asset('public/assets/admin')}}/css/toastr.css">
+    @else
+        @foreach (\App\Support\VendorDesign::STYLES as $wdFile)
+            <link rel="stylesheet" href="{{ \App\Support\VendorDesign::asset($wdFile) }}">
+        @endforeach
+    @endif
 </head>
 
-<body class="footer-offset">
+<body class="footer-offset {{ $newDesign ? 'wd wd-around' : '' }}">
+    @includeWhen($newDesign, 'layouts.vendor.partials._shell')
     @if (env('APP_MODE')=='demo')
     <div class="direction-toggle">
         <i class="tio-settings"></i>
@@ -55,7 +65,7 @@
         <div class="col-md-12">
             <div id="loading" class="initial-hidden">
                 <div class="loading-inner">
-                    <img width="200" src="{{asset('public/assets/admin/img/loader.gif')}}">
+                    <span class="wd-loader"></span>
                 </div>
             </div>
         </div>
@@ -73,7 +83,9 @@
     @if( isset($moduleType) && $moduleType == 'rental')
         @include("rental::provider.partials._sidebar_{$moduleType}")
     @else
-        @include('layouts.vendor.partials._sidebar')
+        {{-- custom.js expects these two. --}}
+        <div id="sidebarMain" class="d-none"></div>
+        <div id="sidebarCompact" class="d-none"></div>
     @endif
 <!-- END ONLY DEV -->
 
@@ -84,7 +96,7 @@
 <!-- End Content -->
 
     <!-- Footer -->
-@include('layouts.vendor.partials._footer')
+@includeUnless($newDesign, 'layouts.vendor.partials._footer')
 <!-- End Footer -->
 
 
@@ -442,7 +454,9 @@
         let is_trip =false;
         messaging.onMessage(function (payload) {
             if(payload.data.order_id && payload.data.type === 'new_order'){
-                @if(\App\CentralLogics\Helpers::employee_module_permission_check('order') && $order_notification_type == 'firebase')
+                @if ($newDesign)
+                    window.wdCheckOrders?.();
+                @elseif(\App\CentralLogics\Helpers::employee_module_permission_check('order') && $order_notification_type == 'firebase')
                     order_type = payload.data.order_type
                     if(order_type === 'trip'){
                         document.querySelector('.update_notification_text').textContent = "{{translate('messages.You have new trip, Check Please.')}}";
@@ -473,7 +487,7 @@
             }
         });
 
-        @if(\App\CentralLogics\Helpers::employee_module_permission_check('order') && $order_notification_type == 'manual')
+        @if(!$newDesign && \App\CentralLogics\Helpers::employee_module_permission_check('order') && $order_notification_type == 'manual')
         setInterval(function () {
             $.get({
                 url: '{{route('vendor.get-store-data')}}',

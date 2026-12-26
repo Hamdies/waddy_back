@@ -13,6 +13,8 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
         Route::post('store-clicked-route', 'SearchRoutingController@storeClickedRoute')->name('store.clicked.route');
 
         Route::get('lang/{locale}', 'LanguageController@lang')->name('lang');
+        Route::get('section/{section}', 'ShellController@section')->whereIn('section', ['grow', 'money', 'store'])->name('section');
+        Route::post('store-status', 'ShellController@status')->middleware(['module:store_setup', 'subscription:store_setup'])->name('store-status');
         Route::get('/', 'DashboardController@dashboard')->name('dashboard');
         Route::get('/get-store-data', 'DashboardController@store_data')->name('get-store-data');
         Route::post('/store-token', 'DashboardController@updateDeviceToken')->name('store.token');

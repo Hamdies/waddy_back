@@ -11,6 +11,9 @@
     <!-- Favicon -->
     <link rel="shortcut icon" href="favicon.ico">
 
+    @if (request()->is('vendor-panel*'))
+        @include('layouts.vendor.partials._look')
+    @else
     <!-- Font -->
     <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
 
@@ -22,9 +25,10 @@
     <link rel="stylesheet" href="{{asset('public/assets/admin/css/bootstrap.min.css')}}">
     <link rel="stylesheet" href="{{asset('public/assets/admin/css/theme.minc619.css?v=1.0')}}">
     <link rel="stylesheet" href="{{asset('public/assets/admin/css/style.css')}}">
+    @endif
 </head>
 
-<body>
+<body class="{{ request()->is('vendor-panel*') ? 'wd wd-auth' : '' }}">
 
 <!-- Content -->
 <div class="container">
@@ -38,7 +42,7 @@
 
             <div class="col-sm-6 col-md-4 text-center text-sm-left">
                 <h1 class="display-1 mb-0">500</h1>
-                <p class="lead">{{translate('messages.500_warning_message')}}</p>
+                <p class="lead">{{ request()->is('vendor-panel*') ? __('panel.broken') : translate('messages.500_warning_message') }}</p>
                 <a class="btn btn-primary" href="{{url()->current()}}">{{translate('messages.reload_page')}}</a>
             </div>
         </div>

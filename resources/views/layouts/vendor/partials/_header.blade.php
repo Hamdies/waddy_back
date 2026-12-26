@@ -1,4 +1,5 @@
 <div id="headerMain" class="d-none">
+@unless ($newDesign)
     <header id="header"
             class="navbar navbar-expand-lg navbar-fixed navbar-height navbar-flush navbar-container navbar-bordered">
         <div class="navbar-nav-wrap">
@@ -145,6 +146,7 @@
             <!-- End Secondary Content -->
         </div>
     </header>
+@endunless
 </div>
 <div class="modal fade removeSlideDown" id="staticBackdrop" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered max-w-520">

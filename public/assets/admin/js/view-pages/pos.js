@@ -174,7 +174,8 @@ $(".js-select2-custom").each(function () {
 $("#delivery_address").on("click", function () {
     initMap();
 });
-initMap();
+// Google Maps calls it by itself once it has loaded; the rest of this file must run either way.
+if (typeof initMap === "function" && window.google?.maps) initMap();
 $("#customer").change(function () {
     if ($(this).val()) {
         $("#customer_id").val($(this).val());

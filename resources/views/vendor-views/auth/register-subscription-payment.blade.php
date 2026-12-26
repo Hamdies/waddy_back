@@ -4,6 +4,7 @@
     <link rel="stylesheet" href="{{ asset('public/assets/admin/css/toastr.css') }}">
     <link rel="stylesheet" href="{{ asset('public/assets/admin/css/view-pages/vendor-registration.css') }}">
     <link rel="stylesheet" href="{{ asset('public/assets/landing/css/select2.min.css') }}"/>
+    <link rel="stylesheet" href="{{ \App\Support\VendorDesign::asset('join.css') }}">
 @endpush
 @section('content')
     <section class="m-0 py-5">
