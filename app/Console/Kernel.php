@@ -27,6 +27,11 @@ class Kernel extends ConsoleKernel
         // XS-2: next dispatch wave for orders still without a rider.
         $schedule->call(fn () => \App\Services\DispatchService::tick())->everyFifteenSeconds()->name('orders:dispatch-waves')->withoutOverlapping();
 
+        // VD-2: product files stores upload. Its own process, so it holds nothing else up.
+        $schedule->command('queue:work imports --stop-when-empty --timeout=1800 --memory=256')
+            ->everyTenSeconds()->when(fn () => \App\Models\ItemImport::anyWaiting())
+            ->name('items:imports')->withoutOverlapping(35)->runInBackground();
+
         // XS-3: ring stores again / re-offer to riders / alert admin for stuck orders.
         $schedule->call(fn () => \App\Services\OrderRescueService::run())->everyMinute()->name('orders:rescue')->withoutOverlapping();
 

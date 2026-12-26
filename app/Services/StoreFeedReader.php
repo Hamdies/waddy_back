@@ -243,7 +243,7 @@ class StoreFeedReader
         return $found;
     }
 
-    private static function delimiter(string $path): string
+    public static function delimiter(string $path): string
     {
         $handle = @fopen($path, 'r');
         $first = $handle ? (string) fgets($handle) : '';

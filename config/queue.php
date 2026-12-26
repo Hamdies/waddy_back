@@ -42,6 +42,16 @@ return [
             'after_commit' => false,
         ],
 
+        // Product files from the dashboard. Always in the background, whatever
+        // QUEUE_CONNECTION is; the scheduler works through it (see Console\Kernel).
+        'imports' => [
+            'driver' => 'database',
+            'table' => 'jobs',
+            'queue' => 'imports',
+            'retry_after' => 2000, // must stay above the job's own limit of 1800
+            'after_commit' => false,
+        ],
+
         'beanstalkd' => [
             'driver' => 'beanstalkd',
             'host' => 'localhost',

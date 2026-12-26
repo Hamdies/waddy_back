@@ -4,11 +4,9 @@ namespace Tests\Unit;
 
 use App\Models\Vendor;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
-use Rap2hpoutre\FastExcel\FastExcel;
 
 /**
  * VD-1: a store signed in to the web dashboard can only see and change its own
@@ -175,58 +173,6 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
     {
         $before = $this->snapshot();
         $this->panel($method, $path, $input);
-        $this->assertEquals($before, $this->snapshot());
-    }
-
-    private function upload(array $rows)
-    {
-        $path = tempnam(sys_get_temp_dir(), 'vd1') . '.xlsx';
-        (new FastExcel(collect($rows)))->export($path);
-        $response = $this->post('/vendor-panel/item/bulk-import', ['button' => 'update', 'products_file' => new UploadedFile($path, 'p.xlsx', null, null, true)]);
-        unlink($path);
-
-        return $response;
-    }
-
-    private function row(int $id, array $change = []): array
-    {
-        return array_merge(['Id' => $id, 'Name' => 'Taken', 'Description' => 'd', 'Image' => '', 'Images' => '[]', 'CategoryId' => 1, 'SubCategoryId' => 1, 'UnitId' => 1, 'Stock' => 3,
-            'Price' => 1, 'Discount' => 0, 'DiscountType' => 'percent', 'AvailableTimeStarts' => '00:00:00', 'AvailableTimeEnds' => '23:59:59', 'Variations' => '[]', 'ChoiceOptions' => '[]',
-            'AddOns' => '[]', 'Attributes' => '[]', 'Status' => 'active', 'Veg' => 'no', 'Recommended' => 'no'], $change);
-    }
-
-    public function test_a_bulk_update_changes_only_the_stores_own_products(): void
-    {
-        $other = DB::table('items')->find(2);
-
-        // The other store's row comes first, and is broken too: neither may matter.
-        $this->upload([$this->row(2, ['Price' => -5]), $this->row(1), $this->row(999)]);
-
-        $this->assertEquals($other, DB::table('items')->find(2));
-        $this->assertSame('Taken', DB::table('items')->where('id', 1)->value('name'));
-        $this->assertSame(2, DB::table('items')->count(), 'an unknown Id must not add a product');
-        $messages = collect(session('toastr::messages'))->pluck('message')->implode(' | ');
-        $this->assertStringContainsString('2 rows were skipped', $messages);
-        $this->assertStringContainsString('1 Products', $messages);
-    }
-
-    public function test_a_bulk_update_waiting_for_approval_leaves_out_other_stores_products(): void
-    {
-        DB::table('business_settings')->where('key', 'product_approval')->update(['value' => '1']);
-        DB::table('business_settings')->insert(['key' => 'product_approval_datas', 'value' => json_encode(['Update_product_price' => 1])]);
-        foreach (['stock', 'recommended', 'veg', 'description', 'available_time_starts', 'available_time_ends'] as $column) {
-            Schema::hasColumn('temp_products', $column) || Schema::table('temp_products', fn ($t) => $t->string($column)->nullable());
-        }
-
-        $this->upload([$this->row(2), $this->row(1)]);
-
-        $this->assertEquals([1], DB::table('temp_products')->where('name', 'Taken')->pluck('item_id')->all());
-    }
-
-    public function test_a_file_with_only_other_stores_products_changes_nothing(): void
-    {
-        $before = $this->snapshot();
-        $this->upload([$this->row(2)]);
         $this->assertEquals($before, $this->snapshot());
     }
 

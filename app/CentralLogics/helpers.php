@@ -4041,7 +4041,7 @@ class Helpers
     public static function create_storage($model,$data_id){
         $config=self::get_business_settings('local_storage');
         $value = isset($config)?($config==0?'s3':'public'):'public';
-           return DB::table('storages')->updateOrInsert(['data_type' => $model,'data_id' => $data_id], [
+           return DB::table('storages')->updateOrInsert(['data_type' => $model,'data_id' => (string) $data_id], [
                 'value' => $value,
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -4825,7 +4825,8 @@ class Helpers
         $value = Helpers::getDisk();
         DB::table('storages')->updateOrInsert([
             'data_type' => $dataType,
-            'data_id' => $dataId,
+            // The column is text: with a number MySQL cannot use its index, and reads and locks the whole table.
+            'data_id' => (string) $dataId,
             'key' => 'image',
         ], [
             'value' => $value,

@@ -889,7 +889,7 @@ class Store extends Model
 
                 DB::table('storages')->updateOrInsert([
                     'data_type' => get_class($model),
-                    'data_id' => $model->id,
+                    'data_id' => (string) $model->id,
                     'key' => 'logo',
                 ], [
                     'value' => $value,
@@ -902,7 +902,7 @@ class Store extends Model
 
                 DB::table('storages')->updateOrInsert([
                     'data_type' => get_class($model),
-                    'data_id' => $model->id,
+                    'data_id' => (string) $model->id,
                     'key' => 'cover_photo',
                 ], [
                     'value' => $value,
@@ -915,7 +915,7 @@ class Store extends Model
 
                 DB::table('storages')->updateOrInsert([
                     'data_type' => get_class($model),
-                    'data_id' => $model->id,
+                    'data_id' => (string) $model->id,
                     'key' => 'meta_image',
                 ], [
                     'value' => $value,

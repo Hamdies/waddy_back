@@ -80,7 +80,7 @@ class AdminFeature extends Model
 
                 DB::table('storages')->updateOrInsert([
                     'data_type' => get_class($model),
-                    'data_id' => $model->id,
+                    'data_id' => (string) $model->id,
                     'key' => 'image',
                 ], [
                     'value' => $value,

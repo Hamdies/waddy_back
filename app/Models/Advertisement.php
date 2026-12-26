@@ -141,7 +141,7 @@ class Advertisement extends Model
 
                 DB::table('storages')->updateOrInsert([
                     'data_type' => get_class($model),
-                    'data_id' => $model->id,
+                    'data_id' => (string) $model->id,
                     'key' => 'video_attachment',
                 ], [
                     'value' => $value,
@@ -154,7 +154,7 @@ class Advertisement extends Model
 
                 DB::table('storages')->updateOrInsert([
                     'data_type' => get_class($model),
-                    'data_id' => $model->id,
+                    'data_id' => (string) $model->id,
                     'key' => 'cover_image',
                 ], [
                     'value' => $value,
@@ -167,7 +167,7 @@ class Advertisement extends Model
 
                 DB::table('storages')->updateOrInsert([
                     'data_type' => get_class($model),
-                    'data_id' => $model->id,
+                    'data_id' => (string) $model->id,
                     'key' => 'profile_image',
                 ], [
                     'value' => $value,

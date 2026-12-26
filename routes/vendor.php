@@ -147,8 +147,11 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
             Route::post('variation-generate', 'ItemController@variation_generator')->name('variation-generate');
 
             //Import and export
-            Route::get('bulk-import', 'ItemController@bulk_import_index')->name('bulk-import');
-            Route::post('bulk-import', 'ItemController@bulk_import_data');
+            Route::get('bulk-import', 'ItemImportController@index')->name('bulk-import');
+            Route::post('bulk-import', 'ItemImportController@store');
+            Route::get('bulk-import/{id}', 'ItemImportController@show')->name('bulk-import.show');
+            Route::get('bulk-import/{id}/status', 'ItemImportController@status')->name('bulk-import.status');
+            Route::get('bulk-import/{id}/problems', 'ItemImportController@problems')->name('bulk-import.problems');
             Route::get('bulk-export', 'ItemController@bulk_export_index')->name('bulk-export-index');
             Route::post('bulk-export', 'ItemController@bulk_export_data')->name('bulk-export');
 

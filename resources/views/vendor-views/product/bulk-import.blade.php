@@ -55,12 +55,10 @@
                     <p>{{ translate('2. You can download the example file to understand how the data must be filled.') }}</p>
 
                     <p>{{ translate('3. Once you have downloaded and filled the format file, upload it in the form below and submit.') }}</p>
-                    <p>{{ translate('4. You can get store id, module id and unit id from their list, please input the right ids.') }}</p>
-
-                    <p>{{ translate('5. For ecommerce item avaliable time start and end will be 00:00:00 and 23:59:59') }}</p>
-
-                    <p>{{ translate('6. You can upload your product images in product folder from gallery, and copy image`s path.') }}</p>
-                    <p>{{ translate('7. Image_file_name_must_be_in_30_character') }}</p>
+                    <p>4. {{ translate('messages.import_help_update') }}
+                        <a href="{{ route('vendor.item.bulk-export-index') }}">{{ translate('messages.bulk_export') }}</a></p>
+                    <p>5. {{ translate('messages.import_help_empty') }}</p>
+                    <p>6. {{ translate('messages.import_help_limits') }}</p>
 
                 </div>
                 <div class="text-center pb-4">
@@ -86,7 +84,7 @@
                 <div class="card-body">
                     <h4 class="mb-3">{{translate('messages.import_items_file')}}</h4>
                     <div class="custom-file custom--file">
-                        <input type="file" name="products_file" class="form-control" id="products_file">
+                        <input type="file" name="products_file" class="form-control" id="products_file" accept=".xlsx,.csv">
                         <label class="custom-file-label" for="products_file">{{ translate('messages.Choose File') }}</label>
                     </div>
                     <div class="btn--container justify-content-end mt-3">
@@ -97,6 +95,33 @@
                 </div>
             </div>
         </form>
+
+        @if ($imports->isNotEmpty())
+            <div class="card mt-2 mb-2">
+                <div class="card-header"><h5 class="card-title">{{ translate('messages.import_last_files') }}</h5></div>
+                <div class="table-responsive">
+                    <table class="table table-borderless table-align-middle card-table mb-0">
+                        <tbody>
+                            @foreach ($imports as $import)
+                                <tr>
+                                    <td class="text-break">
+                                        <a href="{{ route('vendor.item.bulk-import.show', $import->id) }}">{{ $import->original_name }}</a>
+                                        <div class="text-muted">{{ \App\CentralLogics\Helpers::time_date_format($import->created_at) }}</div>
+                                    </td>
+                                    <td>{{ $import->isActive() ? translate('messages.import_running') . ' ' . $import->percent() . '%' : translate($import->status === 'done' ? 'messages.import_done' : 'messages.import_not_finished') }}</td>
+                                    <td>{{ number_format($import->added + $import->updated) }} {{ translate('messages.import_saved') }}
+                                        @if ($import->unchanged)
+                                            <div class="text-muted">{{ number_format($import->unchanged) }} {{ translate('messages.import_unchanged') }}</div>
+                                        @endif
+                                    </td>
+                                    <td class="{{ $import->skipped ? 'text-danger' : '' }}">{{ number_format($import->skipped) }} {{ translate('messages.import_skipped') }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        @endif
 
         <form action="javascript:" method="post" id="item_form" enctype="multipart/form-data">
             <div id="food_variation_section" style="display: none">
@@ -141,7 +166,7 @@
                             </div>
                             <div class="w-0 flex-grow-1 pl-3">
                                 <strong>{{ translate('Attention!') }}</strong>
-                              {{ translate('You_must_generate_variations_from_this_generator_if_you_want_to_add_variations_to_your_products.You_must_copy_from_the_specific_filed_and_past_it_to_the_specific_column_at_your_excel_sheet.Otherwise_you_might_get_500_error_if_you_swap_or_entered_invalid_data.And_if_you_want_to_make_it_empty_then_you_have_to_enter_an_empty_array_[_]_.') }}
+                              {{ translate('messages.import_help_variations') }}
                             </div>
                             <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                                 <span aria-hidden="true">×</span>
@@ -551,7 +576,7 @@
         function myFunction(data) {
             Swal.fire({
                 title: '{{ translate('Are you sure?') }}' ,
-                text: "{{ translate('You_want_to_') }}" +data,
+                text: data === 'import' ? @json(translate('messages.import_confirm_add')) : @json(translate('messages.import_confirm_update')),
                 type: 'warning',
                 showCancelButton: true,
                 cancelButtonColor: 'default',

@@ -13,6 +13,7 @@ npm-debug.log
 yarn-error.log
 error_log
 /storage/tmp
+/storage/app/item-imports
 .DS_Store
 docker-local/
 
