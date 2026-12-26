@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\Vendor\MenuController as AppMenuController;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Store;
+use App\Models\StoreConfig;
 use App\Support\StoreOwned;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -47,6 +48,17 @@ class MenuController extends AppMenuController
         }
 
         return $response->setData($data);
+    }
+
+    /** "Low" is at or below this many. */
+    public function lowAlert(Request $request): JsonResponse
+    {
+        if ($refused = $this->invalid($request->all(), ['low_at' => 'required|integer|min:0|max:1000000'])) {
+            return $refused;
+        }
+        StoreConfig::updateOrCreate(['store_id' => $this->store($request)->id], ['minimum_stock_for_warning' => (int) $request->low_at]);
+
+        return response()->json(['low_at' => (int) $request->low_at]);
     }
 
     public function recommended(Request $request): JsonResponse

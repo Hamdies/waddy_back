@@ -184,6 +184,7 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
                 $t->string($column)->nullable();
             }
         });
+        $this->panel('GET', 'item/stock-count')->assertOk()->assertSee('stock-count.js', false)->assertSee('id="count_save"', false);
         $this->panel('GET', 'item/list')->assertOk()->assertSee('window.vendorMenu', false)->assertDontSee('id="menu_type"', false);
     }
 

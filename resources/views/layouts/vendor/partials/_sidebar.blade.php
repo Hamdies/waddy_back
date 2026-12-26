@@ -316,10 +316,19 @@
                                     </li>
                                 @endif
 
-                                @if ($store_data->module->module_type != 'food')
+                                @if (config("module.{$store_data->module->module_type}.stock"))
                                     <li
-                                        class="nav-item {{ Request::is('vendor-panel/item/stock-limit-list') ? 'active' : '' }}">
-                                        <a class="nav-link " href="{{ route('vendor.item.stock-limit-list') }}"
+                                        class="nav-item {{ Request::is('vendor-panel/item/stock-count') && request('filter') !== 'low' ? 'active' : '' }}">
+                                        <a class="nav-link " href="{{ route('vendor.item.stock-count') }}"
+                                            title="{{ translate('messages.menu_count_title') }}">
+                                            <span class="tio-circle nav-indicator-icon"></span>
+                                            <span
+                                                class="text-truncate">{{ translate('messages.menu_count_title') }}</span>
+                                        </a>
+                                    </li>
+                                    <li
+                                        class="nav-item {{ Request::is('vendor-panel/item/stock-count') && request('filter') === 'low' ? 'active' : '' }}">
+                                        <a class="nav-link " href="{{ route('vendor.item.stock-count', ['filter' => 'low']) }}"
                                             title="{{ translate('messages.Low_stock_list') }}">
                                             <span class="tio-circle nav-indicator-icon"></span>
                                             <span

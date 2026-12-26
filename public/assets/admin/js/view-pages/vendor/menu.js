@@ -99,6 +99,7 @@ $(function () {
                 .find('[data-count]').text(number(now[filter === 'all' ? 'total' : filter]));
         });
         message(rows.length ? '' : state.search ? text.menu_empty_search : text.menu_empty);
+        if (count) count.shown(summary);
         $('#menu_rows').empty().append(rows.map(rowOf));
         showPages();
         showSelection();
@@ -146,6 +147,7 @@ $(function () {
         });
         at('edit').attr('href', link('edit'));
         at('delete').on('click', () => remove(row, link('delete')));
+        if (count) count.row($row, row);
         return $row;
     }
 
@@ -368,6 +370,9 @@ $(function () {
         }, 350);
     });
     $id('retry').on('click', () => load());
+
+    // The stock count page: this list, with a field to type in on every row.
+    const count = window.vendorMenu.counting ? window.stockCount({ say, number, put, load }) : null;
 
     load();
 });

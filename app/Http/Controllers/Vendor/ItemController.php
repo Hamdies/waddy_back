@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Vendor;
 
+use App\Services\StoreMenuService;
 use App\Support\StoreOwned;
 use Carbon\Carbon;
 use App\Models\Tag;
@@ -958,11 +959,26 @@ class ItemController extends Controller
     /** The page only; its products come from MenuController. */
     public function list()
     {
-        $store = Helpers::get_store_data();
-        $showVeg = $store->module->module_type === 'food' && config('toggle_veg_non_veg');
+        return $this->menuPage(false);
+    }
 
-        return view('vendor-views.product.list', ['showVeg' => $showVeg, 'showStock' => (bool) config("module.{$store->module->module_type}.stock"),
-            'showTax' => Helpers::getTaxSystemType(false)['productWiseTax']]);
+    /** VD-4: the same list, to type the stock down the page. */
+    public function stock_count()
+    {
+        return config('module.' . Helpers::get_store_data()->module->module_type . '.stock') ? $this->menuPage(true) : to_route('vendor.item.list');
+    }
+
+    private function menuPage(bool $counting)
+    {
+        $store = Helpers::get_store_data();
+
+        return view('vendor-views.product.list', [
+            'counting' => $counting,
+            'storeId' => $store->id,
+            'showVeg' => $store->module->module_type === 'food' && config('toggle_veg_non_veg'),
+            'showStock' => (bool) config("module.{$store->module->module_type}.stock"),
+            'showTax' => !$counting && Helpers::getTaxSystemType(false)['productWiseTax'],
+        ]);
     }
 
     public function search(Request $request)
@@ -1069,36 +1085,9 @@ class ItemController extends Controller
         return SheetDownload::make('Items.xlsx', ItemImportService::EXPORT_TITLES, ItemImportService::export($items, Helpers::get_store_data()->module->module_type));
     }
 
-    public function stock_limit_list(Request $request)
+    public function stock_limit_list()
     {
-
-        $category_id = $request->query('category_id', 'all');
-        $type = $request->query('type', 'all');
-        $items = Item::when(is_numeric($category_id), function ($query) use ($category_id) {
-                return $query->whereHas('category', function ($q) use ($category_id) {
-                    return $q->whereId($category_id)->orWhere('parent_id', $category_id);
-                });
-            })
-            ->type($type);
-        if (Helpers::get_store_data()->storeConfig?->minimum_stock_for_warning > 0) {
-            $items = $items->where('stock', '<=', Helpers::get_store_data()->storeConfig->minimum_stock_for_warning);
-        } else {
-            $items = $items->where('stock', 0);
-        }
-
-        $items =  $items->orderby('stock')
-            ->latest()->paginate(config('default_pagination'));
-        $category = $category_id != 'all' ? Category::findOrFail($category_id) : null;
-        return view('vendor-views.product.stock_limit_list', compact('items', 'category', 'type'));
-    }
-
-    public function get_variations(Request $request)
-    {
-        $product = Item::find($request['id']);
-
-        return response()->json([
-            'view' => view('vendor-views.product.partials._get_stock_data', compact('product'))->render()
-        ]);
+        return to_route('vendor.item.stock-count', ['filter' => 'low']);
     }
 
     public function get_stock(Request $request)
@@ -1108,26 +1097,35 @@ class ItemController extends Controller
             'view' => view('vendor-views.product.partials._get_stock_data', compact('product'))->render()
         ]);
     }
+
+    /** The stock window: one number, or the stock and price of each choice. */
     public function stock_update(Request $request)
     {
-        $variations = [];
-        $stock_count = $request['current_stock'];
-        if ($request->has('type')) {
-            foreach ($request['type'] as $key => $str) {
-                $item = [];
-                $item['type'] = $str;
-                $item['price'] = abs($request['price_' . $key . '_' . str_replace('.', '_', $str)]);
-                $item['stock'] = abs($request['stock_' . $key . '_' . str_replace('.', '_', $str)]);
-                array_push($variations, $item);
+        $product = StoreOwned::inPanel(Item::class, $request['product_id']);
+        $whole = fn ($value) => min(1000000000, max(0, (int) $value));
+        $variations = json_decode($product->variations ?? '[]', true) ?: [];
+
+        if ($variations) {
+            // PHP changes spaces and dots in field names, so a choice is found by its place in the list.
+            $sent = fn (string $what, int $key) => collect($request->all())->first(fn ($value, $name) => str_starts_with($name, "{$what}_{$key}_"));
+            foreach ($request->input('type', []) as $key => $type) {
+                $at = array_search($type, array_column($variations, 'type'), true);
+                if ($at === false) {
+                    continue;
+                }
+                $variations[$at]['stock'] = $whole($sent('stock', (int) $key) ?? $variations[$at]['stock'] ?? 0);
+                $variations[$at]['price'] = abs((float) ($sent('price', (int) $key) ?? $variations[$at]['price'] ?? 0));
             }
+            $product->variations = json_encode($variations);
+            $product->stock = array_sum(array_column($variations, 'stock'));
+            $product->save();
+        } elseif ($product->is_approved) {
+            // At 0 it comes off the menu and goes back on when there is stock again, as in the stock count.
+            (new StoreMenuService(Helpers::get_store_data()))->saveStock([$product->id => $whole($request['current_stock'])]);
+        } else {
+            $product->stock = $whole($request['current_stock']);
+            $product->save();
         }
-
-
-        $product = Item::find($request['product_id']);
-
-        $product->stock = $stock_count ?? 0;
-        $product->variations = json_encode($variations);
-        $product->save();
         Toastr::success(translate("messages.Stock_updated_successfully"));
         return back();
     }

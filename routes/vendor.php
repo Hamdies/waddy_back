@@ -127,6 +127,8 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
             Route::get('menu/summary', 'MenuController@summary')->name('menu.summary');
             Route::get('menu/items', 'MenuController@items')->name('menu.items');
             Route::put('menu/status', 'MenuController@status')->name('menu.status');
+            Route::put('menu/stock', 'MenuController@stock')->name('menu.stock');
+            Route::put('menu/low-alert', 'MenuController@lowAlert')->name('menu.low-alert');
             Route::put('menu/recommended', 'MenuController@recommended')->name('menu.recommended');
             Route::delete('delete/{id}', 'ItemController@delete')->name('delete');
             Route::get('status/{id}/{status}', 'ItemController@status')->name('status');
@@ -142,7 +144,7 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
 
 
             //Mainul
-            Route::get('get-variations', 'ItemController@get_variations')->name('get-variations');
+            Route::get('stock-count', 'ItemController@stock_count')->name('stock-count');
             Route::get('stock-limit-list', 'ItemController@stock_limit_list')->name('stock-limit-list');
             Route::get('get-stock', 'ItemController@get_stock')->name('get_stock');
             Route::post('stock-update', 'ItemController@stock_update')->name('stock-update');

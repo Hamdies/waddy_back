@@ -28,3 +28,11 @@
 #menu_page .d-none, .menu-toast.d-none { display: none !important; }
 @media (min-width: 1200px) { #menu_page .d-xl-block { display: block !important; } }
 #menu_table { max-height: none; overflow-y: visible; }
+/* VD-4: stock count */
+.count-field { display: inline-flex; align-items: center; gap: 6px; }
+.count-field .btn { width: 40px; height: 40px; padding: 0; font-size: 18px; }
+.count-input { width: 96px; height: 40px; text-align: center; font-weight: 600; }
+.count-field.changed .count-input { border-color: #005555; background: rgba(0, 217, 165, .1); }
+.count-field .count-input.is-invalid { background-image: none; padding-inline-end: .75rem; }
+.count-bar { position: sticky; bottom: 0; z-index: 90; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px 20px; padding: 14px 32px; background: #fff; box-shadow: 0 -4px 16px rgba(0, 0, 0, .08); }
+#count_restored:not(.d-none) { display: flex; }

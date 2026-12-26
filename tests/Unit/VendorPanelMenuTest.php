@@ -148,6 +148,58 @@ class VendorPanelMenuTest extends VendorApiTestCase
         $this->assertNotContains(103, $this->on());
     }
 
+    public function test_a_stock_count_is_saved_and_moves_products_on_and_off(): void
+    {
+        DB::table('items')->where('id', 103)->update(['stock' => 0]);
+        DB::table('items')->where('id', 105)->update(['variations' => '[{"type":"A","price":1,"stock":9}]']);
+        $before = DB::table('items')->find(2);
+
+        $answer = $this->putJson('/vendor-panel/item/menu/stock', ['counts' => [['id' => 101, 'stock' => 0], ['id' => 103, 'stock' => 6], ['id' => 105, 'stock' => 1], ['id' => 2, 'stock' => 1]]])->assertOk()->json();
+
+        $this->assertSame([['id' => 101, 'stock' => 0, 'status' => 0], ['id' => 103, 'stock' => 6, 'status' => 1]], $answer['saved']);
+        $this->assertSame([['id' => 105, 'reason' => 'has_variations'], ['id' => 2, 'reason' => 'not_found']], $answer['failed']);
+        $this->assertSame([2, 102, 103, 104, 105], $this->on());
+        $this->assertEquals($before, DB::table('items')->find(2));
+        $this->putJson('/vendor-panel/item/menu/stock', ['counts' => [['id' => 101, 'stock' => -1]]])->assertStatus(403);
+    }
+
+    public function test_the_low_stock_alert_is_this_stores_own(): void
+    {
+        DB::table('store_configs')->insert(['store_id' => 2, 'minimum_stock_for_warning' => 1]);
+        $this->putJson('/vendor-panel/item/menu/low-alert', ['low_at' => 9])->assertOk()->assertJson(['low_at' => 9]);
+        $this->putJson('/vendor-panel/item/menu/low-alert', ['low_at' => -1])->assertStatus(403);
+
+        $this->assertEquals([1 => 9, 2 => 1], DB::table('store_configs')->pluck('minimum_stock_for_warning', 'store_id')->all());
+        $this->actingAs(Vendor::find(1), 'vendor');
+        $this->assertSame(3, $this->read('summary')['low']);
+    }
+
+    public function test_the_stock_window_accepts_zero(): void
+    {
+        $save = fn (array $input) => $this->post('/vendor-panel/item/stock-update', $input);
+        $item = fn (int $id) => DB::table('items')->find($id);
+
+        $save(['product_id' => 101, 'current_stock' => 0])->assertRedirect();
+        $this->assertEquals([0, 0], [$item(101)->stock, $item(101)->status]);
+        $save(['product_id' => 101, 'current_stock' => 5]);
+        $this->assertEquals([5, 1], [$item(101)->stock, $item(101)->status]);
+
+        // Each choice has its own; the total is counted here, whatever is sent. Spaces and dots arrive as "_".
+        DB::table('items')->where('id', 102)->update(['variations' => '[{"type":"Big 1.5","price":10,"stock":4,"sku":"x"},{"type":"Small","price":7,"stock":4}]']);
+        $save(['product_id' => 102, 'current_stock' => 999, 'type' => ['Big 1.5', 'Small'], 'price_0_Big_1_5' => '12.5', 'stock_0_Big_1_5' => 0, 'price_1_Small' => 7, 'stock_1_Small' => 3]);
+        $this->assertEquals([['type' => 'Big 1.5', 'price' => 12.5, 'stock' => 0, 'sku' => 'x'], ['type' => 'Small', 'price' => 7, 'stock' => 3]], json_decode($item(102)->variations, true));
+        $this->assertEquals(3, $item(102)->stock);
+        $save(['product_id' => 2, 'current_stock' => 0])->assertStatus(404);
+    }
+
+    public function test_the_low_stock_list_opens_the_stock_count(): void
+    {
+        $this->get('/vendor-panel/item/stock-limit-list')->assertRedirect(route('vendor.item.stock-count', ['filter' => 'low']));
+        DB::table('modules')->update(['module_type' => 'food']);
+        $this->actingAs(Vendor::find(1), 'vendor');
+        $this->get('/vendor-panel/item/stock-count')->assertRedirect(route('vendor.item.list'));
+    }
+
     public function test_signed_out_gets_nothing(): void
     {
         auth('vendor')->logout();

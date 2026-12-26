@@ -20,7 +20,7 @@
     <label for="total_qty" class="input-label" >
         {{translate('Total_Quantity')}}
     </label>
-    <input type="number" min="1" class="form-control" id="total_qty" name="current_stock" value="{{$product->stock}}" id="quantity" {{count(json_decode($product["variations"] ?? "[]", true) ?: []) > 0 ? 'readonly' : ""}}>
+    <input type="number" min="0" class="form-control" id="total_qty" name="current_stock" value="{{$product->stock}}" id="quantity" {{count(json_decode($product["variations"] ?? "[]", true) ?: []) > 0 ? 'readonly' : ""}}>
 </div>
 
 @if (count(json_decode($product["variations"] ?? "[]", true) ?: []) > 0)
@@ -51,7 +51,7 @@
                     </td>
                     <td class="w-200">
                         <input type="number" name="stock_{{ $key  }}_{{ $combination['type'] }}"
-                            value="{{ $combination['stock'] ?? 0 }}" min="1" max="999999999" class="form-control update_qty"
+                            value="{{ $combination['stock'] ?? 0 }}" min="0" max="999999999" class="form-control update_qty"
                             required>
                     </td>
                 </tr>
