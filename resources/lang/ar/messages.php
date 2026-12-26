@@ -6163,4 +6163,6 @@
   'feed_after' => 'بعد',
   'feed_first_rows' => 'عرض أول :count.',
   'menu_changed_since' => 'القائمة اتغيرت. راجعها وحاول تاني.',
+  'ad_status_can_not_be_changed' => 'تقدر توقف إعلان شغال، أو ترجع إعلان متوقف بس.',
+  'rows_skipped_not_products_of_your_store' => 'صف اتساب لأنه مش من منتجات متجرك.',
 );

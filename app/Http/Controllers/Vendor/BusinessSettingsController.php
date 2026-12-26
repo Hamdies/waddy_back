@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Vendor;
 
+use App\Support\StoreOwned;
 use App\Models\Store;
 use App\Models\StoreConfig;
 use App\Models\Translation;
@@ -20,6 +21,10 @@ class BusinessSettingsController extends Controller
 
     private $store;
 
+    /** The on/off settings a store may change itself. */
+    private const SWITCHES = ['schedule_order', 'delivery', 'take_away', 'prescription_order', 'free_delivery', 'veg', 'non_veg',
+        'cutlery', 'announcement', 'halal_tag_status', 'extra_packaging_status'];
+
     public function store_index()
     {
 
@@ -36,6 +41,7 @@ class BusinessSettingsController extends Controller
 
     public function store_setup(Store $store, Request $request)
     {
+        StoreOwned::abortUnlessOwnStore($store->id);
         $request->validate([
             'gst' => 'required_if:gst_status,1',
             'extra_packaging_amount' => 'required_if:extra_packaging_status,1',
@@ -82,6 +88,7 @@ class BusinessSettingsController extends Controller
     }
     public function updateStoreMetaData(Store $store, Request $request)
     {
+        StoreOwned::abortUnlessOwnStore($store->id);
         $request->validate([
             'meta_title.0' => 'required',
             'meta_description.0' => 'required',
@@ -158,6 +165,10 @@ class BusinessSettingsController extends Controller
     }
     public function store_status(Store $store, Request $request)
     {
+        StoreOwned::abortUnlessOwnStore($store->id);
+        // The name is a column of the store: without this list a store could change its own commission.
+        abort_unless(in_array($request->menu, self::SWITCHES, true) && in_array($request->status, ['0', '1'], true), 404);
+
         if($request->menu == "schedule_order" && !Helpers::schedule_order())
         {
             Toastr::warning(translate('messages.schedule_order_disabled_warning'));

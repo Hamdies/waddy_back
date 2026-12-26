@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Vendor;
 
+use App\Support\StoreOwned;
 use App\Models\Campaign;
 use App\Models\ItemCampaign;
 use Illuminate\Http\Request;
@@ -41,6 +42,7 @@ class CampaignController extends Controller
 
     public function remove_store(Campaign $campaign, $store)
     {
+        StoreOwned::abortUnlessOwnStore($store);
         $campaign->stores()->detach($store);
         $campaign->save();
         Toastr::success(translate('messages.store_remove_from_campaign'));
@@ -48,6 +50,7 @@ class CampaignController extends Controller
     }
     public function addstore(Campaign $campaign, $store_id)
     {
+        StoreOwned::abortUnlessOwnStore($store_id);
         $campaign->stores()->attach($store_id,['campaign_status' => 'pending']);
         $campaign->save();
         $store = Store::find($store_id);

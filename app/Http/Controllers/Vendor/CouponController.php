@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Vendor;
 
+use App\Support\StoreOwned;
 use App\Http\Controllers\Controller;
 use App\Models\Coupon;
 use Brian2694\Toastr\Facades\Toastr;
@@ -96,7 +97,7 @@ class CouponController extends Controller
 
     public function edit($id)
     {
-        $coupon = Coupon::withoutGlobalScope('translate')->where(['id' => $id])->where('created_by', 'vendor' )->first();
+        $coupon = StoreOwned::inPanel(Coupon::withoutGlobalScope('translate')->where('created_by', 'vendor'), $id);
         // dd(json_decode($coupon->data));
         return view('vendor-views.coupon.edit', compact('coupon'));
     }
@@ -117,7 +118,7 @@ class CouponController extends Controller
 
         $customer_id  = $request->customer_ids ?? ['all'];
 
-        $coupon = Coupon::find($id);
+        $coupon = StoreOwned::inPanel(Coupon::where('created_by', 'vendor'), $id);
         $coupon->title = $request->title[array_search('default', $request->lang)];
         $coupon->code = $request->code;
         $coupon->limit = $request->coupon_type=='first_order'?1:$request->limit;
@@ -166,7 +167,7 @@ class CouponController extends Controller
 
     public function status(Request $request)
     {
-        $coupon = Coupon::find($request->id);
+        $coupon = StoreOwned::inPanel(Coupon::where('created_by', 'vendor'), $request->id);
         $coupon->status = $request->status;
         $coupon->save();
         Toastr::success(translate('messages.coupon_status_updated'));
@@ -175,7 +176,7 @@ class CouponController extends Controller
 
     public function delete(Request $request)
     {
-        $coupon = Coupon::find($request->id);
+        $coupon = StoreOwned::inPanel(Coupon::where('created_by', 'vendor'), $request->id);
         $coupon->delete();
         Toastr::success(translate('messages.coupon_deleted_successfully'));
         return back();

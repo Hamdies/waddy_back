@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Vendor;
 
+use App\Support\StoreOwned;
 use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -28,26 +29,12 @@ class BannerController extends Controller
         return view('vendor-views.banner.index',compact('banners'));
     }
 
-
-    public function status(Request $request)
+    /** Only a banner this store made itself. */
+    private function ownBanner($id): Banner
     {
-        $banner = Banner::findOrFail($request->id);
-        $store_id = $request->status;
-        $store_ids = json_decode($banner->restaurant_ids);
-        if(in_array($store_id, $store_ids))
-        {
-            unset($store_ids[array_search($store_id, $store_ids)]);
-        }
-        else
-        {
-            array_push($store_ids, $store_id);
-        }
-
-        $banner->restaurant_ids = json_encode($store_ids);
-        $banner->save();
-        Toastr::success(translate('messages.capmaign_participation_updated'));
-        return back();
+        return StoreOwned::inPanel(Banner::where('created_by', 'store'), $id, 'data');
     }
+
 
     public function store(Request $request)
     {
@@ -74,20 +61,21 @@ class BannerController extends Controller
 
     public function edit($id)
     {
-        $banner = Banner::withoutGlobalScope('translate')->findOrFail($id);
+        $banner = StoreOwned::inPanel(Banner::withoutGlobalScope('translate')->where('created_by', 'store'), $id, 'data');
         return view('vendor-views.banner.edit', compact('banner'));
     }
 
     public function status_update(Request $request)
     {
-        $banner = Banner::findOrFail($request->id);
+        $banner = $this->ownBanner($request->id);
         $banner->status = $request->status;
         $banner->save();
         Toastr::success(translate('messages.banner_status_updated'));
         return back();
     }
-    public function update(Request $request, Banner $banner)
+    public function update(Request $request, $banner)
     {
+        $banner = $this->ownBanner($banner);
         $request->validate([
             'title' => 'required',
             'default_link' => 'max:255',
@@ -101,9 +89,9 @@ class BannerController extends Controller
         return back();
     }
 
-    public function delete(Banner $banner)
+    public function delete($banner)
     {
-   
+        $banner = $this->ownBanner($banner);
         Helpers::check_and_delete('banner/' , $banner['image']);
         
         $banner->translations()->delete();

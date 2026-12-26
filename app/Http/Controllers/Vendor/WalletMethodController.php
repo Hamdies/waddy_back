@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Vendor;
 
 
+use App\Support\StoreOwned;
 use App\Models\DisbursementWithdrawalMethod;
 use App\CentralLogics\Helpers;
 use App\Models\WithdrawalMethod;
@@ -62,7 +63,7 @@ class WalletMethodController extends Controller
 
     public function default(Request $request)
     {
-        $method = DisbursementWithdrawalMethod::find($request->id);
+        $method = StoreOwned::inPanel(DisbursementWithdrawalMethod::class, $request->id);
         $method->is_default = $request->default;
         $method->save();
         DisbursementWithdrawalMethod::whereNot('id', $request->id)->where('store_id',Helpers::get_store_id())->update(['is_default' => 0]);
@@ -72,7 +73,7 @@ class WalletMethodController extends Controller
 
     public function delete(Request $request)
     {
-        $method = DisbursementWithdrawalMethod::find($request->id);
+        $method = StoreOwned::inPanel(DisbursementWithdrawalMethod::class, $request->id);
         $method->delete();
         Toastr::success(translate('messages.method_deleted_successfully'));
         return back();

@@ -60,7 +60,8 @@ class ConversationController extends Controller
 
     public function view($conversation_id,$user_id)
     {
-        $conversation = Conversation::find($conversation_id);
+        $vendor = UserInfo::where('vendor_id', Helpers::get_vendor_data()->id)->firstOrFail();
+        $conversation = Conversation::whereUser($vendor->id)->findOrFail($conversation_id);
         $lastmessage = $conversation->last_message;
         if($lastmessage && $lastmessage->sender_id == $user_id ) {
             $conversation->unread_message_count = 0;
@@ -72,8 +73,6 @@ class ConversationController extends Controller
         $conversation= Conversation::find($conversation_id);
         $receiver = $conversation->receiver;
         $sender = $conversation->sender;
-        $vendor = Helpers::get_vendor_data();
-        $vendor = UserInfo::where('vendor_id',$vendor->id)->first();
 
         if($receiver->user_id){
             $user = User::find($receiver->user_id);

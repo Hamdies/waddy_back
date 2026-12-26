@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Vendor;
 
 
 
+use App\Support\StoreOwned;
 use App\Models\Admin;
 use App\Models\Store;
 use App\Library\Payer;
@@ -88,10 +89,9 @@ class WalletController extends Controller
 
     public function close_request($id)
     {
-        $wr = WithdrawRequest::find($id);
-        if ($wr->approved == 0) {
-            StoreWallet::where('vendor_id', Helpers::get_vendor_id())->decrement('pending_withdraw', $wr['amount']);
-        }
+        // Only a request still waiting can be closed; a paid or refused one is part of the store's records.
+        $wr = WithdrawRequest::where('vendor_id', Helpers::get_vendor_id())->where('approved', 0)->findOrFail($id);
+        StoreWallet::where('vendor_id', Helpers::get_vendor_id())->decrement('pending_withdraw', $wr['amount']);
         $wr->delete();
         Toastr::success('request closed!');
         return back();
@@ -170,7 +170,8 @@ class WalletController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
 
-        $store =Store::findOrfail($request->store_id);
+        StoreOwned::abortUnlessOwnStore($request->store_id);
+        $store = Store::findOrFail(Helpers::get_store_id());
 
         $payer = new Payer(
             $store->name ,

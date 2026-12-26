@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\CentralLogics\Helpers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -31,6 +32,23 @@ class StoreOwned
         return self::orNotFound(
             $query->where($query->getModel()->qualifyColumn($column), self::storeId($request))->whereKey($id)->first()
         );
+    }
+
+    /**
+     * The same check for the web dashboard, where the store comes from the login.
+     * Another store's id gives the normal "not found" page.
+     */
+    public static function inPanel(Builder|string $query, $id, string $column = 'store_id'): Model
+    {
+        $query = is_string($query) ? $query::query() : $query;
+
+        return $query->where($query->getModel()->qualifyColumn($column), Helpers::get_store_id())->whereKey($id)->firstOrFail();
+    }
+
+    /** For addresses that carry a store's id: only the signed-in store's own id is accepted. */
+    public static function abortUnlessOwnStore($storeId): void
+    {
+        abort_unless((int) $storeId === (int) Helpers::get_store_id(), 404);
     }
 
     public static function orNotFound(?Model $model): Model

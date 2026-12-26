@@ -348,6 +348,10 @@ class AdvertisementController extends Controller
         }
 
         $advertisement = StoreOwned::find(Advertisement::class, $request->id, $request);
+        // A store can pause a running ad and resume a paused one; only the admin approves a new one.
+        if ($advertisement->status !== ['paused' => 'approved', 'approved' => 'paused'][$request->status]) {
+            return response()->json(['errors' => [['code' => 'status', 'message' => translate('messages.ad_status_can_not_be_changed')]]], 403);
+        }
         $advertisement->status = in_array($request->status,['paused','approved']) ? $request->status : $advertisement->status;
         $advertisement->pause_note = $request?->pause_note ?? null;
         $advertisement?->save();

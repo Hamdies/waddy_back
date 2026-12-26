@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Vendor;
 
+use App\Support\StoreOwned;
 use App\Models\Order;
 use App\Models\OrderCancelReason;
 use App\Models\Store;
@@ -431,7 +432,7 @@ class OrderController extends Controller
 
         ]);
 
-        $order = Order::find($request->order_id);
+        $order = Order::where('store_id', Helpers::get_store_id())->find($request->order_id);
         if(!$order){
             Toastr::error(translate('messages.Order_not_found'));
             return back();
@@ -609,7 +610,7 @@ class OrderController extends Controller
 
         ]);
 
-        $order = Order::find($request->order_id);
+        $order = Order::where('store_id', Helpers::get_store_id())->find($request->order_id);
         if(!$order){
             Toastr::error(translate('messages.Order_not_found'));
             return back();
@@ -707,7 +708,7 @@ class OrderController extends Controller
 
     public function add_order_proof(Request $request, $id)
     {
-        $order = Order::find($id);
+        $order = StoreOwned::inPanel(Order::class, $id);
         $img_names = $order->order_proof?json_decode($order->order_proof):[];
         $images = [];
         $total_file = count($request->order_proof) + count($img_names);
@@ -742,24 +743,22 @@ class OrderController extends Controller
 
     public function remove_proof_image(Request $request)
     {
-        $order = Order::find($request['id']);
-        $array = [];
+        $order = StoreOwned::inPanel(Order::class, $request['id']);
         $proof = isset($order->order_proof) ? json_decode($order->order_proof, true) : [];
         if (count($proof) < 2) {
             Toastr::warning(translate('all_image_delete_warning'));
             return back();
         }
 
-        Helpers::check_and_delete('order/' , $request['name']);
+        // The page sends the picture as {img, storage}; older rows hold only the file name.
+        $file = fn ($image) => is_array($image) ? ($image['img'] ?? null) : $image;
+        $name = $file($request['name']);
+        $array = array_values(array_filter($proof, fn ($image) => $file($image) !== $name));
+        abort_if(count($array) === count($proof), 404);
 
-        foreach ($proof as $image) {
-            if ($image != $request['name']) {
-                array_push($array, $image);
-            }
-        }
-        Order::where('id', $request['id'])->update([
-            'order_proof' => json_encode($array),
-        ]);
+        $order->order_proof = json_encode($array);
+        $order->save();
+        Helpers::check_and_delete('order/', $name);
         Toastr::success(translate('order_proof_image_removed_successfully'));
         return back();
     }

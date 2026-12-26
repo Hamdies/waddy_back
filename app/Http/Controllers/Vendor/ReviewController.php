@@ -57,7 +57,7 @@ class ReviewController extends Controller
             'reply' => 'required|max:65000',
         ]);
 
-        $review = Review::findOrFail($id);
+        $review = Review::whereHas('item', fn ($query) => $query->where('store_id', Helpers::get_store_id()))->findOrFail($id);
         $review->reply = $request->reply;
         $review->replied_at = now();
         $review->store_id = Helpers::get_store_id();

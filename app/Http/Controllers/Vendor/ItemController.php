@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Vendor;
 
+use App\Support\StoreOwned;
 use Carbon\Carbon;
 use App\Models\Tag;
 use App\Models\Item;
@@ -1283,6 +1284,19 @@ class ItemController extends Controller
             return back();
         }
 
+        // Only this store's own products: an Id of another store, or of no product, is left out.
+        $own_ids = [];
+        foreach ($collections->pluck('Id')->filter(fn ($id) => is_numeric($id))->unique()->chunk(1000) as $ids) {
+            $own_ids += Item::where('store_id', Helpers::get_store_id())->whereIn('id', $ids->values())->pluck('id', 'id')->all();
+        }
+        $rows_in_file = $collections->count();
+        $collections = $collections->filter(fn ($row) => is_numeric($row['Id'] ?? null) && isset($own_ids[(int) $row['Id']]))->values();
+        $skipped = $rows_in_file - $collections->count();
+        if ($collections->isEmpty()) {
+            Toastr::error(translate('messages.Item_doesnt_exist_at_the_database'));
+            return back();
+        }
+
         $data = [];
         $temp_data = [];
         try {
@@ -1388,11 +1402,6 @@ class ItemController extends Controller
                     ]);
                 }
             }
-            $id = $collections->pluck('Id')->toArray();
-            if (Item::whereIn('id', $id)->doesntExist()) {
-                Toastr::error(translate('messages.Item_doesnt_exist_at_the_database'));
-                return back();
-            }
         } catch (\Exception $e) {
             info(["line___{$e->getLine()}", $e->getMessage()]);
             Toastr::error($e->getMessage());
@@ -1424,17 +1433,14 @@ class ItemController extends Controller
                 foreach ($chunk_items as $key => $chunk_item) {
                     //                    DB::table('items')->upsert($chunk_item,['id','module_id'],['name','description','image','images','category_id','category_ids','unit_id','stock','price','discount','discount_type','available_time_starts','available_time_ends','variations','food_variations','add_ons','attributes','store_id','status','veg','recommended', 'updated_at','choice_options']);
                     foreach ($chunk_item as $item) {
-                        $existing = isset($item['id']) ? DB::table('items')->where('id', $item['id'])->first(['id', 'catalog_product_id']) : null;
+                        $existing = DB::table('items')->where('id', $item['id'])->where('store_id', $item['store_id'])->first(['id', 'catalog_product_id']);
                         if ($existing) {
                             // A linked listing's content is the catalogue's; the sheet only sets price, stock and the rest.
                             $row = app(CatalogService::class)->withoutManagedContent($item, $existing->catalog_product_id);
-                            DB::table('items')->where('id', $item['id'])->update($row);
+                            DB::table('items')->where('id', $item['id'])->where('store_id', $item['store_id'])->update($row);
                             if (!$existing->catalog_product_id) {
                                 Helpers::updateStorageTable(get_class(new Item), $item['id'], $item['image']);
                             }
-                        } else {
-                            $insertedId = DB::table('items')->insertGetId($item);
-                            Helpers::updateStorageTable(get_class(new Item), $insertedId, $item['image']);
                         }
                     }
                 }
@@ -1449,6 +1455,9 @@ class ItemController extends Controller
             return back();
         }
 
+        if ($skipped > 0) {
+            Toastr::warning($skipped . ' ' . translate('messages.rows_skipped_not_products_of_your_store'));
+        }
         Toastr::success(count($data) . ' ' . $message);
         return back();
     }
@@ -1517,7 +1526,7 @@ class ItemController extends Controller
 
     public function get_stock(Request $request)
     {
-        $product = Item::withoutGlobalScope(StoreScope::class)->find($request['id']);
+        $product = StoreOwned::inPanel(Item::class, $request['id']);
         return response()->json([
             'view' => view('vendor-views.product.partials._get_stock_data', compact('product'))->render()
         ]);

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Vendor;
 
+use App\Support\StoreOwned;
 use App\Models\Admin;
 use Illuminate\Http\Request;
 use App\Models\Advertisement;
@@ -210,7 +211,13 @@ class AdvertisementController extends Controller
             'cancellation_note' => ['required_if:status,denied', new WordValidation],
         ]);
 
-        $advertisement =Advertisement::where('id',$request->id)->with('store')->first();
+        $advertisement =StoreOwned::inPanel(Advertisement::with('store'), $request->id);
+        // A store can pause a running ad and resume a paused one; only the admin approves a new one.
+        $allowed = ['paused' => 'approved', 'approved' => 'paused'][$request->status] ?? null;
+        if ($advertisement->status !== $allowed) {
+            Toastr::error(translate('messages.ad_status_can_not_be_changed'));
+            return back();
+        }
         $advertisement->status = in_array($request->status,['paused','approved']) ? $request->status : $advertisement->status;
         $advertisement->pause_note = $request?->pause_note ?? null;
         $advertisement->cancellation_note = $request?->cancellation_note ?? null;
@@ -233,8 +240,9 @@ class AdvertisementController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(AdvertisementUpdateRequest $request, Advertisement $advertisement)
+    public function update(AdvertisementUpdateRequest $request, $advertisement)
     {
+        $advertisement = StoreOwned::inPanel(Advertisement::class, $advertisement);
         $dateRange = $request->dates;
         list($startDate, $endDate) = explode(' - ', $dateRange);
         $startDate = \Carbon\Carbon::createFromFormat('m/d/Y', trim($startDate));
@@ -339,8 +347,9 @@ class AdvertisementController extends Controller
 
 
 
-    public function copyAdd(Request $request, Advertisement $advertisement)
+    public function copyAdd(Request $request, $advertisement)
     {
+        $advertisement = StoreOwned::inPanel(Advertisement::class, $advertisement);
 
         $language = getWebConfig('language');
         $defaultLang = str_replace('_', '-', app()->getLocale());
@@ -364,8 +373,9 @@ class AdvertisementController extends Controller
 
 
 
-    public function copyAddPost(Advertisement $advertisement , AdvertisementUpdateRequest $request)
+    public function copyAddPost($advertisement , AdvertisementUpdateRequest $request)
     {
+        $advertisement = StoreOwned::inPanel(Advertisement::class, $advertisement);
 
         if (auth('vendor_employee')->check()) {
             $loable_type = 'App\Models\VendorEmployee';

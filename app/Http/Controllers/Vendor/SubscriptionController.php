@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Vendor;
 
+use App\Support\StoreOwned;
 use App\Models\Store;
 use App\Models\StoreWallet;
 use Illuminate\Http\Request;
@@ -108,6 +109,7 @@ class SubscriptionController extends Controller
 
     }
     public function switchToCommission($id){
+        StoreOwned::abortUnlessOwnStore($id);
 
         $store=  Store::where('id',$id)->with('store_sub')->first();
 
@@ -126,6 +128,7 @@ class SubscriptionController extends Controller
 
     }
     public function packageView($id,$store_id){
+        StoreOwned::abortUnlessOwnStore($store_id);
         $store_subscription= StoreSubscription::where('store_id', $store_id)->with(['package'])->latest()->first();
         $package = SubscriptionPackage::where('status',1)->where('id',$id)->first();
 
@@ -161,6 +164,7 @@ class SubscriptionController extends Controller
             'store_id' => 'required',
             'payment_gateway' => 'required'
         ]);
+        StoreOwned::abortUnlessOwnStore($request->store_id);
         $store= Store::Where('id',$request->store_id)->first(['id','vendor_id']);
         $package = SubscriptionPackage::withoutGlobalScope('translate')->find($request->package_id);
         $pending_bill= SubscriptionBillingAndRefundHistory::where(['store_id'=>$store->id,
@@ -240,7 +244,7 @@ class SubscriptionController extends Controller
     }
     public function invoice($id){
         $BusinessData= ['admin_commission' ,'business_name','address','phone','logo','email_address'];
-        $transaction= SubscriptionTransaction::with(['store.vendor','package:id,package_name,price'])->find($id);
+        $transaction= StoreOwned::inPanel(SubscriptionTransaction::with(['store.vendor','package:id,package_name,price']), $id);
         $BusinessData=BusinessSetting::whereIn('key', $BusinessData)->pluck('value' ,'key') ;
         $logo=BusinessSetting::where('key', "logo")->first() ;
 
@@ -303,6 +307,8 @@ class SubscriptionController extends Controller
 
     public function addToSession(Request $request)
     {
+        // Only the names of the reminders that can be closed: any other name could overwrite login data.
+        $request->validate(['value' => 'required|in:subscription_renew_close_btn,subscription_free_trial_close_btn,subscription_cancel_close_btn,subscription_plan_update_close_btn']);
         Session::put($request->value, true);
         return response()->json(['success' => true]);
     }

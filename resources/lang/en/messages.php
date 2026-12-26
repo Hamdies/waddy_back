@@ -8845,4 +8845,6 @@ Smartly or Earn. ',
   'feed_after' => 'After',
   'feed_first_rows' => 'Showing the first :count.',
   'menu_changed_since' => 'The list has changed. Check it and try again.',
+  'ad_status_can_not_be_changed' => 'Only a running ad can be paused, and only a paused ad can be resumed.',
+  'rows_skipped_not_products_of_your_store' => 'rows were skipped: they are not products of your store.',
 );

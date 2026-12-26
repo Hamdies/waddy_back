@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Vendor;
 
+use App\Support\StoreOwned;
 use App\Http\Controllers\Controller;
 use App\Models\DeliveryMan;
 use App\Models\DMReview;
@@ -45,13 +46,13 @@ class DeliveryManController extends Controller
 
 
     public function reviews_list(){
-        $reviews=DMReview::with(['delivery_man','customer'])->latest()->paginate(config('default_pagination'));
+        $reviews=DMReview::with(['delivery_man','customer'])->whereHas('delivery_man', fn ($query) => $query->where('store_id', Helpers::get_store_id()))->latest()->paginate(config('default_pagination'));
         return view('vendor-views.delivery-man.reviews-list',compact('reviews'));
     }
 
     public function preview($id, $tab='info')
     {
-        $dm = DeliveryMan::with(['reviews'])->where('store_id', Helpers::get_store_id())->where(['id' => $id])->first();
+        $dm = StoreOwned::inPanel(DeliveryMan::with(['reviews']), $id);
         if($tab == 'info')
         {
             $reviews=DMReview::where(['delivery_man_id'=>$id])->latest()->paginate(config('default_pagination'));
@@ -117,13 +118,13 @@ class DeliveryManController extends Controller
 
     public function edit($id)
     {
-        $delivery_man = DeliveryMan::find($id);
+        $delivery_man = StoreOwned::inPanel(DeliveryMan::class, $id);
         return view('vendor-views.delivery-man.edit', compact('delivery_man'));
     }
 
     public function status(Request $request)
     {
-        $delivery_man = DeliveryMan::find($request->id);
+        $delivery_man = StoreOwned::inPanel(DeliveryMan::class, $request->id);
         $delivery_man->status = $request->status;
 
         try
@@ -183,7 +184,7 @@ class DeliveryManController extends Controller
 
     public function earning(Request $request)
     {
-        $delivery_man = DeliveryMan::find($request->id);
+        $delivery_man = StoreOwned::inPanel(DeliveryMan::class, $request->id);
         $delivery_man->earning = $request->status;
 
         $delivery_man->save();
@@ -207,7 +208,7 @@ class DeliveryManController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)]);
         }
 
-        $delivery_man = DeliveryMan::find($id);
+        $delivery_man = StoreOwned::inPanel(DeliveryMan::class, $id);
 
         if ($request->has('image')) {
             $image_name = Helpers::update('delivery-man/', $delivery_man->image, 'png', $request->file('image'));
@@ -258,7 +259,7 @@ class DeliveryManController extends Controller
 
     public function delete(Request $request)
     {
-        $delivery_man = DeliveryMan::find($request->id);
+        $delivery_man = StoreOwned::inPanel(DeliveryMan::class, $request->id);
 
         Helpers::check_and_delete('delivery-man/' , $delivery_man['image']);
 
@@ -320,7 +321,7 @@ class DeliveryManController extends Controller
             foreach ($key as $value) {
                 $q->orWhere('order_id', 'like', "%{$value}%");
             }
-        })->where('delivery_man_id', $request->dm_id)->get();
+        })->where('delivery_man_id', StoreOwned::inPanel(DeliveryMan::class, $request->dm_id)->id)->get();
         return response()->json([
             'view'=>view('vendor-views.delivery-man.partials._transation',compact('digital_transaction'))->render(),
             'count'=>$digital_transaction->count()

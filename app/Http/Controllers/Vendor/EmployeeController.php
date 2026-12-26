@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Vendor;
 
+use Illuminate\Validation\Rule;
 use App\Models\EmployeeRole;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
@@ -28,7 +29,7 @@ class EmployeeController extends Controller
         $request->validate([
             'f_name' => 'required',
             'l_name' => 'nullable|max:100',
-            'role_id' => 'required',
+            'role_id' => ['required', Rule::exists('employee_roles', 'id')->where('store_id', Helpers::get_store_id())],
             'image' => 'required',
             'email' => 'required|unique:vendor_employees',
             'phone' => 'required|regex:/^([0-9\s\-\+\(\)]*)$/|max:20|unique:vendor_employees',
@@ -85,7 +86,7 @@ class EmployeeController extends Controller
         $request->validate([
             'f_name' => 'required',
             'l_name' => 'nullable|max:100',
-            'role_id' => 'required',
+            'role_id' => ['required', Rule::exists('employee_roles', 'id')->where('store_id', Helpers::get_store_id())],
             'email' => 'required|unique:vendor_employees,email,'.$id,
             'phone' => 'required|regex:/^([0-9\s\-\+\(\)]*)$/|max:20|unique:vendor_employees,phone,'.$id,
             'password' => ['nullable', Password::min(8)->mixedCase()->letters()->numbers()->symbols()->uncompromised()],
