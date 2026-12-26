@@ -220,38 +220,27 @@ class StoreController extends Controller
         }
         $id = $request['store_id'];
 
-
-        $reviews = Review::with(['customer', 'item'])
+        // The app asks on every visit to a store and shows the first few, so
+        // never the whole history: the newest 100, or the page asked for.
+        $limit = min(max((int) $request['limit'], 0) ?: 100, 100);
+        $reviews = Review::with(['customer', 'item' => fn ($query) => $query->with(Item::LIST_RELATIONS)])
         ->whereHas('item', function($query)use($id){
             return $query->where('store_id', $id);
         })
-        ->active()->latest()->get();
+        ->active()->latest()->latest('id')->forPage(max((int) $request['offset'], 1), $limit)->get();
+
+        // Reviews of one product share its model, so each is prepared once.
+        $items = $reviews->pluck('item')->filter()->unique('id');
+        $names = $items->mapWithKeys(fn ($item) => [$item->id => $item->translations->firstWhere('key', 'name')?->value ?? $item->name]);
+        Helpers::product_data_formatting($items, true, false, app()->getLocale());
 
         $storage = [];
         foreach ($reviews as $temp) {
             $temp['attachment'] = json_decode($temp['attachment']);
-            $temp['item_name'] = null;
-            $temp['item_image'] = null;
-            $temp['customer_name'] = null;
-            // $temp->item=null;
-            if($temp->item)
-            {
-                $temp['item_name'] = $temp->item->name;
-                $temp['item_image'] = $temp->item->image;
-                $temp['item_image_full_url'] = $temp->item->image_full_url;
-                if(count($temp->item->translations)>0)
-                {
-                    $translate = array_column($temp->item->translations->toArray(), 'value', 'key');
-                    $temp['item_name'] = $translate['name'];
-                }
-                unset($temp->item);
-                $temp['item'] = Helpers::product_data_formatting($temp->item, false, false, app()->getLocale());
-            }
-            if($temp->customer)
-            {
-                $temp['customer_name'] = $temp->customer->f_name.' '.$temp->customer->l_name;
-            }
-
+            $temp['item_name'] = $names[$temp->item_id] ?? null;
+            $temp['item_image'] = $temp->item?->image;
+            $temp['item_image_full_url'] = $temp->item?->image_full_url;
+            $temp['customer_name'] = $temp->customer ? $temp->customer->f_name.' '.$temp->customer->l_name : null;
             unset($temp['customer']);
             array_push($storage, $temp);
         }
