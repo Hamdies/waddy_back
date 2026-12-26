@@ -56,6 +56,15 @@ class VendorMenuTest extends VendorApiTestCase
         return (int) DB::table('items')->where('id', $id)->value('status');
     }
 
+    public function test_summary_says_when_the_till_updates_the_stock(): void
+    {
+        $this->assertFalse($this->get_('summary')['live_feed']);
+        DB::table('store_feeds')->insert([['store_id' => 1, 'mode' => 'test'], ['store_id' => 2, 'mode' => 'live']]);
+        $this->assertFalse($this->get_('summary', ['countable' => 1])['live_feed']);
+        DB::table('store_feeds')->where('store_id', 1)->update(['mode' => 'live']);
+        $this->assertTrue($this->get_('summary', ['countable' => 1])['live_feed']);
+    }
+
     public function test_summary_counts_each_category_in_the_stores_order(): void
     {
         $summary = $this->get_('summary');

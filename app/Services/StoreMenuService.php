@@ -6,6 +6,7 @@ use App\CentralLogics\Helpers;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Store;
+use App\Models\StoreFeed;
 use App\Models\Translation;
 use App\Services\Search\SearchQuery;
 use Illuminate\Database\Eloquent\Builder;
@@ -93,6 +94,8 @@ class StoreMenuService
             'low_names' => $sum('low') ? $this->lowNames() : [],
             // Stock count is offered when at least one product has a single stock number.
             'has_countable' => $lowAt !== null && $this->matching(['countable' => true])->exists(),
+            // The next file from the store's till replaces a stock count made by hand.
+            'live_feed' => $lowAt !== null && StoreFeed::where('store_id', $this->store->id)->where('mode', 'live')->exists(),
             'categories' => $list,
         ];
     }
