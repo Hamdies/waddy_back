@@ -895,6 +895,22 @@ class ItemController extends Controller
         return response()->json($data, 200);
     }
 
+    private const UNANSWERED = "TRIM(COALESCE(reply, '')) = ''";
+
+    /** For the filter buttons of the store app's Reviews screen, whichever one is on. */
+    private function reviewCounts($reviews): array
+    {
+        $rows = $reviews->selectRaw('rating, COUNT(*) AS total, SUM(' . self::UNANSWERED . ') AS unanswered')
+            ->groupBy('rating')->toBase()->get();
+        $stars = fn (int $n) => (int) $rows->where('rating', $n)->sum('total');
+        return [
+            'all' => (int) $rows->sum('total'),
+            'unanswered' => (int) $rows->sum('unanswered'),
+            // One star first.
+            'stars' => array_map($stars, range(1, 5)),
+        ];
+    }
+
     public function reviews(Request $request)
     {
         $id = $request['vendor']->stores[0]->id;
@@ -918,8 +934,10 @@ class ItemController extends Controller
                 })->orwhere('rating', $request['search'])->orwhere('review_id', $request['search']);
             });
 
-        })
-        ->when($request->rating, fn ($query) => $query->where('rating', $request->rating))
+        });
+        $counts = $request->boolean('counts') ? $this->reviewCounts(clone $reviews) : null;
+        $reviews->when($request->rating, fn ($query) => $query->where('rating', $request->rating))
+        ->when($request->boolean('unanswered'), fn ($query) => $query->whereRaw(self::UNANSWERED))
         ->latest()->latest('id');
 
         // Pages only when asked for: older apps expect the whole list.
@@ -960,7 +978,7 @@ class ItemController extends Controller
                 'limit' => $page->perPage(),
                 'offset' => $page->currentPage(),
                 'reviews' => $storage,
-            ], 200);
+            ] + ($counts ? ['counts' => $counts] : []), 200);
         }
 
         return response()->json($storage, 200);

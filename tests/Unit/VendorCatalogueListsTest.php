@@ -129,6 +129,41 @@ class VendorCatalogueListsTest extends VendorApiTestCase
         $this->assertSame([13, [1]], [$ones['total_size'], array_values(array_unique(array_column($ones['reviews'], 'rating')))]);
     }
 
+    public function test_reviews_can_be_counted_and_filtered_by_unanswered(): void
+    {
+        foreach ([[10, 5, 'Thanks'], [11, 5, null], [12, 2, ' '], [13, 1, 'Sorry']] as [$id, $rating, $reply]) {
+            DB::table('reviews')->insert(['id' => $id, 'item_id' => 1, 'order_id' => $id, 'review_id' => "$id", 'rating' => $rating, 'reply' => $reply, 'status' => 1, 'created_at' => '2026-01-01 10:00:00']);
+        }
+        DB::table('reviews')->insert(['id' => 14, 'item_id' => 2, 'order_id' => 14, 'review_id' => '14', 'rating' => 3, 'status' => 1]);
+
+        // Review 1 is the test store's own, 5 stars and unanswered. The counts are the same under any filter.
+        $counts = ['all' => 5, 'unanswered' => 3, 'stars' => [1, 1, 0, 0, 3]];
+        foreach ([[], ['rating' => 1], ['unanswered' => 1]] as $filter) {
+            $this->assertSame($counts, $this->callAs('tok1', 'GET', 'item/reviews', ['limit' => 20, 'counts' => 1] + $filter)->json('counts'));
+        }
+        $page = $this->callAs('tok1', 'GET', 'item/reviews', ['limit' => 20, 'unanswered' => 1])->json();
+        $this->assertEqualsCanonicalizing([1, 11, 12], array_column($page['reviews'], 'id'));
+        $this->assertSame(3, $page['total_size']);
+        $this->assertArrayNotHasKey('counts', $page);
+    }
+
+    /** LC-6: the store app asks for small photos in Low stock. */
+    public function test_low_stock_sends_small_photos_when_asked(): void
+    {
+        $asked = new \ReflectionProperty(\App\Services\ImageVariantService::class, 'requested');
+        DB::table('items')->where('id', 1)->update(['stock' => 0, 'image' => 'milk.png']);
+        \Illuminate\Support\Facades\Storage::disk('public')->put('product/variants/thumb/milk.webp', 'x');
+        try {
+            $asked->setValue(null, null);
+            $this->assertArrayNotHasKey('image_variants', $this->callAs('tok1', 'GET', 'item/stock-limit-list')->json('items.0'));
+            $asked->setValue(null, null);
+            $item = $this->callAs('tok1', 'GET', 'item/stock-limit-list', ['image_variants' => 1])->json('items.0');
+            $this->assertStringEndsWith('product/variants/thumb/milk.webp', $item['image_variants']['webp']['thumb']);
+        } finally {
+            $asked->setValue(null, null);
+        }
+    }
+
     public function test_a_waiting_product_shows_only_its_own_categories(): void
     {
         DB::table('categories')->insert([['id' => 1, 'name' => 'Dairy', 'parent_id' => 0], ['id' => 2, 'name' => 'Bakery', 'parent_id' => 0]]);
