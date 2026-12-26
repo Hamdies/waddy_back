@@ -650,7 +650,7 @@ class ItemController extends Controller
                 if(count($temp->item->translations)>0)
                 {
                     $translate = array_column($temp->item->translations->toArray(), 'value', 'key');
-                    $temp['item_name'] = $translate['name'];
+                    $temp['item_name'] = $translate['name'] ?? $temp->item->name;
                 }
             }
 

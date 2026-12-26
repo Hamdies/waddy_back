@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\CentralLogics\Helpers;
 use App\Scopes\ZoneScope;
+use App\Traits\SavedUnderClassName;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -14,7 +15,7 @@ use Modules\TaxModule\Entities\Taxable;
 
 class ItemCampaign extends Model
 {
-    use HasFactory;
+    use HasFactory, SavedUnderClassName;
 
     protected $casts = [
         'tax' => 'float',

@@ -865,7 +865,7 @@ class OrderController extends Controller
 
             // Check if item already in cart
             $existingCart = Cart::where('item_id', $item->id)
-                ->where('item_type', 'App\Models\Item')
+                ->whereIn('item_type', [Item::class, 'Item'])
                 ->where('user_id', $user->id)
                 ->where('is_guest', 0)
                 ->where('module_id', $module_id)
@@ -906,7 +906,7 @@ class OrderController extends Controller
             $cart->module_id = $module_id;
             $cart->item_id = $item->id;
             $cart->is_guest = 0;
-            $cart->item_type = 'Item';
+            $cart->item_type = Item::class;
             $cart->price = $item->price; // Use current price
             $cart->quantity = $detail->quantity;
             $cart->variation = json_encode($variation);

@@ -14,11 +14,12 @@ use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Modules\TaxModule\Entities\Taxable;
 use App\Traits\HasImageVariants;
+use App\Traits\SavedUnderClassName;
 
 class Item extends Model
 {
     use HasFactory, ReportFilter;
-    use HasImageVariants;
+    use HasImageVariants, SavedUnderClassName;
     protected $guarded = ['id'];
     protected $with = ['translations','storage'];
     protected $casts = [
