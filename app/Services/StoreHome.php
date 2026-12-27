@@ -13,6 +13,7 @@ use App\Models\Review;
 use App\Models\Store;
 use App\Models\UserInfo;
 use App\Support\AppClock;
+use App\Support\ReviewReplies;
 use Closure;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -291,7 +292,7 @@ class StoreHome
             ->latest('id')->limit(self::REVIEWS_SHOWN)->get()
             ->map(fn (Review $review) => self::line("review-$review->id", 'star', '', __('panel.need_review', ['stars' => $review->rating]),
                 trim((string) $review->comment) !== '' ? self::quote($review->comment) : self::whole((string) $review->item?->name), __('panel.need_review_do'),
-                ['review' => ['id' => $review->id, 'stars' => $review->rating, 'comment' => trim((string) $review->comment), 'item' => (string) $review->item?->name,
+                ['review' => ['id' => $review->id, 'stars' => $review->rating, 'comment' => trim((string) $review->comment), 'item' => (string) $review->item?->name, 'replies' => ReviewReplies::for((int) $review->rating, $review->comment),
                     'customer' => trim("{$review->customer?->f_name} {$review->customer?->l_name}") ?: __('panel.customer')]]))
             ->all();
     }

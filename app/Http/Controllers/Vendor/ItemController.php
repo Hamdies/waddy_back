@@ -18,6 +18,7 @@ use App\Models\GenericName;
 use App\Models\TempProduct;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
+use App\Models\FlashSale;
 use App\Models\FlashSaleItem;
 use App\CentralLogics\Helpers;
 use App\Services\CatalogService;
@@ -1518,26 +1519,13 @@ class ItemController extends Controller
         return view('vendor-views.product.product_gallery', compact('items', 'category', 'type'));
     }
 
-    public function flash_sale(Request $request)
+    /** The store's products in Waddy's flash sales, the newest sale first. */
+    public function flash_sale()
     {
-        $key = explode(' ', $request['search']);
+        $items = FlashSaleItem::with(['flashSale', 'item' => fn ($query) => $query->withoutGlobalScopes()->with(['storage', 'translations'])])
+            ->whereHas('flashSale')->whereHas('item', fn ($query) => $query->withoutGlobalScopes()->where('store_id', Helpers::get_store_id()))
+            ->orderByDesc(FlashSale::select('end_date')->whereColumn('flash_sales.id', 'flash_sale_items.flash_sale_id'))->latest('id')->paginate(25);
 
-        $items = FlashSaleItem::with('flashSale')
-            ->wherehas('item', function ($q) {
-                $q->where('store_id', Helpers::get_store_id());
-            })
-            ->when(isset($key), function ($q) use ($key) {
-                $q->whereHas('item', function ($q) use ($key) {
-                    $q->where(function ($q) use ($key) {
-                        foreach ($key as $value) {
-                            $q->orWhere('name', 'like', "%{$value}%");
-                        }
-                    });
-                });
-            })
-
-            ->paginate(config('default_pagination'));
-
-        return view('vendor-views.product.flash_sale.list', compact('items'));
+        return view('vendor-views.grow.flash_sales', compact('items'));
     }
 }

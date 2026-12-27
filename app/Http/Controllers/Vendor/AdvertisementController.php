@@ -4,13 +4,12 @@ namespace App\Http\Controllers\Vendor;
 
 use App\Support\StoreOwned;
 use App\Models\Admin;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use App\Models\Advertisement;
-use App\Rules\WordValidation;
 use App\CentralLogics\Helpers;
 use Illuminate\Support\Carbon;
 use App\Http\Controllers\Controller;
-use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use App\Http\Requests\Admin\AdvertisementStoreRequest;
@@ -18,67 +17,36 @@ use App\Http\Requests\Admin\AdvertisementUpdateRequest;
 
 class AdvertisementController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
+    /** Which ads: all, running now or later, waiting for Waddy, or finished and refused. */
+    private const SHOW = ['all', 'running', 'pending', 'ended'];
+
     public function index(Request $request)
     {
-        $key = explode(' ', $request['search']);
-       $total_adds= Advertisement::where('store_id',Helpers::get_store_id())->count();
+        $show = in_array($request->query('show'), self::SHOW, true) ? $request->query('show') : 'all';
+        $own = fn () => Advertisement::where('store_id', Helpers::get_store_id());
+        $only = fn ($query, string $show) => match ($show) {
+            'running' => $query->whereIn('status', ['approved', 'running', 'paused'])->whereDate('end_date', '>=', date('Y-m-d')),
+            'pending' => $query->where('status', 'pending'),
+            'ended' => $query->where(fn ($q) => $q->whereIn('status', ['denied', 'expired'])->orWhere(fn ($q) => $q->whereNot('status', 'pending')->whereDate('end_date', '<', date('Y-m-d')))),
+            default => $query,
+        };
 
-       $adds=Advertisement::where('store_id',Helpers::get_store_id())
-
-        ->when($request?->type == 'pending'  || $request?->ads_type === 'pending',function($query){
-            $query->where('status','pending');
-        })
-        ->when(!($request?->type == 'pending'  || $request?->ads_type === 'pending'),function($query){
-            $query->whereNot('status','pending');
-        })
-        ->when($request?->ads_type === 'denied',function($query){
-            $query->where('status','denied');
-        })
-        ->when($request?->ads_type === 'running',function($query){
-            $query->valid();
-        })
-        ->when($request?->ads_type === 'approved',function($query){
-            $query->approved();
-        })
-        ->when($request?->ads_type === 'expired',function($query){
-            $query->expired();
-        })
-        ->when($request?->search ,function($query)use($key) {
-            foreach ($key as $value) {
-                $query->where('id', 'like', "%{$value}%");
-            };
-        })
-        ->latest()
-        ->paginate(config('default_pagination'));
-
-        return view("vendor-views.advertisement.list",compact('adds','total_adds'));
+        return view('vendor-views.grow.ads', [
+            // Every language, for the form; the page shows the reader's.
+            'ads' => $only($own()->withoutGlobalScope('translate')->with(['translations', 'storage']), $show)->latest('id')->paginate(12)->withQueryString(),
+            'show' => $show,
+            'count' => array_map(fn ($show) => $only($own(), $show)->count(), array_combine(self::SHOW, self::SHOW)),
+            'canAdd' => (bool) Helpers::employee_module_permission_check('advertisement'),
+        ]);
     }
 
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    /** Mails and old bookmarks lead to one ad. */
+    public function show($advertisement)
     {
-        $language = getWebConfig('language');
-        $defaultLang = str_replace('_', '-', app()->getLocale());
-        $store =  Helpers::get_store_data();
+        $ad = StoreOwned::inPanel(Advertisement::class, $advertisement);
 
-        $review = (int) $store->reviews_comments()->count();
-        $reviewsInfo = $store->reviews()
-        ->selectRaw('avg(reviews.rating) as average_rating, count(reviews.id) as total_reviews, items.store_id')
-        ->groupBy('items.store_id')
-        ->first();
-        $rating = (float)  $reviewsInfo?->average_rating ?? 0;
-        $review=  round($review,1);
-        $rating=  round($rating,1);
-
-        return view("vendor-views.advertisement.create",compact('defaultLang','language','review','rating' ));
+        return redirect(route('vendor.advertisement.index') . "#ad-$ad->id");
     }
-
 
     /**
      * Store a newly created resource in storage.
@@ -139,101 +107,24 @@ class AdvertisementController extends Controller
             //throw $th;
         }
 
-        return response()->json(['type'=> 'vendor' ,'message'=>translate('messages.Advertisement_Added_Successfully') ], 200);
+        return response()->json(['message' => __('panel.ad_sent')]);
 
     }
 
 
-    /**
-     * Display the specified resource.
-     */
-    public function show($advertisement,Request $request)
+    /** A store can pause a running ad and resume a paused one; only the admin approves a new one. */
+    public function status(Request $request, $id): JsonResponse
     {
-        $request_page_type=$request?->request_page_type ?? null;
-        $nextId = Advertisement::where('store_id',Helpers::get_store_id())->where('id', '>', $advertisement)
-        ->when($request_page_type == 'update-requests' , function($query){
-            $query->where('is_updated',1)->whereNotIn('status' ,['pending']);
-        })
-        ->when($request_page_type == 'denied-requests' , function($query){
-            $query->whereIn('status' ,['denied']);
-        })
-        ->when($request_page_type == 'pending-requests' , function($query){
-            $query->where('is_updated',0)->whereIn('status' ,['pending']);
-        })
-        ->min('id');
-        $previousId = Advertisement::where('store_id',Helpers::get_store_id())->where('id', '<', $advertisement)
-        ->when($request_page_type == 'update-requests' , function($query){
-            $query->where('is_updated',1)->whereNotIn('status' ,['pending']);
-        })
-        ->when($request_page_type == 'denied-requests' , function($query){
-            $query->whereIn('status' ,['denied']);
-        })
-        ->when($request_page_type == 'pending-requests' , function($query){
-            $query->where('is_updated',0)->whereIn('status' ,['pending']);
-        })
-        ->max('id');
-        $language = getWebConfig('language');
-        $defaultLang = str_replace('_', '-', app()->getLocale());
-
-        $advertisement= Advertisement::where('store_id',Helpers::get_store_id())->where('id',$advertisement)->with('store')->withoutGlobalScope('translate')->firstOrFail();
-        return view("vendor-views.advertisement.details",compact('advertisement','nextId','previousId','request_page_type','language','defaultLang'));
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Request $request, $advertisement)
-    {
-        $advertisement =Advertisement::where('store_id',Helpers::get_store_id())->withoutGlobalScope('translate')->where('id',$advertisement)->with('store')->firstOrFail();
-        $language = getWebConfig('language');
-        $defaultLang = str_replace('_', '-', app()->getLocale());
-        $request_page_type=$request?->request_page_type ;
-        $store =  Helpers::get_store_data();
-
-        $review = (int) $store->reviews_comments()->count();
-        $reviewsInfo = $store->reviews()
-        ->selectRaw('avg(reviews.rating) as average_rating, count(reviews.id) as total_reviews, items.store_id')
-        ->groupBy('items.store_id')
-        ->first();
-        $rating = (float)  $reviewsInfo?->average_rating ?? 0;
-        $review=  round($review,1);
-        $rating=  round($rating,1);
-
-
-        return view("vendor-views.advertisement.edit",compact('advertisement','request_page_type','language','defaultLang','review','rating' ));
-    }
-
-    public function status(Request $request)
-    {
-
-        $request->validate([
-            'pause_note' => ['required_if:status,paused', new WordValidation],
-            'cancellation_note' => ['required_if:status,denied', new WordValidation],
-        ]);
-
-        $advertisement =StoreOwned::inPanel(Advertisement::with('store'), $request->id);
-        // A store can pause a running ad and resume a paused one; only the admin approves a new one.
-        $allowed = ['paused' => 'approved', 'approved' => 'paused'][$request->status] ?? null;
-        if ($advertisement->status !== $allowed) {
-            Toastr::error(translate('messages.ad_status_can_not_be_changed'));
-            return back();
+        $status = $request->validate(['status' => 'required|in:paused,approved', 'pause_note' => ['nullable', 'string', 'max:500']])['status'];
+        $advertisement = StoreOwned::inPanel(Advertisement::class, $id);
+        if ($advertisement->status !== ['paused' => 'approved', 'approved' => 'paused'][$status]) {
+            return response()->json(['message' => translate('messages.ad_status_can_not_be_changed')], 422);
         }
-        $advertisement->status = in_array($request->status,['paused','approved']) ? $request->status : $advertisement->status;
-        $advertisement->pause_note = $request?->pause_note ?? null;
-        $advertisement->cancellation_note = $request?->cancellation_note ?? null;
-        // $advertisement->is_updated =0;
-        $advertisement?->save();
-        if( $request->status == 'paused'){
-            $email_type='advertisement_pause';
-            Toastr::success( translate('messages.Advertisement_Paused_Successfully'));
-        }
-        elseif($request->status == 'approved' && $request?->approved == null){
-            $email_type='advertisement_resume';
-            Toastr::success(translate('messages.Advertisement_Resumed_Successfully'));
-        }
+        $advertisement->status = $status;
+        $advertisement->pause_note = $status === 'paused' ? $request->input('pause_note') : null;
+        $advertisement->save();
 
-
-        return back();
+        return response()->json(['message' => __($status === 'paused' ? 'panel.ad_now_paused' : 'panel.ad_now_running')]);
     }
 
 
@@ -264,11 +155,11 @@ class AdvertisementController extends Controller
 
         if( $advertisement->add_type != $request->advertisement_type){
             if($request->advertisement_type == 'video_promotion' &&  !$request->has('video_attachment')){
-                return response([ 'file_required' => 1 , 'message' => translate('You_must_need_to_add_a_promotional_video_file')], 200);
+                return response()->json(['message' => __('panel.ad_wrong_video')], 422);
             }
 
             if($request->advertisement_type == 'store_promotion' &&  (!$request->has('cover_image') || !$request->has('profile_image'))  ){
-                return response([ 'file_required' => 1 , 'message' => translate('You_must_need_to_add_cover_&_profile_image')], 200);
+                return response()->json(['message' => __('panel.ad_wrong_pictures')], 422);
             }
 
             if($advertisement->cover_image && $request->advertisement_type == 'video_promotion')
@@ -302,7 +193,7 @@ class AdvertisementController extends Controller
         } catch (\Throwable $th) {
             //throw $th;
         }
-        return response()->json(['message' => translate('messages.Advertisement_Updated_Successfully')], 200);
+        return response()->json(['message' => __('panel.ad_sent')]);
     }
 
 
@@ -314,7 +205,7 @@ class AdvertisementController extends Controller
      */
     public function destroy(string $id)
     {
-        $advertisement =Advertisement::where('store_id',Helpers::get_store_id())->where('id',$id)->first();
+        $advertisement = StoreOwned::inPanel(Advertisement::class, $id);
 
         if($advertisement?->cover_image)
         {
@@ -341,35 +232,9 @@ class AdvertisementController extends Controller
             $advertisement->priority = $newPriority++;
             $advertisement->save();
         }
-        Toastr::success(translate('messages.Advertisement_deleted_successfully'));
-        return back();
+
+        return response()->json(['message' => __('panel.ad_deleted')]);
     }
-
-
-
-    public function copyAdd(Request $request, $advertisement)
-    {
-        $advertisement = StoreOwned::inPanel(Advertisement::class, $advertisement);
-
-        $language = getWebConfig('language');
-        $defaultLang = str_replace('_', '-', app()->getLocale());
-        $request_page_type=$request?->request_page_type ;
-        $store =  Helpers::get_store_data();
-
-        $review = (int) $store->reviews_comments()->count();
-        $reviewsInfo = $store->reviews()
-        ->selectRaw('avg(reviews.rating) as average_rating, count(reviews.id) as total_reviews, items.store_id')
-        ->groupBy('items.store_id')
-        ->first();
-        $rating = (float)  $reviewsInfo?->average_rating ?? 0;
-        $review=  round($review,1);
-        $rating=  round($rating,1);
-
-
-        return view("vendor-views.advertisement.edit",compact('advertisement','request_page_type','language','defaultLang','review','rating' ));
-
-    }
-
 
 
 
@@ -457,7 +322,7 @@ class AdvertisementController extends Controller
             }
 
 
-            return response()->json(['message' => translate('messages.Advertisement_Copied_Successfully')], 200);
+            return response()->json(['message' => __('panel.ad_sent')]);
 
     }
 

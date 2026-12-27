@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Vendor;
 
+use App\Models\BusinessSetting;
 use App\Models\Review;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
 use App\Services\SheetDownload;
@@ -11,32 +13,68 @@ use Brian2694\Toastr\Facades\Toastr;
 
 class ReviewController extends Controller
 {
+    /** Which reviews: all, waiting for an answer, or three stars and less. */
+    private const SHOW = ['all', 'waiting', 'low'];
+
+    private const UNANSWERED = "TRIM(COALESCE(reply, '')) = ''";
+
     public function index(Request $request)
     {
-        $key = explode(' ', $request['search']);
-        $reviews = Review::whereHas('item', function($query) use($key){
-            return $query->where('store_id', Helpers::get_store_id())->when(isset($key) , function($query) use($key){
-                foreach ($key as $value) {
-                    $query->Where('name', 'like', "%{$value}%");
-                }
-            });
-        })
+        $reviews = $this->reviews($request);
+        // For the summary, whichever button is on.
+        $rows = (clone $reviews)->selectRaw('rating, COUNT(*) AS total, SUM(' . self::UNANSWERED . ') AS unanswered')->groupBy('rating')->toBase()->get();
+        $stars = array_map(fn ($stars) => (int) $rows->where('rating', $stars)->sum('total'), [5 => 5, 4 => 4, 3 => 3, 2 => 2, 1 => 1]);
+        $total = array_sum($stars);
 
-        ->latest()->paginate(config('default_pagination'));
-        return view('vendor-views.review.index', compact('reviews'));
+        return view('vendor-views.grow.reviews', [
+            'reviews' => $this->shown($reviews, $request)->with(['customer' => fn ($query) => $query->withoutGlobalScopes(), 'item' => fn ($query) => $query->withoutGlobalScopes()->with(['storage', 'translations'])])
+                ->latest()->latest('id')->paginate(20)->withQueryString(),
+            'show' => self::show($request),
+            'search' => self::typed($request),
+            'stars' => $stars,
+            'total' => $total,
+            'average' => $total ? array_sum(array_map(fn ($star, $count) => $star * $count, array_keys($stars), $stars)) / $total : 0,
+            'count' => ['all' => $total, 'waiting' => (int) $rows->sum('unanswered'), 'low' => $stars[1] + $stars[2] + $stars[3]],
+            'canReply' => BusinessSetting::where('key', 'store_review_reply')->value('value') == '1',
+        ]);
     }
+
+    /** The store's reviews that fit the search. A review gets its store_id only with the reply, so it is found by its product. */
+    private function reviews(Request $request): Builder
+    {
+        $words = array_filter(explode(' ', self::typed($request)), fn ($word) => $word !== '');
+
+        return Review::whereHas('item', function ($query) use ($words) {
+            $query->withoutGlobalScopes()->where('store_id', Helpers::get_store_id());
+            foreach ($words as $word) {
+                $like = '%' . addcslashes($word, '%_\\') . '%';
+                $query->where(fn ($q) => $q->where('name', 'like', $like)->orWhereHas('translations', fn ($t) => $t->where('key', 'name')->where('value', 'like', $like)));
+            }
+        });
+    }
+
+    private function shown(Builder $reviews, Request $request): Builder
+    {
+        return match (self::show($request)) {
+            'waiting' => $reviews->whereRaw(self::UNANSWERED),
+            'low' => $reviews->where('rating', '<=', 3),
+            default => $reviews,
+        };
+    }
+
+    private static function show(Request $request): string
+    {
+        return in_array($request->query('show'), self::SHOW, true) ? $request->query('show') : 'all';
+    }
+
+    private static function typed(Request $request): string
+    {
+        return is_string($request->query('search')) ? trim($request->query('search')) : '';
+    }
+
     public function reviewsExport(Request $request)
     {
-        $key = explode(' ', $request['search']);
-        $reviews = Review::whereHas('item', function($query) use($key){
-            return $query->where('store_id', Helpers::get_store_id())->when(isset($key) , function($query) use($key){
-                foreach ($key as $value) {
-                    $query->Where('name', 'like', "%{$value}%");
-                }
-            });
-        })
-
-        ->latest();
+        $reviews = $this->shown($this->reviews($request), $request)->latest();
 
         $rows = (function () use ($reviews) {
             $line = 0;

@@ -32,36 +32,11 @@ class StoreOfferController extends Controller
 
     public function store(Request $request)
     {
-        $validator = Validator::make($request->all(), [
-            'type' => 'required|in:' . implode(',', StoreOffer::TYPES),
-            'value' => 'required_unless:type,free_delivery|nullable|numeric|min:1',
-            'min_order' => 'nullable|numeric|min:0',
-            'max_discount' => 'nullable|numeric|min:0',
-            'start_date' => 'required|date_format:Y-m-d',
-            'end_date' => 'required|date_format:Y-m-d|after_or_equal:start_date',
-            'start_time' => 'nullable|date_format:H:i',
-            'end_time' => 'nullable|date_format:H:i',
-            'budget' => 'nullable|numeric|min:1',
-        ]);
-        $validator->after(function ($v) use ($request) {
-            if ($request['type'] === 'percent' && (float) $request['value'] > 90) {
-                $v->errors()->add('value', translate('messages.offer_percent_max'));
-            }
-            if ($request['type'] === 'amount' && (float) ($request['min_order'] ?? 0) < (float) $request['value']) {
-                // 50 off a 30 basket would be free food: the minimum order covers the amount.
-                $v->errors()->add('min_order', translate('messages.offer_min_order_covers_amount'));
-            }
-        });
+        $validator = StoreOfferService::validator($request->all());
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
-        $data = $validator->validated();
-        foreach (['start_time', 'end_time'] as $t) {
-            if (!empty($data[$t])) {
-                $data[$t] .= $t === 'end_time' ? ':59' : ':00';
-            }
-        }
-        $offer = StoreOfferService::create($request['vendor']->stores[0], $data);
+        $offer = StoreOfferService::create($request['vendor']->stores[0], StoreOfferService::clean($validator->validated()));
         if (is_string($offer)) {
             return response()->json(['errors' => [['code' => 'offer', 'message' => translate($offer)]]], 403);
         }

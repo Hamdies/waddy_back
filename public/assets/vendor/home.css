@@ -66,7 +66,7 @@
 .wh-goods small { flex: none; color: var(--wd-light); font-size: 13px; font-weight: 600; }
 
 /* Reply and upload */
-.wh-dialog { width: 520px; padding: 20px; overflow-y: auto; }
+.wh-dialog { width: 520px; max-height: calc(100vh - 96px); padding: 20px; overflow-y: auto; }
 .wh-dialog form { margin: 0; display: grid; gap: 12px; }
 .wh-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .wh-dialog h2 { font-size: 20px; }
@@ -83,6 +83,10 @@
 .wh-file:focus-within { outline: 3px solid #1D706A; outline-offset: 2px; }
 .wd-dialog .wh-go { min-height: 50px; border: 1.5px solid var(--wd-teal); border-radius: 14px; background: var(--wd-mint); box-shadow: 0 2px 0 var(--wd-teal); color: var(--wd-teal); font-size: 16px; font-weight: 800; text-align: center; }
 .wd-dialog .wh-go:disabled { opacity: .55; }
+/* Ready answers to a review: a press writes one into the box */
+.wh-ready { display: grid; gap: 6px; }
+.wd-dialog .wh-ready button { min-height: 44px; padding: 9px 14px; border: 1.5px solid var(--wd-edge); border-radius: 14px; background: #fff; color: var(--wd-ink); font-weight: 500; line-height: 1.45; text-align: start; }
+.wd-dialog .wh-ready button:hover { border-color: var(--wd-teal); background: var(--wd-soft); }
 
 @media (max-width: 1099px) { .wh-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) {

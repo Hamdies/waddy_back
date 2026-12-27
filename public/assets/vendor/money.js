@@ -1,4 +1,4 @@
-// The Money pages (RD-4): windows, forms that answer in place, and the words over a chart.
+// The Money and Grow pages (RD-4, RD-5): windows, forms that answer in place, and the words over a chart.
 (() => {
     'use strict';
     const config = JSON.parse(document.getElementById('wd-config').textContent);
@@ -14,9 +14,20 @@
     const send = async (url, options) => {
         const answer = await fetch(url, { ...options, headers: { Accept: 'application/json', 'X-CSRF-TOKEN': config.csrf, ...options.headers } });
         const body = await answer.json().catch(() => ({}));
+        if (body.errors?.[0]?.message) throw new Error(body.errors[0].message);
         if (!answer.ok || answer.redirected) throw new Error(answer.status === 422 && body.message ? body.message : config.text.failed);
         return body;
     };
+
+    // A form as it is sent. Arabic digits and separators are numbers too.
+    const read = (form) => {
+        const data = new FormData(form);
+        for (const { name } of form.querySelectorAll('[inputmode=decimal], [inputmode=numeric]')) {
+            if (data.has(name)) data.set(name, data.get(name).replace(/[٠-٩]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'.indexOf(digit)).replace(/٫/g, '.').replace(/[٬,\s]/g, ''));
+        }
+        return data;
+    };
+    window.wmForms = { send, read };
 
     document.addEventListener('submit', async (event) => {
         const form = event.target.closest('form[data-send]');
@@ -28,11 +39,7 @@
         form.dataset.busy = '1';
         button.disabled = true;
         if (wrong) wrong.hidden = true;
-        const data = new FormData(form);
-        // Arabic digits and separators are numbers too.
-        if (data.has('amount')) {
-            data.set('amount', data.get('amount').replace(/[٠-٩]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'.indexOf(digit)).replace(/٫/g, '.').replace(/[٬,\s]/g, ''));
-        }
+        const data = read(form);
         try {
             const { message, to } = await send(form.action, { method: 'POST', body: data });
             sessionStorage.setItem(KEPT, message);

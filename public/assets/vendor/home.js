@@ -78,6 +78,12 @@
             reply.querySelector('b').textContent = review.customer;
             reply.querySelector('span').textContent = '★'.repeat(review.stars) + '☆'.repeat(5 - review.stars);
             reply.querySelector('p').textContent = [review.item, review.comment].filter(Boolean).join(': ');
+            const words = $('wh-words');
+            reply.querySelector('[data-ready]').replaceChildren(...(review.replies ?? []).map((ready) => {
+                const choice = Object.assign(document.createElement('button'), { type: 'button', textContent: ready, dir: 'auto' });
+                choice.addEventListener('click', () => { words.value = ready; words.focus(); });
+                return choice;
+            }));
             reply.showModal();
             $('wh-words').focus();
         } else if (dataset.paper) {

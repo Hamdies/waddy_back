@@ -120,6 +120,8 @@
 .wm-scale { margin: 10px 0 0; display: flex; align-items: center; gap: 4px; color: var(--wd-light); font-size: 13px; }
 .wm-scale i { width: 22px; height: 12px; border-radius: 3px; } .wm-scale i:first-of-type { margin-inline-start: 6px; } .wm-scale i:last-of-type { margin-inline-end: 6px; }
 
+.wm-idea { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--wd-line); }
+
 /* Payout accounts, windows */
 .wm-accounts { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; list-style: none; }
 .wm-accounts .wh-card { margin: 0 !important; display: flex; flex-direction: column; }
@@ -152,6 +154,7 @@
     /* Each row becomes a small card: its first cell is the title. */
     .wm-table thead { display: none; }
     .wm-table tr { padding: 12px 0; display: grid; gap: 4px; border-top: 1px solid var(--wd-line); }
+    .wm-table tbody tr:first-child { padding-top: 0; border-top: 0; }
     .wm-table td { padding: 0 !important; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; border: 0; text-align: start !important; }
     .wm-table td:first-child { font-size: 16px; }
     .wm-table td[data-label]::before { content: attr(data-label); margin-inline-end: auto; color: var(--wd-light); font-size: 13px; }

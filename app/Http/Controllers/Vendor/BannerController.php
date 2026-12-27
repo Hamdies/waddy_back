@@ -2,31 +2,23 @@
 
 namespace App\Http\Controllers\Vendor;
 
-use App\Support\StoreOwned;
 use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
 use App\Models\Banner;
-use Brian2694\Toastr\Facades\Toastr;
-use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\Storage;
+use App\Support\StoreOwned;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
-
+/** Pictures the store shows on its own page in the app (RD-5). */
 class BannerController extends Controller
 {
-    function list(Request $request)
+    private const PICTURE = 'image|mimes:jpg,jpeg,png,webp|max:2048';
+
+    public function list()
     {
-        $key = explode(' ', $request['search']);
-        $banners=Banner::where('data',Helpers::get_store_id())->where('created_by','store')
-        ->when($key, function($query)use($key){
-            $query->where(function ($q) use ($key) {
-                foreach ($key as $value) {
-                    $q->orWhere('title', 'like', "%". $value."%");
-                }
-            });
-        })
-        ->latest()->paginate(config('default_pagination'));
-        return view('vendor-views.banner.index',compact('banners'));
+        return view('vendor-views.grow.banners', [
+            'banners' => Banner::where('data', Helpers::get_store_id())->where('created_by', 'store')->latest('id')->paginate(24),
+        ]);
     }
 
     /** Only a banner this store made itself. */
@@ -35,82 +27,61 @@ class BannerController extends Controller
         return StoreOwned::inPanel(Banner::where('created_by', 'store'), $id, 'data');
     }
 
-
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
-        $request->validate([
-            'title' => 'required',
-            'image' => 'required|max:2048',
-            'default_link' => 'max:255',
-        ]);
-
+        $data = $this->read($request, 'required');
         $store = Helpers::get_store_data();
         $banner = new Banner;
-        $banner->title = $request->title;
+        $banner->title = $data['title'];
         $banner->type = 'store_wise';
         $banner->zone_id = $store->zone_id;
         $banner->image = Helpers::upload('banner/', 'png', $request->file('image'));
         $banner->data = $store->id;
         $banner->module_id = $store->module_id;
-        $banner->default_link = $request->default_link;
+        $banner->default_link = $data['default_link'] ?? null;
         $banner->created_by = 'store';
         $banner->save();
-        Toastr::success(translate('messages.banner_added_successfully'));
-        return back();
+
+        return response()->json(['message' => __('panel.banner_made')]);
     }
 
-    public function edit($id)
-    {
-        $banner = StoreOwned::inPanel(Banner::withoutGlobalScope('translate')->where('created_by', 'store'), $id, 'data');
-        return view('vendor-views.banner.edit', compact('banner'));
-    }
-
-    public function status_update(Request $request)
-    {
-        $banner = $this->ownBanner($request->id);
-        $banner->status = $request->status;
-        $banner->save();
-        Toastr::success(translate('messages.banner_status_updated'));
-        return back();
-    }
-    public function update(Request $request, $banner)
+    public function update(Request $request, $banner): JsonResponse
     {
         $banner = $this->ownBanner($banner);
-        $request->validate([
-            'title' => 'required',
-            'default_link' => 'max:255',
-
-        ]);
-        $banner->title = $request->title;
-        $banner->image = $request->has('image') ? Helpers::update('banner/', $banner->image, 'png', $request->file('image')) : $banner->image;
-        $banner->default_link = $request->default_link;
+        $data = $this->read($request, 'nullable');
+        $banner->title = $data['title'];
+        if ($request->hasFile('image')) {
+            $banner->image = Helpers::update('banner/', $banner->image, 'png', $request->file('image'));
+        }
+        $banner->default_link = $data['default_link'] ?? null;
         $banner->save();
-        Toastr::success(translate('messages.banner_updated_successfully'));
-        return back();
+
+        return response()->json(['message' => __('panel.banner_saved')]);
     }
 
-    public function delete($banner)
+    private function read(Request $request, string $picture): array
+    {
+        return $request->validate(['title' => 'required|string|max:191', 'image' => "$picture|" . self::PICTURE, 'default_link' => 'nullable|url:http,https|max:255'],
+            ['image.*' => __('panel.picture_wrong'), 'default_link.*' => __('panel.link_wrong')]);
+    }
+
+    public function status_update(Request $request, $id): JsonResponse
+    {
+        $on = (int) $request->validate(['status' => 'required|boolean'])['status'];
+        $banner = $this->ownBanner($id);
+        $banner->status = $on;
+        $banner->save();
+
+        return response()->json(['message' => __($on ? 'panel.banner_on' : 'panel.banner_off')]);
+    }
+
+    public function delete($banner): JsonResponse
     {
         $banner = $this->ownBanner($banner);
-        Helpers::check_and_delete('banner/' , $banner['image']);
-        
+        Helpers::check_and_delete('banner/', $banner['image']);
         $banner->translations()->delete();
         $banner->delete();
-        Toastr::success(translate('messages.banner_deleted_successfully'));
-        return back();
+
+        return response()->json(['message' => __('panel.banner_deleted')]);
     }
-
-    // public function search(Request $request){
-    //     $key = explode(' ', $request['search']);
-    //     $banners=Banner::where('data',Helpers::get_store_id())->where('created_by','store')->where(function ($q) use ($key) {
-    //         foreach ($key as $value) {
-    //             $q->orWhere('title', 'like', "%{$value}%");
-    //         }
-    //     })->limit(50)->get();
-    //     return response()->json([
-    //         'view'=>view('vendor-views.banner.partials._table',compact('banners'))->render(),
-    //         'count'=>$banners->count()
-    //     ]);
-    // }
-
 }

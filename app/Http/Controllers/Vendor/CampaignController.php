@@ -2,57 +2,53 @@
 
 namespace App\Http\Controllers\Vendor;
 
-use App\Support\StoreOwned;
 use App\Models\Campaign;
 use App\Models\ItemCampaign;
-use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
 use App\Models\Store;
-use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Support\Facades\Mail;
 
 
 class CampaignController extends Controller
 {
-    function list(Request $request)
+    /** Waddy's campaigns the store can take part in, and its products in Waddy's product campaigns. */
+    public function list()
     {
-        $key = explode(' ', $request['search']);
+        $id = Helpers::get_store_id();
+        $campaigns = Campaign::with(['stores' => fn ($query) => $query->withoutGlobalScopes()->where('stores.id', $id)])->running()->active()
+            ->module(Helpers::get_store_data()->module_id)->latest('id')->paginate(12);
 
-        $campaigns=Campaign::with('stores')->running()->latest()->module(Helpers::get_store_data()->module_id)
-
-        ->when($key, function($query)use($key){
-            $query->where(function ($q) use ($key) {
-                foreach ($key as $value) {
-                    $q->orWhere('title', 'like', "%". $value."%");
-                }
-            });
-        })
-
-        ->paginate(config('default_pagination'));
-        return view('vendor-views.campaign.list',compact('campaigns'));
+        return view('vendor-views.grow.campaigns', [
+            'campaigns' => $campaigns,
+            'items' => ItemCampaign::where('store_id', $id)->latest('id')->limit(50)->get(),
+        ]);
     }
 
-    function itemlist()
+    private function running($id): Campaign
     {
-        $campaigns=ItemCampaign::where('store_id', Helpers::get_store_id())->latest()->paginate(config('default_pagination'));
-        return view('vendor-views.campaign.item_list',compact('campaigns'));
+        return Campaign::running()->active()->module(Helpers::get_store_data()->module_id)->findOrFail($id);
     }
 
-    public function remove_store(Campaign $campaign, $store)
+    public function leave($id): JsonResponse
     {
-        StoreOwned::abortUnlessOwnStore($store);
-        $campaign->stores()->detach($store);
-        $campaign->save();
-        Toastr::success(translate('messages.store_remove_from_campaign'));
-        return back();
+        // A refused store cannot leave to ask again.
+        $this->running($id)->stores()->wherePivotIn('campaign_status', ['pending', 'confirmed'])->detach(Helpers::get_store_id());
+
+        return response()->json(['message' => __('panel.campaign_left')]);
     }
-    public function addstore(Campaign $campaign, $store_id)
+
+    public function join($id): JsonResponse
     {
-        StoreOwned::abortUnlessOwnStore($store_id);
-        $campaign->stores()->attach($store_id,['campaign_status' => 'pending']);
-        $campaign->save();
+        $campaign = $this->running($id);
+        $store_id = Helpers::get_store_id();
+        // A refused store stays refused, and pressing twice asks once.
+        if ($campaign->stores()->withoutGlobalScopes()->where('stores.id', $store_id)->exists()) {
+            return response()->json(['message' => __('panel.campaign_asked')]);
+        }
+        $campaign->stores()->attach($store_id, ['campaign_status' => 'pending']);
         $store = Store::find($store_id);
         try
         {
@@ -70,24 +66,7 @@ class CampaignController extends Controller
         {
             info($e->getMessage());
         }
-        Toastr::success(translate('messages.store_added_to_campaign'));
-        return back();
+
+        return response()->json(['message' => __('panel.campaign_asked')]);
     }
-
-
-
-    public function searchItem(Request $request){
-        $key = explode(' ', $request['search']);
-        $campaigns=ItemCampaign::where('store_id', Helpers::get_store_id())
-        ->where(function ($q) use ($key) {
-            foreach ($key as $value) {
-                $q->orWhere('title', 'like', "%{$value}%");
-            }
-        })->limit(50)->get();
-        return response()->json([
-            'view'=>view('vendor-views.campaign.partials._item_table',compact('campaigns'))->render(),
-            'count'=>$campaigns->count(),
-        ]);
-    }
-
 }

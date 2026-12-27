@@ -2,197 +2,153 @@
 
 namespace App\Http\Controllers\Vendor;
 
-use App\Support\StoreOwned;
+use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
 use App\Models\Coupon;
-use Brian2694\Toastr\Facades\Toastr;
+use App\Models\Order;
+use App\Models\Translation;
+use App\Support\OfferWords;
+use App\Support\StoreOwned;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\CentralLogics\Helpers;
-use App\Models\Translation;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 
+/** Codes that give the store's customers a discount (RD-5). */
 class CouponController extends Controller
 {
+    private const LANGUAGES = ['en', 'ar'];
+
     public function add_new(Request $request)
     {
-        $key = explode(' ', $request['search']);
-        $coupons = Coupon::latest()->where('created_by', 'vendor' )->where('store_id',Helpers::get_store_id())
-        ->when( isset($key) , function($query) use($key){
-            $query->where(function ($q) use ($key) {
-                foreach ($key as $value) {
-                    $q->orWhere('title', 'like', "%{$value}%")
-                    ->orWhere('code', 'like', "%{$value}%");
-                }
-            });
-        }
-        )
-        ->paginate(config('default_pagination'));
-        return view('vendor-views.coupon.index', compact('coupons'));
+        $ended = $request->query('show') === 'ended';
+        $today = now()->toDateString();
+        $own = Coupon::withoutGlobalScope('translate')->where('created_by', 'vendor')->where('store_id', Helpers::get_store_id());
+        // Never NULL: a coupon without a last day or a limit has to be in one of the two lists.
+        $over = fn ($query) => $query->whereRaw("(COALESCE(DATE(expire_date), '1000-01-01') < ? OR (COALESCE(total_limit, 0) > 0 AND COALESCE(total_uses, 0) >= total_limit))", [$today]);
+        $search = trim((string) (is_string($request->query('search')) ? $request->query('search') : ''));
+        $coupons = (clone $own)->with('translations')
+            ->when($search !== '', fn ($query) => $query->where(fn ($q) => $q->where('code', 'like', '%' . addcslashes($search, '%_\\') . '%')->orWhere('title', 'like', '%' . addcslashes($search, '%_\\') . '%')),
+                fn ($query) => $ended ? $query->where($over) : $query->whereNot($over))
+            ->latest('id')->paginate(20)->withQueryString();
+
+        return view('vendor-views.grow.coupons', [
+            'coupons' => $coupons,
+            'sales' => $this->sales($coupons->pluck('code')->filter()->all()),
+            'ended' => $ended,
+            'search' => $search,
+            'count' => ['now' => (clone $own)->whereNot($over)->count(), 'ended' => (clone $own)->where($over)->count()],
+        ]);
     }
 
-    public function store(Request $request)
+    /** What the delivered orders with each code came to. */
+    private function sales(array $codes): array
     {
-        $request->validate([
-            'code' => 'required|unique:coupons|max:100',
-            'title' => 'required|max:191',
-            'start_date' => 'required',
-            'expire_date' => 'required',
-            'discount' => 'required',
-            'coupon_type' => 'required|in:free_delivery,default',
-            'title.0' => 'required',
-        ],[
-            'title.0.required'=>translate('default_title_is_required'),
+        return $codes ? Order::withoutGlobalScopes()->toBase()->where('store_id', Helpers::get_store_id())->whereIn('coupon_code', $codes)->where('order_status', 'delivered')
+            ->groupBy('coupon_code')->selectRaw('coupon_code, COUNT(*) AS orders, SUM(order_amount) AS sales, SUM(coupon_discount_amount) AS cost')->get()
+            ->keyBy(fn ($row) => mb_strtoupper($row->coupon_code))->all() : [];
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $store = Helpers::get_store_data();
+        $coupon = new Coupon;
+        $coupon->forceFill(['status' => 1, 'created_by' => 'vendor', 'data' => json_encode(''), 'customer_id' => json_encode(['all']), 'store_id' => $store->id, 'module_id' => $store->module_id, 'total_uses' => 0]);
+
+        return $this->save($request, $coupon);
+    }
+
+    public function update(Request $request, $id): JsonResponse
+    {
+        return $this->save($request, StoreOwned::inPanel(Coupon::withoutGlobalScope('translate')->where('created_by', 'vendor'), $id));
+    }
+
+    private function save(Request $request, Coupon $coupon): JsonResponse
+    {
+        $request->merge(['code' => mb_strtoupper(trim((string) (is_string($request->input('code')) ? $request->input('code') : '')))]);
+        $kept = $coupon->exists && mb_strtoupper((string) $coupon->code) === $request->input('code');
+        $validator = Validator::make($request->all(), [
+            'code' => ['required', 'string', 'max:100', ...($kept ? [] : ['min:4', 'regex:/^[A-Z0-9_-]+$/', 'unique:coupons,code' . ($coupon->exists ? ",$coupon->id" : '')])],
+            'kind' => 'required|in:percent,amount,free_delivery',
+            'discount' => 'exclude_if:kind,free_delivery|required|numeric|min:1',
+            'max_discount' => 'nullable|numeric|min:0',
+            'min_purchase' => 'nullable|numeric|min:0',
+            'start_date' => 'required|date_format:Y-m-d',
+            'expire_date' => 'required|date_format:Y-m-d|after_or_equal:start_date',
+            'limit' => 'nullable|integer|min:1|max:100000',
+            'total_limit' => 'nullable|integer|min:1|max:10000000',
+            'title_en' => 'nullable|string|max:191',
+            'title_ar' => 'nullable|string|max:191',
+        ], [
+            'code.required' => __('panel.coupon_wrong_code'), 'code.min' => __('panel.coupon_wrong_code'), 'code.regex' => __('panel.coupon_wrong_code'), 'code.unique' => __('panel.coupon_wrong_taken'),
+            'discount.*' => __('panel.offer_wrong_value'), 'expire_date.*' => __('panel.offer_wrong_dates'),
         ]);
-        $customer_id  = $request->customer_ids ?? ['all'];
-        $data = "";
-        $coupon = new Coupon();
-        $coupon->title = $request->title[array_search('default', $request->lang)];
-        $coupon->code = $request->code;
-        $coupon->limit = $request->coupon_type=='first_order'?1:$request->limit;
-        $coupon->coupon_type = $request->coupon_type;
-        $coupon->start_date = $request->start_date;
-        $coupon->expire_date = $request->expire_date;
-        $coupon->min_purchase = $request->min_purchase != null ? $request->min_purchase : 0;
-        $coupon->max_discount = $request->max_discount != null ? $request->max_discount : 0;
-        $coupon->discount = $request->discount_type == 'amount' ? $request->discount : $request['discount'];
-        $coupon->discount_type = $request->discount_type??'';
-        $coupon->status = 1;
-        $coupon->created_by = 'vendor';
-        $coupon->data = json_encode($data);
-        $coupon->store_id =Helpers::get_store_id();
-        $coupon->module_id =Helpers::get_store_data()->module_id;
-        $coupon->customer_id = json_encode($customer_id);
-        $coupon->save();
-        $data = [];
-        $default_lang = str_replace('_', '-', app()->getLocale());
-        foreach ($request->lang as $index => $key) {
-            if($default_lang == $key && !($request->title[$index])){
-                if ($key != 'default') {
-                    array_push($data, array(
-                        'translationable_type' => 'App\Models\Coupon',
-                        'translationable_id' => $coupon->id,
-                        'locale' => $key,
-                        'key' => 'title',
-                        'value' => $coupon->title,
-                    ));
-                }
-            }else{
-                if ($request->title[$index] && $key != 'default') {
-                    array_push($data, array(
-                        'translationable_type' => 'App\Models\Coupon',
-                        'translationable_id' => $coupon->id,
-                        'locale' => $key,
-                        'key' => 'title',
-                        'value' => $request->title[$index],
-                    ));
-                }
+        $validator->after(function ($validator) use ($request) {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
             }
+            if ($request->input('kind') === 'percent' && $request->input('discount') > 90) {
+                $validator->errors()->add('discount', translate('messages.offer_percent_max'));
+            }
+            if ($request->input('kind') === 'amount' && (float) $request->input('min_purchase') < (float) $request->input('discount')) {
+                $validator->errors()->add('min_purchase', translate('messages.offer_min_order_covers_amount'));
+            }
+        });
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 422);
         }
+        $data = $validator->validated();
+        $value = (float) ($data['discount'] ?? 0);
 
-        Translation::insert($data);
-
-        Toastr::success(translate('messages.coupon_added_successfully'));
-        return back();
-    }
-
-    public function edit($id)
-    {
-        $coupon = StoreOwned::inPanel(Coupon::withoutGlobalScope('translate')->where('created_by', 'vendor'), $id);
-        // dd(json_decode($coupon->data));
-        return view('vendor-views.coupon.edit', compact('coupon'));
-    }
-
-    public function update(Request $request, $id)
-    {
-        $request->validate([
-            'code' => 'required|max:100|unique:coupons,code,'.$id,
-            'title' => 'required|max:191',
-            'start_date' => 'required',
-            'expire_date' => 'required',
-            'discount' => 'required',
-            'coupon_type' => 'required|in:free_delivery,default',
-            'title.0' => 'required',
-        ],[
-            'title.0.required'=>translate('default_title_is_required'),
+        // Without a name the customer reads what the code gives, each in their language.
+        $names = [];
+        foreach (self::LANGUAGES as $language) {
+            $names[$language] = trim((string) ($data["title_$language"] ?? '')) ?: str_replace(["\u{2068}", "\u{2069}"], '', OfferWords::title($data['kind'], $value, $language));
+        }
+        $coupon->forceFill([
+            'title' => $names['en'], 'code' => $data['code'], 'coupon_type' => $data['kind'] === 'free_delivery' ? 'free_delivery' : 'default',
+            'discount_type' => $data['kind'] === 'free_delivery' ? '' : $data['kind'], 'discount' => $value,
+            'max_discount' => $data['kind'] === 'percent' ? (float) ($data['max_discount'] ?? 0) : 0, 'min_purchase' => (float) ($data['min_purchase'] ?? 0),
+            'start_date' => $data['start_date'], 'expire_date' => $data['expire_date'], 'limit' => $data['limit'] ?? null, 'total_limit' => $data['total_limit'] ?? null,
         ]);
+        DB::transaction(function () use ($coupon, $names) {
+            $coupon->save();
+            foreach ($names as $language => $name) {
+                Translation::updateOrInsert(['translationable_type' => Coupon::class, 'translationable_id' => $coupon->id, 'locale' => $language, 'key' => 'title'], ['value' => $name]);
+            }
+        });
 
-        $customer_id  = $request->customer_ids ?? ['all'];
+        return response()->json(['message' => __($coupon->wasRecentlyCreated ? 'panel.coupon_made' : 'panel.coupon_saved', ['code' => $coupon->code]), 'to' => route('vendor.coupon.add-new')]);
+    }
 
+    /** A code nobody has. */
+    public function code(): JsonResponse
+    {
+        do {
+            // No letters or digits that look alike when read aloud or typed from a photo.
+            $code = Str::upper(substr(preg_replace('/[^A-Z]/', '', Str::upper(Str::ascii(Helpers::get_store_data()->name))) ?: 'WADDY', 0, 5)) . collect(range(1, 4))->map(fn () => '23456789ACEFHKMNPRTWXY'[random_int(0, 21)])->implode('');
+        } while (Coupon::withoutGlobalScopes()->where('code', $code)->exists());
+
+        return response()->json(['code' => $code]);
+    }
+
+    public function status(Request $request, $id): JsonResponse
+    {
+        $on = (int) $request->validate(['status' => 'required|boolean'])['status'];
         $coupon = StoreOwned::inPanel(Coupon::where('created_by', 'vendor'), $id);
-        $coupon->title = $request->title[array_search('default', $request->lang)];
-        $coupon->code = $request->code;
-        $coupon->limit = $request->coupon_type=='first_order'?1:$request->limit;
-        $coupon->coupon_type = $request->coupon_type;
-        $coupon->start_date = $request->start_date;
-        $coupon->expire_date = $request->expire_date;
-        $coupon->min_purchase = $request->min_purchase != null ? $request->min_purchase : 0;
-        $coupon->max_discount = $request->max_discount != null ? $request->max_discount : 0;
-        $coupon->discount = $request->discount_type == 'amount' ? $request->discount : $request['discount'];
-        $coupon->discount_type = $request->discount_type??'';
-        $coupon->customer_id = json_encode($customer_id);
+        $coupon->status = $on;
         $coupon->save();
-        $default_lang = str_replace('_', '-', app()->getLocale());
-        foreach ($request->lang as $index => $key) {
-            if($default_lang == $key && !($request->title[$index])){
-                if ($key != 'default') {
-                    Translation::updateOrInsert(
-                        [
-                            'translationable_type' => 'App\Models\Coupon',
-                            'translationable_id' => $coupon->id,
-                            'locale' => $key,
-                            'key' => 'title'
-                        ],
-                        ['value' => $coupon->title]
-                    );
-                }
-            }else{
 
-                if ($request->title[$index] && $key != 'default') {
-                    Translation::updateOrInsert(
-                        [
-                            'translationable_type' => 'App\Models\Coupon',
-                            'translationable_id' => $coupon->id,
-                            'locale' => $key,
-                            'key' => 'title'
-                        ],
-                        ['value' => $request->title[$index]]
-                    );
-                }
-            }
-        }
-
-        Toastr::success(translate('messages.coupon_updated_successfully'));
-        return redirect()->route('vendor.coupon.add-new');
+        return response()->json(['message' => __($on ? 'panel.coupon_on' : 'panel.coupon_off', ['code' => $coupon->code])]);
     }
 
-    public function status(Request $request)
+    public function delete($id): JsonResponse
     {
-        $coupon = StoreOwned::inPanel(Coupon::where('created_by', 'vendor'), $request->id);
-        $coupon->status = $request->status;
-        $coupon->save();
-        Toastr::success(translate('messages.coupon_status_updated'));
-        return back();
-    }
-
-    public function delete(Request $request)
-    {
-        $coupon = StoreOwned::inPanel(Coupon::where('created_by', 'vendor'), $request->id);
+        $coupon = StoreOwned::inPanel(Coupon::where('created_by', 'vendor'), $id);
+        $coupon->translations()->delete();
         $coupon->delete();
-        Toastr::success(translate('messages.coupon_deleted_successfully'));
-        return back();
-    }
 
-    // public function search(Request $request){
-    //     $key = explode(' ', $request['search']);
-    //     $coupons=Coupon::where(function ($q) use ($key) {
-    //         foreach ($key as $value) {
-    //             $q->orWhere('title', 'like', "%{$value}%")
-    //             ->orWhere('code', 'like', "%{$value}%");
-    //         }
-    //     })->where('store_id',Helpers::get_store_id())->limit(50)->get();
-    //     return response()->json([
-    //         'view'=>view('vendor-views.coupon.partials._table',compact('coupons'))->render(),
-    //         'count'=>$coupons->count()
-    //     ]);
-    // }
+        return response()->json(['message' => __('panel.coupon_deleted', ['code' => $coupon->code])]);
+    }
 }

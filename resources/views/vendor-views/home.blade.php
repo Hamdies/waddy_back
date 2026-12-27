@@ -23,6 +23,7 @@
         <form method="post">
             <header><h2 id="wh-reply-title">{{ __('panel.need_review_title') }}</h2><button type="button" class="wd-tool" data-close aria-label="{{ __('panel.close') }}">{{ VendorDesign::icon('close') }}</button></header>
             <blockquote><b></b><span></span><p></p></blockquote>
+            <small>{{ __('panel.review_ready') }}</small><div class="wh-ready" data-ready></div>
             <label for="wh-words">{{ __('panel.need_review_words') }}</label>
             <textarea id="wh-words" name="reply" rows="4" maxlength="1000" required></textarea>
             <small>{{ __('panel.need_review_public') }}</small>

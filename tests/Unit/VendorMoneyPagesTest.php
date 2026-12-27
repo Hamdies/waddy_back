@@ -36,6 +36,7 @@ class VendorMoneyPagesTest extends VendorApiTestCase
         'conversations' => 'sender_id receiver_id unread_message_count last_message_id',
         'employee_roles' => 'name modules store_id status',
         'admins' => 'role_id email',
+        'store_offers' => 'store_id type value start_date end_date start_time end_time budget status',
     ];
 
     protected function setUp(): void

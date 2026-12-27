@@ -201,7 +201,7 @@
                                                 <div class="form-group form-check form--check m-0">
                                                     <input type="checkbox" name="modules[]" value="campaign" class="form-check-input rounded"
                                                         id="campaign">
-                                                    <label class="form-check-label qcont text-dark" for="campaign">{{translate('messages.Campaign')}}</label>
+                                                    <label class="form-check-label qcont text-dark" for="campaign">{{ __('panel.role_offers') }}</label>
                                                 </div>
                                             </div>
                                             <div class="check-item p-2">

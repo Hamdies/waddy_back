@@ -126,7 +126,7 @@
         @endif
         @foreach ($wdMenu as $wdEntry)
             @foreach ($wdEntry['pages'] as $wdPage)
-                <a href="{{ $wdPage['url'] }}" data-words="{{ $wdWords($wdPage['key']) }} {{ in_array($wdEntry['key'], VendorMenu::SECTIONS, true) ? $wdWords($wdPage['key'] . '_about') : $wdWords($wdEntry['key']) }}">{{ $wdIcon($wdEntry['key']) }}<span>{{ __('panel.' . $wdPage['key']) }}</span><small>{{ $wdName($wdEntry['key']) }}</small></a>
+                <a href="{{ $wdPage['url'] }}" data-words="{{ $wdWords($wdPage['key']) }} {{ \Illuminate\Support\Facades\Lang::has('panel.' . $wdPage['key'] . '_about') ? $wdWords($wdPage['key'] . '_about') : $wdWords($wdEntry['key']) }}">{{ $wdIcon($wdEntry['key']) }}<span>{{ __('panel.' . $wdPage['key']) }}</span><small>{{ $wdName($wdEntry['key']) }}</small></a>
             @endforeach
         @endforeach
         @if ($wdCanItems)

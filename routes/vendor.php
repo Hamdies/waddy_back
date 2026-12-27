@@ -180,18 +180,24 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
         Route::group(['prefix' => 'banner', 'as' => 'banner.', 'middleware' => ['module:banner','subscription:banner']], function () {
             Route::get('list', 'BannerController@list')->name('list');
             Route::post('store', 'BannerController@store')->name('store');
-            Route::get('edit/{banner}', 'BannerController@edit')->name('edit');
             Route::post('update/{banner}', 'BannerController@update')->name('update');
-            Route::get('status/{id}/{status}', 'BannerController@status_update')->name('status_update');
+            Route::post('status/{id}', 'BannerController@status_update')->name('status_update');
             Route::delete('delete/{banner}', 'BannerController@delete')->name('delete');
         });
 
         Route::group(['prefix' => 'campaign', 'as' => 'campaign.', 'middleware' => ['module:campaign','subscription:campaign']], function () {
             Route::get('list', 'CampaignController@list')->name('list');
-            Route::get('item/list', 'CampaignController@itemlist')->name('itemlist');
-            Route::get('remove-store/{campaign}/{store}', 'CampaignController@remove_store')->name('remove-store');
-            Route::get('add-store/{campaign}/{store}', 'CampaignController@addstore')->name('add-store');
-            Route::post('search-item', 'CampaignController@searchItem')->name('searchItem');
+            Route::redirect('item/list', '/vendor-panel/campaign/list');
+            Route::post('join/{id}', 'CampaignController@join')->name('join');
+            Route::post('leave/{id}', 'CampaignController@leave')->name('leave');
+        });
+
+        // The store's own offers go by the same permission as in the store app.
+        Route::group(['prefix' => 'offers', 'as' => 'offer.', 'middleware' => ['module:campaign', 'subscription:campaign']], function () {
+            Route::get('/', 'OfferController@index')->name('index');
+            Route::post('/', 'OfferController@store')->name('store');
+            Route::post('preview', 'OfferController@preview')->name('preview');
+            Route::post('{id}/status', 'OfferController@status')->name('status');
         });
 
         Route::group(['prefix' => 'wallet', 'as' => 'wallet.', 'middleware' => ['module:wallet' ,'subscription:wallet']], function () {
@@ -212,16 +218,15 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
         Route::group(['prefix' => 'coupon', 'as' => 'coupon.', 'middleware' => ['module:coupon','subscription:coupon']], function () {
             Route::get('add-new', 'CouponController@add_new')->name('add-new');
             Route::post('store', 'CouponController@store')->name('store');
-            Route::get('update/{id}', 'CouponController@edit')->name('update');
-            Route::post('update/{id}', 'CouponController@update');
-            Route::get('status/{id}/{status}', 'CouponController@status')->name('status');
+            Route::get('code', 'CouponController@code')->name('code');
+            Route::post('update/{id}', 'CouponController@update')->name('update');
+            Route::post('status/{id}', 'CouponController@status')->name('status');
             Route::delete('delete/{id}', 'CouponController@delete')->name('delete');
         });
 
         Route::group([ 'prefix' => 'advertisement', 'as' => 'advertisement.'], function () {
             Route::group(['middleware' => ['module:advertisement' ,'subscription:advertisement']], function () {
-                Route::get('create/', 'AdvertisementController@create')->name('create');
-                Route::get('/copy-advertisement/{advertisement}', 'AdvertisementController@copyAdd')->name('copyAdd');
+                Route::redirect('create', '/vendor-panel/advertisement?add=1');
                 Route::post('/copy-add-post/{advertisement}', 'AdvertisementController@copyAddPost')->name('copyAddPost');
                 Route::post('store', 'AdvertisementController@store')->name('store');
             });
@@ -229,10 +234,9 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
             Route::group(['middleware' => ['module:advertisement_list' ,'subscription:advertisement_list']], function () {
                 Route::get('/', 'AdvertisementController@index')->name('index');
                 Route::get('details/{advertisement}', 'AdvertisementController@show')->name('show');
-                Route::get('{advertisement}/edit', 'AdvertisementController@edit')->name('edit');
                 Route::put('update/{advertisement}', 'AdvertisementController@update')->name('update');
                 Route::delete('delete/{id}', 'AdvertisementController@destroy')->name('destroy');
-                Route::get('/status', 'AdvertisementController@status')->name('status');
+                Route::post('status/{id}', 'AdvertisementController@status')->name('status');
             });
         });
 

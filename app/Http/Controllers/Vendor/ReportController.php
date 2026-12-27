@@ -8,6 +8,7 @@ use App\Models\DisbursementDetails;
 use App\Services\SheetDownload;
 use App\Services\StoreFind;
 use App\Services\StoreMoney;
+use App\Services\StoreIdeas;
 use App\Services\StoreMoneyLists;
 use App\Services\StorePerformanceInsightsService;
 use App\Services\StoreSalesReportService;
@@ -77,7 +78,11 @@ class ReportController extends Controller
     {
         $period = array_key_exists((string) $request->query('period'), StorePerformanceInsightsService::PERIODS) ? $request->query('period') : 'month';
 
+        $ideas = new StoreIdeas(Helpers::get_store_data());
+        $canOffer = Helpers::employee_module_permission_check('campaign') && !$ideas->hasDiscount();
+
         return view('vendor-views.money.insights', [
+            'quiet' => $canOffer ? $ideas->quietHours() : null,
             'period' => $period,
             'insights' => json_decode(json_encode(StorePerformanceInsightsService::build(Helpers::get_store_data(), $period)), true),
             'canItems' => (bool) Helpers::employee_module_permission_check('item'),

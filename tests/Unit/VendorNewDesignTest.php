@@ -57,9 +57,9 @@ class VendorNewDesignTest extends VendorApiTestCase
 
     public function test_every_store_has_the_design_except_rental_providers(): void
     {
-        $this->get('/vendor-panel/section/grow')->assertOk()->assertSee('wd-nav', false)->assertDontSee('navbar-vertical', false);
+        $this->get('/vendor-panel/section/store')->assertOk()->assertSee('wd-nav', false)->assertDontSee('navbar-vertical', false);
         DB::table('modules')->update(['module_type' => 'rental']);
-        $this->actingAs(Vendor::find(1), 'vendor')->get('/vendor-panel/section/grow')->assertRedirect(route('vendor.dashboard'));
+        $this->actingAs(Vendor::find(1), 'vendor')->get('/vendor-panel/section/store')->assertRedirect(route('vendor.dashboard'));
     }
 
     public function test_the_store_sign_in_pages_have_the_look_and_the_admin_ones_do_not(): void
@@ -83,7 +83,10 @@ class VendorNewDesignTest extends VendorApiTestCase
     public function test_an_employee_sees_only_the_pages_they_may_open(): void
     {
         $this->asEmployee(['order', 'coupon']);
-        $page = $this->get('/vendor-panel/section/grow')->assertOk()->assertSee(route('vendor.coupon.add-new'), false)->assertSee(route('vendor.order.board'), false);
+        $this->get('/vendor-panel/section/grow')->assertRedirect(route('vendor.coupon.add-new'));
+        \Illuminate\Support\Facades\DB::table('coupons')->delete();
+        \Illuminate\Support\Facades\Schema::table('coupons', fn ($t) => array_map(fn ($column) => $t->string($column)->nullable(), ['expire_date', 'total_limit', 'total_uses']));
+        $page = $this->get('/vendor-panel/coupon/add-new')->assertOk()->assertSee(route('vendor.coupon.add-new'), false)->assertSee(route('vendor.order.board'), false);
         foreach (['vendor.banner.list', 'vendor.item.list', 'vendor.wallet.index', 'vendor.business-settings.store-setup', 'vendor.message.list'] as $hidden) {
             $page->assertDontSee(route($hidden), false);
         }

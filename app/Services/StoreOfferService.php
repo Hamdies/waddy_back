@@ -8,6 +8,8 @@ use App\Models\Store;
 use App\Models\StoreOffer;
 use App\Support\AppClock;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -108,6 +110,107 @@ class StoreOfferService
     }
 
     // ---- store side -------------------------------------------------------
+
+    /** What an offer must be, for the store app and the dashboard. */
+    public static function validator(array $input): \Illuminate\Validation\Validator
+    {
+        $validator = Validator::make($input, [
+            'type' => 'required|in:' . implode(',', StoreOffer::TYPES),
+            'value' => 'required_unless:type,free_delivery|nullable|numeric|min:1',
+            'min_order' => 'nullable|numeric|min:0',
+            'max_discount' => 'nullable|numeric|min:0',
+            'start_date' => 'required|date_format:Y-m-d',
+            'end_date' => 'required|date_format:Y-m-d|after_or_equal:start_date',
+            'start_time' => 'nullable|date_format:H:i',
+            'end_time' => 'nullable|date_format:H:i',
+            'budget' => 'nullable|numeric|min:1',
+        ]);
+
+        return $validator->after(function ($v) use ($input) {
+            $number = fn (string $key) => is_numeric($input[$key] ?? null) ? (float) $input[$key] : 0.0;
+            if (($input['type'] ?? null) === 'percent' && $number('value') > 90) {
+                $v->errors()->add('value', translate('messages.offer_percent_max'));
+            }
+            if (($input['type'] ?? null) === 'amount' && $number('min_order') < $number('value')) {
+                // 50 off a 30 basket would be free food: the minimum order covers the amount.
+                $v->errors()->add('min_order', translate('messages.offer_min_order_covers_amount'));
+            }
+        });
+    }
+
+    /** Checked input as create() takes it: an end time counts to the end of its minute. */
+    public static function clean(array $data): array
+    {
+        foreach (['start_time' => ':00', 'end_time' => ':59'] as $time => $seconds) {
+            if (!empty($data[$time])) {
+                $data[$time] .= $seconds;
+            } else {
+                unset($data[$time]);
+            }
+        }
+
+        return $data;
+    }
+
+    /** Whole weeks, so every weekday counts the same. */
+    private const GUESS_DAYS = 28;
+
+    /**
+     * What the offer would cost if orders stay as they were in the last four
+     * weeks: the delivered orders of the same weekdays and hours that reach
+     * the minimum. Null when there were too few to say.
+     *
+     * @return array{orders: int, cost: float}|null
+     */
+    public static function guess(Store $store, array $data): ?array
+    {
+        $today = self::now()->startOfDay();
+        $orders = Order::withoutGlobalScopes()->where('store_id', $store->id)->where('order_status', 'delivered')
+            ->whereBetween('created_at', AppClock::days($today->copy()->subDays(self::GUESS_DAYS), $today->copy()->subDay()))
+            ->toBase()->get(['created_at', 'order_amount', 'delivery_charge', 'original_delivery_charge']);
+
+        return self::guessFrom($orders, $data);
+    }
+
+    /** @param  Collection  $orders  created_at as stored, order_amount, delivery_charge, original_delivery_charge */
+    public static function guessFrom(Collection $orders, array $data): ?array
+    {
+        if ($orders->count() < 10) {
+            return null;
+        }
+        // How often each weekday falls in the offer, against the four times it did in the orders.
+        $times = array_fill(0, 7, 0);
+        $first = Carbon::parse($data['start_date']);
+        $days = min(366, (int) $first->diffInDays(Carbon::parse($data['end_date']))) + 1;
+        for ($i = 0; $i < $days; $i++) {
+            $times[($first->dayOfWeek + $i) % 7]++;
+        }
+        [$count, $cost] = [0.0, 0.0];
+        foreach ($orders as $order) {
+            $at = Carbon::parse($order->created_at, AppClock::storageTimezone())->timezone(AppClock::timezone());
+            $basket = max(0, $order->order_amount - $order->delivery_charge);
+            $day = $at->format('Y-m-d');
+            if ($basket < (float) ($data['min_order'] ?? 0) || !self::windowOpen($day, $day, $data['start_time'] ?? '00:00:00', $data['end_time'] ?? '23:59:59', $at)) {
+                continue;
+            }
+            $weight = $times[$at->dayOfWeek] / (self::GUESS_DAYS / 7);
+            $off = match ($data['type']) {
+                'percent' => $basket * $data['value'] / 100,
+                'amount' => min($basket, (float) $data['value']),
+                default => (float) $order->original_delivery_charge,
+            };
+            if ($data['type'] === 'percent' && !empty($data['max_discount'])) {
+                $off = min($off, (float) $data['max_discount']);
+            }
+            $count += $weight;
+            $cost += $weight * $off;
+        }
+        if (!empty($data['budget'])) {
+            $cost = min($cost, (float) $data['budget']);
+        }
+
+        return ['orders' => (int) round($count), 'cost' => round($cost, 2)];
+    }
 
     /**
      * Creates an offer (replacing the live one of the same kind) and

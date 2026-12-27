@@ -29,6 +29,7 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
         'd_m_reviews' => 'delivery_man_id user_id rating comment status',
         'order_transactions' => 'vendor_id delivery_man_id order_id',
         'users' => 'f_name l_name phone email image',
+        'store_offers' => 'store_id type value min_order max_discount start_date end_date start_time end_time budget status ended_reason',
     ];
 
     protected function setUp(): void
@@ -43,7 +44,7 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
                 $t->timestamps();
             });
         }
-        foreach (['stores' => ['commission', 'comission', 'cutlery', 'reviews_section', 'minimum_order', 'gst', 'meta_title', 'meta_image'], 'delivery_men' => ['earning'], 'coupons' => ['status'],
+        foreach (['stores' => ['active_offers', 'commission', 'comission', 'cutlery', 'reviews_section', 'minimum_order', 'gst', 'meta_title', 'meta_image'], 'delivery_men' => ['earning'], 'coupons' => ['status', 'coupon_type', 'discount_type', 'discount', 'max_discount', 'min_purchase', 'start_date', 'expire_date', 'limit', 'total_limit', 'total_uses'], 'discounts' => ['store_offer_id'],
             'vendor_employees' => ['f_name', 'l_name', 'email', 'phone', 'password', 'employee_role_id', 'is_logged_in'], 'items' => ['module_type']] as $table => $columns) {
             foreach ($columns as $column) {
                 Schema::hasColumn($table, $column) || Schema::table($table, fn ($t) => $t->string($column)->nullable());
@@ -61,6 +62,7 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
             DB::table('conversations')->insert(['id' => $id, 'sender_id' => $id, 'receiver_id' => 10 + $id, 'unread_message_count' => 3]);
             DB::table('employee_roles')->insert(['id' => $id, 'store_id' => $id, 'name' => "R$id", 'status' => 1]);
             DB::table('subscription_transactions')->insert(['id' => $id, 'store_id' => $id, 'package_id' => 1]);
+            DB::table('store_offers')->insert(['id' => $id, 'store_id' => $id, 'type' => 'free_delivery', 'value' => 0, 'min_order' => 100, 'start_date' => now()->subDay()->toDateString(), 'end_date' => now()->addWeek()->toDateString(), 'start_time' => '00:00:00', 'end_time' => '23:59:59', 'status' => 'active']);
         }
 
         // Models read "is a store signed in?" once, when first used; forget that between tests.
@@ -91,17 +93,15 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
     /** method, address, input, whether the store's own record must change. {id} is the record's number. */
     public static function actions(): array
     {
-        $coupon = ['code' => 'NEW', 'title' => ['N'], 'lang' => ['default'], 'start_date' => '2026-01-01', 'expire_date' => '2026-02-01', 'discount' => 5, 'coupon_type' => 'default', 'discount_type' => 'percent', 'limit' => 1];
+        $coupon = ['code' => 'NEWS', 'kind' => 'percent', 'title_en' => 'N', 'start_date' => '2026-01-01', 'expire_date' => '2026-02-01', 'discount' => 5, 'limit' => 1];
         $ad = ['advertisement_type' => 'store_promotion', 'dates' => now()->format('m/d/Y') . ' - ' . now()->addDays(5)->format('m/d/Y'), 'title' => ['N'], 'description' => ['d'], 'lang' => ['default'], 'store_id' => 1];
 
         return [
-            'coupon page' => ['GET', 'coupon/update/{id}', [], false],
-            'coupon update' => ['POST', 'coupon/update/{id}', $coupon, false],
-            'coupon status' => ['GET', 'coupon/status/{id}/0', [], true],
+            'coupon update' => ['POST', 'coupon/update/{id}', $coupon, true],
+            'coupon status' => ['POST', 'coupon/status/{id}', ['status' => 0], true],
             'coupon delete' => ['DELETE', 'coupon/delete/{id}', [], true],
-            'banner page' => ['GET', 'banner/edit/{id}', [], false],
             'banner update' => ['POST', 'banner/update/{id}', ['title' => 'N'], true],
-            'banner status' => ['GET', 'banner/status/{id}/0', [], true],
+            'banner status' => ['POST', 'banner/status/{id}', ['status' => 0], true],
             'banner delete' => ['DELETE', 'banner/delete/{id}', [], true],
             'review reply' => ['POST', 'store-reply/{id}', ['reply' => 'hi'], true],
             'payout method default' => ['POST', 'withdraw-method/default/{id}', [], true],
@@ -118,15 +118,13 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
             'order picture remove' => ['POST', 'order/remove-proof-image', ['id' => '{id}', 'name' => ['img' => 'a{id}.png', 'storage' => 'public']], true],
             'chat view' => ['GET', 'message/view/{id}/1', [], false],
             'advert update' => ['PUT', 'advertisement/update/{id}', $ad, true],
-            'advert pause' => ['GET', 'advertisement/status', ['id' => '{id}', 'status' => 'paused', 'pause_note' => 'later'], true],
-            'advert copy page' => ['GET', 'advertisement/copy-advertisement/{id}', [], false],
+            'advert pause' => ['POST', 'advertisement/status/{id}', ['status' => 'paused', 'pause_note' => 'later'], true],
             'advert copy' => ['POST', 'advertisement/copy-add-post/{id}', $ad, true],
             'leave the plan' => ['POST', 'subscription/switch-to-commission/{id}', [], false],
             'plan window' => ['GET', 'subscription/package-view/1/{id}', [], false],
             'plan buy' => ['POST', 'subscription/package-buy', ['package_id' => 1, 'store_id' => '{id}', 'payment_gateway' => 'wallet'], false],
             'plan invoice' => ['GET', 'subscription/invoice/{id}', [], false],
-            'campaign join' => ['GET', 'campaign/add-store/1/{id}', [], true],
-            'campaign leave' => ['GET', 'campaign/remove-store/1/{id}', [], false],
+            'offer pause' => ['POST', 'offers/{id}/status', ['status' => 'paused'], true],
             'store setup' => ['POST', 'business-settings/update-setup/{id}', ['minimum_order' => 9], false],
             'store search text' => ['POST', 'business-settings/update-meta-data/{id}', ['meta_title' => ['N'], 'meta_description' => ['D'], 'lang' => ['default']], false],
             'store switch' => ['GET', 'business-settings/toggle-settings-status/{id}/1/cutlery', [], true],
@@ -208,13 +206,13 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
         $status = fn () => DB::table('advertisements')->where('id', 1)->value('status');
         DB::table('advertisements')->where('id', 1)->update(['status' => 'pending']);
 
-        $this->panel('GET', 'advertisement/status', ['id' => 1, 'status' => 'approved']);
+        $this->panel('POST', 'advertisement/status/1', ['status' => 'approved']);
         $this->assertSame('pending', $status());
         $this->callAs('tok1', 'PUT', 'advertisement/status', ['id' => 1, 'status' => 'approved'])->assertStatus(403);
         $this->assertSame('pending', $status());
 
         DB::table('advertisements')->where('id', 1)->update(['status' => 'paused']);
-        $this->panel('GET', 'advertisement/status', ['id' => 1, 'status' => 'approved']);
+        $this->panel('POST', 'advertisement/status/1', ['status' => 'approved']);
         $this->assertSame('approved', $status());
     }
 

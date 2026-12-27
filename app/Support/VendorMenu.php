@@ -13,7 +13,7 @@ use App\Models\Store;
 class VendorMenu
 {
     /** Entries that open with a list of their pages instead of the first one. */
-    public const SECTIONS = ['grow', 'store'];
+    public const SECTIONS = ['store'];
 
     /** @return array<string, array{key: string, url: string, active: bool, pages: array}> */
     public static function entries(Store $store): array
@@ -37,7 +37,7 @@ class VendorMenu
 
     /** The addresses that belong to each entry, so it stays marked on edit and detail pages too. The first that fits counts. */
     private const ROUTES = [
-        'grow' => ['vendor.item.flash_sale', 'vendor.coupon.*', 'vendor.banner.*', 'vendor.campaign.*', 'vendor.advertisement.*', 'vendor.reviews'],
+        'grow' => ['vendor.offer.*', 'vendor.item.flash_sale', 'vendor.coupon.*', 'vendor.banner.*', 'vendor.campaign.*', 'vendor.advertisement.*', 'vendor.reviews'],
         'orders' => ['vendor.order.*', 'vendor.pos.*'],
         'products' => ['vendor.item.*', 'vendor.category.*', 'vendor.addon.*'],
         'money' => ['vendor.wallet.*', 'vendor.wallet-method.*', 'vendor.report.*'],
@@ -74,13 +74,12 @@ class VendorMenu
                 $page($items && Helpers::get_mail_status('product_approval'), 'items_pending', 'vendor.item.pending_item_list'),
             ],
             'grow' => [
+                $page($can('campaign'), 'offers', 'vendor.offer.index'),
                 $page($can('coupon'), 'coupons', 'vendor.coupon.add-new'),
                 $page($items && in_array($type, ['grocery', 'ecommerce'], true), 'flash_sales', 'vendor.item.flash_sale'),
                 $page($can('banner'), 'banners', 'vendor.banner.list'),
                 $page($can('campaign'), 'campaigns', 'vendor.campaign.list'),
-                $page($can('campaign'), 'item_campaigns', 'vendor.campaign.itemlist'),
                 $page($can('advertisement_list'), 'ads', 'vendor.advertisement.index'),
-                $page($can('advertisement'), 'ad_add', 'vendor.advertisement.create'),
                 $page($can('reviews'), 'reviews', 'vendor.reviews'),
             ],
             'money' => [

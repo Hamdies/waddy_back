@@ -110,6 +110,10 @@
                 </table>
             </div>
             <p class="wm-scale" aria-hidden="true">{{ __('panel.scale_quiet') }} @foreach (range(0, 5) as $heat)<i data-heat="{{ $heat }}"></i>@endforeach {{ __('panel.scale_busy') }}</p>
+            @if ($quiet)
+                @php($hours = ['from' => \App\Services\StoreIdeas::hour($quiet['from']), 'to' => \App\Services\StoreIdeas::hour($quiet['to'])])
+                <div class="wm-need wm-idea"><p><b>{{ __('panel.insight_quiet', $hours) }}</b><span>{{ __('panel.insight_quiet_about') }}</span></p><a class="wh-do" href="{{ route('vendor.offer.index', ['add' => 'clock']) }}">{{ __('panel.idea_hours_do') }}</a></div>
+            @endif
         </section>
 
         <div class="wm-half">
