@@ -14,6 +14,7 @@ yarn-error.log
 error_log
 /storage/tmp
 /storage/app/item-imports
+/storage/app/store-documents
 .DS_Store
 docker-local/
 

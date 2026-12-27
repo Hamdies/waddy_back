@@ -123,7 +123,7 @@ class VendorNewDesignTest extends VendorApiTestCase
     {
         [$en, $ar] = [require lang_path('en/panel.php'), require lang_path('ar/panel.php')];
         $this->assertSame(array_keys($en), array_keys($ar));
-        $places = fn (string $text) => preg_match_all('/:[a-z]+/', $text, $found) ? $found[0] : [];
+        $places = fn (string $text) => preg_match_all('/:[a-z]+/', $text, $found) ? array_values(array_unique($found[0])) : []; // Arabic has more plural forms
         foreach ($en as $key => $text) {
             $this->assertSame($places($text), $places($ar[$key]), $key);
         }

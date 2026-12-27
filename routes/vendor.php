@@ -16,6 +16,9 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
         Route::get('section/{section}', 'ShellController@section')->whereIn('section', ['grow', 'money', 'store'])->name('section');
         Route::post('store-status', 'ShellController@status')->middleware(['module:store_setup', 'subscription:store_setup'])->name('store-status');
         Route::get('/', 'DashboardController@dashboard')->name('dashboard');
+        Route::get('home', 'DashboardController@fresh')->name('home');
+        Route::get('find', 'ShellController@find')->name('find');
+        Route::post('document', 'DashboardController@document')->middleware(['module:my_shop', 'subscription:my_shop'])->name('document');
         Route::get('/get-store-data', 'DashboardController@store_data')->name('get-store-data');
         Route::post('/store-token', 'DashboardController@updateDeviceToken')->name('store.token');
 
@@ -64,10 +67,6 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
             Route::post('/add-to-session',  [SubscriptionController::class, 'addToSession'])->name('addToSession');
         });
 
-
-        Route::group(['prefix' => 'dashboard', 'as' => 'dashboard.'], function () {
-            Route::post('order-stats', 'DashboardController@order_stats')->name('order-stats');
-        });
 
         Route::group(['prefix' => 'category', 'as' => 'category.', 'middleware' => ['module:category','subscription:category']], function () {
             Route::get('get-all', 'CategoryController@get_all')->name('get-all');

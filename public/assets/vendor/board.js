@@ -129,6 +129,7 @@
         const { id } = side.dataset;
         side.dataset.id = '';
         side.innerHTML = '';
+        if (/^#\d+$/.test(location.hash)) history.replaceState(null, '', location.pathname);
         cards.get(id)?.node.focus({ preventScroll: true });
     });
 
@@ -222,8 +223,14 @@
         kitchen();
         scrollTo(0, 0);
     });
-    window.addEventListener('hashchange', kitchen);
+    window.addEventListener('hashchange', () => {
+        kitchen();
+        fromLink();
+    });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kitchen(); });
+    // An order opened from Home or from the search: its number is in the address.
+    const fromLink = () => { if (/^#\d+$/.test(location.hash)) open(location.hash.slice(1)); };
     kitchen();
     wdCheckOrders();
+    fromLink();
 })();

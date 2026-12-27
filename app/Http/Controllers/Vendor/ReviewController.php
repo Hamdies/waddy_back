@@ -68,6 +68,9 @@ class ReviewController extends Controller
         $review->store_id = Helpers::get_store_id();
         $review->save();
 
+        if ($request->expectsJson()) {
+            return response()->json(['message' => __('panel.need_review_done')]);
+        }
         Toastr::success(translate('messages.review_reply_updated'));
         return to_route('vendor.reviews');
     }

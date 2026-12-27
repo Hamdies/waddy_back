@@ -21,30 +21,27 @@
     @keyframes wd-live { 70%, 100% { box-shadow: 0 0 0 1.5px var(--wd-teal), 0 0 0 9px rgba(30, 242, 160, 0); } 0% { box-shadow: 0 0 0 1.5px var(--wd-teal), 0 0 0 1px rgba(19, 78, 74, .45); } }
     @keyframes wd-load { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
-    body.wd .main .content > :not(.modal, .page-header, .count-bar, .menu-toast, script), .wd-home > *, .wd-list > li { animation: wd-rise .42s cubic-bezier(.2, .8, .2, 1) backwards; }
-    body.wd .main .content > .wd-home { animation: none; }
+    body.wd .main .content > :not(.modal, .page-header, .count-bar, .menu-toast, script), .wd-list > li { animation: wd-rise .42s cubic-bezier(.2, .8, .2, 1) backwards; }
     body.wd .main .content > .page-header { animation: wd-in .3s backwards; }
-    body.wd .main .content > :nth-child(3), .wd-home > :nth-child(2), .wd-list > li:nth-child(2) { animation-delay: .05s; }
-    body.wd .main .content > :nth-child(4), .wd-home > :nth-child(3), .wd-list > li:nth-child(3) { animation-delay: .1s; }
-    body.wd .main .content > :nth-child(n+5), .wd-home > :nth-child(4), .wd-list > li:nth-child(4) { animation-delay: .15s; }
-    .wd-home > :nth-child(n+5), .wd-list > li:nth-child(n+5) { animation-delay: .2s; }
-    .wd-tile { animation: wd-rise .42s cubic-bezier(.2, .8, .2, 1) backwards; }
-    .wd-tile:nth-child(2) { animation-delay: .04s; } .wd-tile:nth-child(3) { animation-delay: .08s; } .wd-tile:nth-child(4) { animation-delay: .12s; } .wd-tile:nth-child(n+5) { animation-delay: .16s; }
+    body.wd .main .content > :nth-child(3), .wd-list > li:nth-child(2) { animation-delay: .05s; }
+    body.wd .main .content > :nth-child(4), .wd-list > li:nth-child(3) { animation-delay: .1s; }
+    body.wd .main .content > :nth-child(n+5), .wd-list > li:nth-child(4) { animation-delay: .15s; }
+    .wd-list > li:nth-child(n+5) { animation-delay: .2s; }
     body.wd .main .table tbody tr { animation: wd-in .35s backwards; }
     body.wd .main .table tbody tr:nth-child(2) { animation-delay: .03s; } body.wd .main .table tbody tr:nth-child(3) { animation-delay: .06s; } body.wd .main .table tbody tr:nth-child(4) { animation-delay: .09s; }
     body.wd .main .table tbody tr:nth-child(5) { animation-delay: .12s; } body.wd .main .table tbody tr:nth-child(6) { animation-delay: .15s; } body.wd .main .table tbody tr:nth-child(n+7) { animation-delay: .18s; }
     body.wd .main .empty--data::before, body.wd .main .view_conversation-style::before { animation: wd-float 3.2s ease-in-out infinite; }
 
     /* Under the finger */
-    body.wd .btn, .wd-tool, .wd-status, .wd-new a, .wd-note a, .wd-promo a { transition: transform .15s, box-shadow .15s, background .15s, border-color .15s, color .15s !important; }
+    body.wd .btn, .wd-tool, .wd-status, .wd-new a { transition: transform .15s, box-shadow .15s, background .15s, border-color .15s, color .15s !important; }
     body.wd :is(.btn--primary, .btn-primary, .btn-success, .btn--success, .swal2-confirm):not(.btn-outline-primary):hover:not(:disabled, :active) { transform: translateY(-1px); box-shadow: 0 3px 0 var(--wd-teal) !important; }
     body.wd .btn:active:not(:disabled) { transform: scale(.97); }
     body.wd :is(.btn--primary, .btn-primary, .swal2-confirm):active:not(:disabled) { transform: translateY(2px); }
-    .wd-tool:active, .wd-promo a:active, .wd-note a:active { transform: scale(.95); }
+    .wd-tool:active { transform: scale(.95); }
     .wd-status:active { transform: translateY(2px); box-shadow: none !important; }
     .wd-pill { transition: background .2s; }
-    .wd-pill .wd-i, .wd-round .wd-i { transition: transform .3s cubic-bezier(.3, 1.8, .5, 1); }
-    .wd-link:hover .wd-pill .wd-i, .wd-tile:hover .wd-round .wd-i { transform: scale(1.15) rotate(-5deg); }
+    .wd-pill .wd-i { transition: transform .3s cubic-bezier(.3, 1.8, .5, 1); }
+    .wd-link:hover .wd-pill .wd-i { transform: scale(1.15) rotate(-5deg); }
     .wd-list a { transition: transform .2s cubic-bezier(.2, .8, .2, 1), border-color .2s; }
     .wd-list a:hover { transform: translateY(-3px); }
     .wd-tabs a, body.wd .main .nav-tabs .nav-link, body.wd .page-link { transition: background .2s, color .2s; }

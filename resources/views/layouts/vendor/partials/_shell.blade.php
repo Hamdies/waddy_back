@@ -14,7 +14,7 @@
     $wdCanOrders = Helpers::employee_module_permission_check('order');
     $wdCanItems = Helpers::employee_module_permission_check('item');
     $wdCanChat = Helpers::employee_module_permission_check('chat');
-    $wdUnread = $wdCanChat && ($wdSelf = \App\Models\UserInfo::where('vendor_id', $store->vendor_id)->value('id')) && \App\Models\Conversation::whereUser($wdSelf)->where('unread_message_count', '>', 0)->exists();
+    $wdUnread = $wdCanChat && \App\Services\StoreHome::unread($store)?->exists();
     $wdLanguages = collect(json_decode(\App\Models\BusinessSetting::where('key', 'system_language')->value('value') ?? '[]', true))
         ->where('status', 1)->where('code', '!=', app()->getLocale())
         ->map(fn ($l) => ['code' => $l['code'], 'name' => ['ar' => 'عربي', 'en' => 'English'][$l['code']] ?? strtoupper($l['code'])])->values();
@@ -26,6 +26,8 @@
     $wdConfig = [
         'csrf' => csrf_token(),
         'status' => route('vendor.store-status'),
+        'find' => route('vendor.find'),
+        'icons' => VendorDesign::asset('icons.svg'),
         // On the live board the same question brings the orders too.
         'orders' => $wdCanOrders ? route($wdOnBoard ? 'vendor.order.board.data' : 'vendor.get-store-data') : null,
         'board' => $wdOnBoard,
@@ -117,9 +119,6 @@
         <button type="button" class="wd-tool" data-wd-close aria-label="{{ __('panel.close') }}">{{ $wdIcon('close') }}</button>
     </div>
     <div class="wd-results" id="wd-results">
-        @if ($wdCanOrders)
-            <a hidden data-wd-order="{{ route('vendor.order.details', ['id' => 'QUERY']) }}">{{ $wdIcon('orders') }}<span data-text="{{ __('panel.search_order') }}"></span></a>
-        @endif
         @if ($wdCanStatus)
             @foreach (array_keys(ShellController::STATUSES) as $wdStatus)
                 <button type="button" data-wd-status="{{ $wdStatus }}" data-words="{{ $wdWords("set_$wdStatus") }} {{ $wdStatus === 'closed' ? 'shut stop اقفل قفل' : '' }}">{{ $wdIcon('clock') }}<span>{{ __("panel.set_$wdStatus") }}</span><small>{{ __('panel.action') }}</small></button>

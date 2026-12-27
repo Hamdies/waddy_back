@@ -7,7 +7,7 @@
     $search = trim((string) request('search'));
     $chips = array_merge(['all', 'delivered', 'canceled', 'refunded'], $forgotten || $status === 'unfinished' ? ['unfinished'] : []);
     $heading = __($later ? 'panel.orders_scheduled' : 'panel.orders_history');
-    $states = ['pending' => 'new', 'confirmed' => 'accepted', 'accepted' => 'accepted', 'processing' => 'preparing', 'handover' => 'ready', 'picked_up' => 'way', 'delivered' => 'delivered', 'canceled' => 'canceled', 'failed' => 'failed', 'refund_requested' => 'refund_requested', 'refund_request_canceled' => 'delivered', 'refunded' => 'refunded'];
+    $states = \App\Services\StoreFind::STATES;
 @endphp
 
 @section('title', $heading)

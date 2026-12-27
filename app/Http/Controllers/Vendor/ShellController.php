@@ -6,6 +6,8 @@ use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Services\StoreBusyService;
+use App\Services\StoreFind;
+use App\Services\StoreHome;
 use App\Services\StorePushService;
 use App\Support\AppClock;
 use App\Support\VendorDesign;
@@ -27,7 +29,11 @@ class ShellController extends Controller
             return redirect()->route('vendor.dashboard');
         }
 
-        return view('vendor-views.section', compact('entry'));
+        $can = fn (string $module) => (bool) Helpers::employee_module_permission_check($module);
+        // Was on Home; stays here until Money has its own page (RD-4).
+        $year = $section === 'money' && $can('dashboard') ? (new StoreHome($store, $can))->year() : null;
+
+        return view('vendor-views.section', compact('entry', 'year'));
     }
 
     public function status(Request $request)
@@ -57,6 +63,19 @@ class ShellController extends Controller
             $store->save();
             StorePushService::storeStatusChanged($store);
         }
+    }
+
+    /** Orders and products while someone types in the search window. */
+    public function find(Request $request)
+    {
+        $typed = trim(mb_substr((string) $request->query('q'), 0, 100));
+        $store = Helpers::get_store_data();
+        $can = fn (string $module) => (bool) Helpers::employee_module_permission_check($module);
+
+        return response()->json(['rows' => [
+            ...($can('order') ? StoreFind::orders($store, $typed) : []),
+            ...($can('item') && mb_strlen($typed) > 1 ? StoreFind::products($store, $typed) : []),
+        ]]);
     }
 
     /** What the status button shows. */

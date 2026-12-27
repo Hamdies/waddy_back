@@ -245,10 +245,29 @@ class StoreMenuService
             ->whereIntegerInRaw('translationable_id', $ids)->toBase()->pluck('value', 'translationable_id')->all();
     }
 
-    /** The two lowest, for the "running low" banner. */
-    private function lowNames(): array
+    /** How many products are running low, without the rest of the summary. */
+    public function lowCount(): int
     {
-        $low = $this->matching(['filter' => 'low'])->orderBy('items.stock')->orderByDesc('items.id')->limit(2)->toBase()->pluck('items.name', 'items.id')->all();
+        return $this->lowAt() === null ? 0 : $this->matching(['filter' => 'low'])->count();
+    }
+
+    /** The first few products with these words in their name, or with this barcode. */
+    public function find(string $search, int $limit): array
+    {
+        if (preg_match('/^\d{6,}$/', $search)) {
+            $found = $this->products()->whereIn('items.catalog_product_id', DB::table('catalog_products')->where('barcode', $search)->select('id'))->limit($limit)->toBase()->pluck('items.id')->all();
+            if ($found) {
+                return $this->rows($found);
+            }
+        }
+
+        return SearchQuery::fromString($search)->isEmpty() ? [] : $this->rows($this->matching(['search' => $search])->orderByDesc('items.id')->limit($limit)->toBase()->pluck('items.id')->all());
+    }
+
+    /** The two lowest, for the "running low" banner. */
+    public function lowNames(): array
+    {
+        $low = $this->matching(['filter' => 'low'])->orderBy('items.stock')->limit(2)->toBase()->pluck('items.name', 'items.id')->all();
         return array_values(array_replace($low, $this->names(array_keys($low))));
     }
 

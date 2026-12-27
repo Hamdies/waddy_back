@@ -48,6 +48,7 @@
             $('wd-status').dataset.tone = now.tone;
             $('wd-status-label').textContent = now.label;
             toast(now.label);
+            window.dispatchEvent(new Event('wd-changed'));
         } catch {
             toast(text.failed);
         }
@@ -60,55 +61,102 @@
 
     // Search. Arabic letters that people write in more than one way count as the same.
     const search = $('wd-search');
-    const results = [...$('wd-results').children].filter((row) => row.tagName !== 'P');
+    const fixed = [...$('wd-results').children].filter((row) => row.tagName !== 'P');
+    let live = []; // orders and products the server found
+    const all = () => [...$('wd-results').children].filter((row) => row.tagName !== 'P');
     const plain = (words) => words.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u064b-\u0655\u0640]/g, '').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
         .replace(/[٠-٩]/g, (digit) => digit.charCodeAt(0) - 0x660).trim();
-    for (const row of results) row.words = plain(row.dataset.words || '');
+    for (const row of fixed) row.words = plain(row.dataset.words || '');
+    const make = ({ icon, text: words, about, url }) => {
+        const row = document.createElement('a');
+        row.href = url;
+        row.innerHTML = '<svg class="wd-i" aria-hidden="true"><use></use></svg><span></span><small></small>';
+        row.querySelector('use').setAttribute('href', `${config.icons}#${icon}`);
+        row.querySelector('span').textContent = words;
+        row.querySelector('small').textContent = about;
+        return row;
+    };
+    // What the server finds, a moment after the last letter. Pages and actions are there at once, without it.
+    const known = new Map();
+    let wait;
+    let question = null;
+    const put = (rows) => {
+        live.forEach((row) => row.remove());
+        live = (rows || []).map(make);
+        const typed = $('wd-q').value.trim();
+        // Among the pages when something is typed; first when the window has just opened.
+        $('wd-results').querySelector(typed ? '[data-wd-query]' : ':scope > *')?.before(...live);
+        if (rows) mark(plain(typed));
+    };
+    const ask = () => {
+        const typed = $('wd-q').value.trim();
+        clearTimeout(wait);
+        question?.abort();
+        if (known.has(typed)) return put(known.get(typed));
+        put(null);
+        wait = setTimeout(async () => {
+            question = new AbortController();
+            try {
+                const answer = await fetch(`${config.find}?q=${encodeURIComponent(typed)}`, { headers: { Accept: 'application/json' }, signal: question.signal });
+                if (!answer.ok || answer.redirected) return;
+                const { rows } = await answer.json();
+                known.set(typed, rows);
+                if ($('wd-q').value.trim() === typed && search.open) put(rows);
+            } catch { /* the full lists can still be opened */ }
+        }, typed ? 180 : 0);
+    };
+    // The row that Enter opens: the first one that fits.
+    const mark = (query) => {
+        const first = all().find((row) => !row.hidden);
+        for (const row of all()) row.classList.toggle('wd-first', !!query && row === first);
+        $('wd-results').querySelector('p').hidden = !!first;
+        return first;
+    };
     const find = () => {
         const typed = $('wd-q').value.trim();
         const query = plain(typed);
-        const order = query.replace(/^#/, '');
-        let first = null;
-        for (const row of results) {
-            const address = row.dataset.wdOrder || row.dataset.wdQuery;
+        for (const row of fixed) {
+            const address = row.dataset.wdQuery;
             if (address) {
-                row.hidden = row.dataset.wdOrder ? !/^\d{1,18}$/.test(order) : query.length < 2;
+                row.hidden = query.length < 2;
                 if (!row.hidden) {
-                    row.href = address.replace('QUERY', () => encodeURIComponent(row.dataset.wdOrder ? order : typed));
+                    row.href = address.replace('QUERY', () => encodeURIComponent(typed));
                     const words = row.querySelector('span');
-                    words.textContent = words.dataset.text.replace(':q', () => (row.dataset.wdOrder ? order : typed));
+                    words.textContent = words.dataset.text.replace(':q', () => typed);
                 }
             } else {
                 row.hidden = !query.split(/\s+/).every((word) => row.words.includes(word));
             }
-            row.classList.remove('wd-first');
-            if (!row.hidden) first ??= row;
         }
-        if (query && first) first.classList.add('wd-first');
-        $('wd-results').querySelector('p').hidden = !!first;
-        return first;
+        return mark(query);
     };
     const openSearch = () => {
         if (search.open) return;
         $('wd-q').value = '';
+        known.clear(); // orders move on
         find();
         search.showModal();
+        ask();
         $('wd-q').focus();
         $('wd-results').scrollTop = 0;
     };
     $('wd-find').addEventListener('click', openSearch);
-    $('wd-q').addEventListener('input', find);
+    $('wd-q').addEventListener('input', () => {
+        find();
+        ask();
+    });
     search.addEventListener('click', (event) => {
-        if (event.target === search || event.target.closest('[data-wd-close]')) search.close();
+        // An order of the page that is open changes only the end of the address, so nothing else would close the window.
+        if (event.target === search || event.target.closest('[data-wd-close], a')) search.close();
     });
     search.addEventListener('keydown', (event) => {
         if (event.isComposing) return;
         if (event.key === 'Enter' && event.target === $('wd-q')) {
             event.preventDefault();
-            if ($('wd-q').value.trim()) find()?.click();
+            if ($('wd-q').value.trim()) all().find((row) => row.classList.contains('wd-first'))?.click();
         }
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            const stops = [$('wd-q'), ...results.filter((row) => !row.hidden)];
+            const stops = [$('wd-q'), ...all().filter((row) => !row.hidden)];
             const next = stops[stops.indexOf(document.activeElement) + (event.key === 'ArrowDown' ? 1 : -1)];
             if (next) {
                 event.preventDefault();
@@ -236,7 +284,10 @@
             silence = setTimeout(() => socket.close(), 150000);
             const { event, data } = JSON.parse(message.data);
             if (event === 'pusher:ping') say('pusher:pong', {});
-            else if (event === 'order.changed') check();
+            else if (event === 'order.changed') {
+                check();
+                window.dispatchEvent(new Event('wd-changed'));
+            }
             else if (event === 'pusher_internal:subscription_succeeded') {
                 tries = 0;
                 window.dispatchEvent(new CustomEvent('wd-live', { detail: true }));
