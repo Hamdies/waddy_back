@@ -2130,7 +2130,7 @@ class Helpers
                     ];
                     if($order->store && $order->store->vendor){
                         StorePushService::send($order->store, $data);
-                        $web_push_link = url('/').'/vendor-panel/order/list/all';
+                        $web_push_link = url('/').'/vendor-panel/order/board';
                         self::send_push_notif_to_topic($data, "store_panel_{$order->store_id}_message", 'new_order', $web_push_link);
                         DB::table('user_notifications')->insert([
                             'data' => json_encode($data),
@@ -2161,7 +2161,7 @@ class Helpers
                 ];
                 if($order->store && $order->store->vendor && $push_notification_status){
                     StorePushService::send($order->store, $data);
-                    $web_push_link = url('/').'/vendor-panel/order/list/all';
+                    $web_push_link = url('/').'/vendor-panel/order/board';
                     self::send_push_notif_to_topic($data, "store_panel_{$order->store_id}_message", 'new_order', $web_push_link);
                     // self::send_push_notif_to_topic($data, 'admin_message', 'order_request');
                     DB::table('user_notifications')->insert([
@@ -2186,7 +2186,7 @@ class Helpers
                 ];
                 if($order->store && $order->store->vendor && $push_notification_status){
                     StorePushService::send($order->store, $data);
-                    $web_push_link = url('/').'/vendor-panel/order/list/all';
+                    $web_push_link = url('/').'/vendor-panel/order/board';
                     self::send_push_notif_to_topic($data, "store_panel_{$order->store_id}_message", 'new_order', $web_push_link);
                     DB::table('user_notifications')->insert([
                         'data' => json_encode($data),
@@ -2226,7 +2226,7 @@ class Helpers
                     if($order->store && $order->store->vendor && $push_notification_status){
                         StorePushService::send($order->store, $data);
                         if (!$alertedAtPlacement) {
-                            $web_push_link = url('/').'/vendor-panel/order/list/all';
+                            $web_push_link = url('/').'/vendor-panel/order/board';
                             self::send_push_notif_to_topic($data, "store_panel_{$order->store_id}_message", 'new_order', $web_push_link);
                         }
                         DB::table('user_notifications')->insert([

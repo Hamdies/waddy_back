@@ -671,7 +671,7 @@
                             <div class="mb-4">
                                 <div class="row g-1">
                                     <div class="{{ config('canceled_by_store') ? 'col-6' : 'col-12' }}">
-                                        <a class="btn btn--primary w-100 fz--13 px-2 {{ $order['order_status'] == 'pending' ? '' : 'd-none' }} route-alert"
+                                        <a class="btn btn--primary w-100 fz--13 px-2 {{ $order['order_status'] == 'pending' ? '' : 'd-none' }} order-status-change-alert"
                                            data-url="{{ route('vendor.order.status', ['id' => $order['id'], 'order_status' => 'confirmed']) }}"
                                            data-message="{{ translate('messages.confirm_this_order_?') }}"
                                             href="javascript:">{{ translate('messages.confirm_this_order') }}</a>
@@ -692,12 +692,12 @@
                                            data-processing-time="{{ $max_processing_time }}"
                                            href="javascript:">{{ translate('messages.proceed_for_processing') }}</a>
                                     @else
-                                    <a class="btn btn--primary w-100 route-alert  {{ $order['order_status'] == 'confirmed' || $order['order_status'] == 'accepted' ? '' : 'd-none' }}"
+                                    <a class="btn btn--primary w-100 order-status-change-alert  {{ $order['order_status'] == 'confirmed' || $order['order_status'] == 'accepted' ? '' : 'd-none' }}"
                                        data-url="{{ route('vendor.order.status', ['id' => $order['id'], 'order_status' => 'processing']) }}"
                                        data-message="{{ translate('messages.proceed_for_processing') }}"
                                     href="javascript:">{{ translate('messages.proceed_for_processing') }}</a>
                                     @endif
-                                <a class="btn btn--primary w-100 route-alert {{ $order['order_status'] == 'processing' ? '' : 'd-none' }}"
+                                <a class="btn btn--primary w-100 order-status-change-alert {{ $order['order_status'] == 'processing' ? '' : 'd-none' }}"
                                    data-url="{{ route('vendor.order.status', ['id' => $order['id'], 'order_status' => 'handover']) }}"
                                    data-message="{{ translate('messages.make_ready_for_handover') }}"
                                     href="javascript:">{{ translate('messages.make_ready_for_handover') }}</a>
@@ -1105,8 +1105,7 @@
                                                     alt="order image">
 
                                                 <div class="pen spartan_remove_row"><i class="tio-edit"></i></div>
-                                                <a href="{{ route('vendor.order.remove-proof-image', ['id' => $order['id'], 'name' => $photo]) }}"
-                                                    class="spartan_remove_row"><i class="tio-add-to-trash"></i></a>
+                                                <button type="submit" formnovalidate formaction="{{ route('vendor.order.remove-proof-image', ['id' => $order['id'], 'name' => $photo]) }}" class="spartan_remove_row border-0" aria-label="{{ translate('messages.delete') }}"><i class="tio-add-to-trash"></i></button>
                                             </div>
                                         @endforeach
                                 @endif
@@ -1191,6 +1190,23 @@
         "use strict";
 
 
+        // The status changes with a protected form, not with an address that a reload or a preview could open again.
+        function sendStatus(route, fields = {}) {
+            const form = document.createElement('form');
+            form.method = 'post';
+            const address = new URL(route, location.href);
+            form.action = address.pathname;
+            for (const [name, value] of [...address.searchParams, ...Object.entries(fields), ['_token', '{{ csrf_token() }}']]) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = name;
+                input.value = value;
+                form.append(input);
+            }
+            document.body.append(form);
+            form.submit();
+        }
+
         $('.self-delivery-warning').on('click',function (event ){
             event.preventDefault();
             toastr.info(
@@ -1233,7 +1249,7 @@
             }).then((result) => {
                 if (result.value) {
                     let reason = document.getElementById('reason').value;
-                    location.href = '{!! route('vendor.order.status', ['id' => $order['id'],'order_status' => 'canceled']) !!}&reason='+reason,'{{ translate('Change status to canceled ?') }}';
+                    sendStatus('{!! route('vendor.order.status', ['id' => $order['id'], 'order_status' => 'canceled']) !!}', {reason});
                 }
             })
 
@@ -1258,7 +1274,7 @@
                     confirmButtonText: '{{ translate('messages.submit') }}',
                     showLoaderOnConfirm: true,
                     preConfirm: (otp) => {
-                        location.href = route + '&otp=' + otp;
+                        sendStatus(route, {otp});
                     },
                     allowOutsideClick: () => !Swal.isLoading()
                 })
@@ -1276,7 +1292,7 @@
                     html: message + '<br/>'+'<label>{{ translate('Enter Processing time in minutes') }}</label>',
                     inputValue: processing,
                     preConfirm: (processing_time) => {
-                        location.href = route + '&processing_time=' + processing_time;
+                        sendStatus(route, {processing_time});
                     },
                     allowOutsideClick: () => !Swal.isLoading()
                 })
@@ -1293,7 +1309,7 @@
                     reverseButtons: true
                 }).then((result) => {
                     if (result.value) {
-                        location.href = route;
+                        sendStatus(route);
                     }
                 })
             }

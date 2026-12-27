@@ -56,15 +56,9 @@ class VendorMenu
 
         return [
             'orders' => [
-                $page($orders, 'orders_all', 'vendor.order.list', ['status' => 'all']),
-                $page($orders, 'orders_pending', 'vendor.order.list', ['status' => 'pending']),
-                $page($orders, 'orders_confirmed', 'vendor.order.list', ['status' => 'confirmed']),
-                $page($orders, 'orders_cooking', 'vendor.order.list', ['status' => 'cooking']),
-                $page($orders, 'orders_ready', 'vendor.order.list', ['status' => 'ready_for_delivery']),
-                $page($orders, 'orders_on_the_way', 'vendor.order.list', ['status' => 'item_on_the_way']),
+                $page($orders, 'orders_live', 'vendor.order.board'),
                 $page($orders, 'orders_scheduled', 'vendor.order.list', ['status' => 'scheduled']),
-                $page($orders, 'orders_delivered', 'vendor.order.list', ['status' => 'delivered']),
-                $page($orders, 'orders_refunded', 'vendor.order.list', ['status' => 'refunded']),
+                $page($orders, 'orders_history', 'vendor.order.list', ['status' => 'all']),
                 $page($can('pos'), 'pos', 'vendor.pos.index'),
             ],
             'products' => [
@@ -109,11 +103,17 @@ class VendorMenu
         ];
     }
 
+    /** The history has a page per status, and the page of one order belongs to it. */
+    private static function inHistory(): bool
+    {
+        return request()->routeIs('vendor.order.details') || (request()->routeIs('vendor.order.list') && request()->route('status') !== 'scheduled');
+    }
+
     private static function page(string $key, string $route, array $with): array
     {
         $url = route($route, $with);
 
-        return ['key' => $key, 'url' => $url, 'active' => request()->url() === strtok($url, '?')];
+        return ['key' => $key, 'url' => $url, 'active' => $key === 'orders_history' ? self::inHistory() : request()->url() === strtok($url, '?')];
     }
 
     /** Plans are a page only where the platform sells them or the store has one. */

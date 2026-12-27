@@ -9,9 +9,16 @@
     const toast = (message) => {
         $('wd-toast').textContent = message;
         $('wd-toast').hidden = false;
+        // Above an open window too.
+        if ($('wd-toast').showPopover) {
+            $('wd-toast').hidePopover();
+            $('wd-toast').showPopover();
+        }
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => { $('wd-toast').hidden = true; }, 5000);
     };
+
+    window.wdToast = toast;
 
     // Small menus: one open at a time, closed by a click elsewhere or Esc.
     const openers = [...document.querySelectorAll('[data-wd-open]')];
@@ -174,34 +181,84 @@
     $('wd-alert').querySelector('button').addEventListener('click', async () => { await audio.resume(); play(); });
     $('wd-sound').addEventListener('click', play);
 
+    const title = document.title;
     let asking = false;
+    let again = false;
     const check = async () => {
-        if (asking) return;
+        if (asking) {
+            again = true; // something changed while the answer was on its way
+            return;
+        }
         asking = true;
         try {
             const answer = await fetch(config.orders, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
             // Signed out: the server answers with the sign-in page.
             if (answer.redirected) return location.reload();
             if (!answer.ok) throw new Error(answer.status);
-            const { data } = await answer.json();
-            const waiting = data.new_pending_order + data.new_confirmed_order;
+            const news = await answer.json();
+            const waiting = news.data.new_pending_order + news.data.new_confirmed_order;
             lost = 0;
-            $('wd-count').hidden = $('wd-new').hidden = !waiting;
-            if (waiting) {
-                $('wd-count').textContent = waiting;
-                $('wd-new').querySelector('b').textContent = waiting === 1 ? text.one : text.many.replace(':count', waiting);
-                $('wd-new').querySelector('a').href = config.orderList.replace('STATUS', data.new_pending_order ? 'pending' : 'confirmed');
-                play();
-            }
+            $('wd-count').hidden = !waiting;
+            $('wd-new').hidden = !waiting || config.board;
+            $('wd-count').textContent = waiting;
+            document.title = waiting ? `(${waiting}) ${title}` : title;
+            $('wd-new').querySelector('b').textContent = waiting === 1 ? text.one : text.many.replace(':count', waiting);
+            if (waiting) play();
+            window.dispatchEvent(new CustomEvent('wd-orders', { detail: news }));
         } catch {
             lost++;
         } finally {
             asking = false;
         }
         alerts();
+        if (again) {
+            again = false;
+            check();
+        }
     };
     window.wdCheckOrders = check;  // a push message on the old pages asks at once
-    setInterval(check, 10000);
+    // Browsers slow the clock of a page that is behind another one down to once a minute, but not a worker's.
+    try {
+        new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 10000)']))).onmessage = check;
+    } catch {
+        setInterval(check, 10000);
+    }
+
+    // The live connection of this store, so a new order is here at once. While it is down, the 10 seconds above go on.
+    let tries = 0;
+    const listen = () => {
+        const { url, auth, channel } = config.live;
+        const socket = new WebSocket(url);
+        const say = (event, data) => socket.send(JSON.stringify({ event, data }));
+        let silence;
+        socket.onmessage = async (message) => {
+            clearTimeout(silence);
+            silence = setTimeout(() => socket.close(), 150000);
+            const { event, data } = JSON.parse(message.data);
+            if (event === 'pusher:ping') say('pusher:pong', {});
+            else if (event === 'order.changed') check();
+            else if (event === 'pusher_internal:subscription_succeeded') {
+                tries = 0;
+                window.dispatchEvent(new CustomEvent('wd-live', { detail: true }));
+                check(); // what came while it was down
+            } else if (event === 'pusher:connection_established') {
+                try {
+                    const answer = await fetch(auth, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': config.csrf }, body: JSON.stringify({ socket_id: JSON.parse(data).socket_id, channel_name: channel }) });
+                    if (!answer.ok || answer.redirected) throw new Error(answer.status);
+                    say('pusher:subscribe', { channel, auth: (await answer.json()).auth });
+                } catch {
+                    socket.close();
+                }
+            }
+        };
+        socket.onclose = () => {
+            clearTimeout(silence);
+            window.dispatchEvent(new CustomEvent('wd-live', { detail: false }));
+            setTimeout(listen, Math.min(60000, 1000 * 2 ** tries++));
+        };
+    };
+    if (config.live) listen();
+
     window.addEventListener('online', check);
     check();
     setTimeout(alerts, 300);

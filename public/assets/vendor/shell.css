@@ -65,10 +65,11 @@ body.wd { margin: 0; padding: 0; padding-inline-start: var(--wd-nav); background
 
 /* A new order, and short messages */
 .wd-new { position: fixed; z-index: 1060; bottom: 24px; inset-inline-end: 24px; max-width: calc(100vw - 32px); padding: 10px 10px 10px 18px; display: flex; align-items: center; gap: 12px; border: 1.5px solid var(--wd-teal); border-radius: 20px; background: #fff; box-shadow: 0 4px 0 var(--wd-mint), 0 10px 24px rgba(19, 78, 74, .22); color: var(--wd-teal); font-size: 16px; }
+body.wd:has(#cart) .wd-new { inset-inline: calc(var(--wd-nav) + 24px) auto; }  /* the cashier's buttons are in the other corner */
 .wd-new b { font-weight: 800; }
 [dir=rtl] .wd-new { padding: 10px 18px 10px 10px; }
 .wd-new a { min-height: 46px; padding: 0 22px; display: flex; align-items: center; border: 1.5px solid var(--wd-teal); border-radius: 14px; background: var(--wd-mint); box-shadow: 0 2px 0 var(--wd-teal); color: var(--wd-teal); font-weight: 800; }
-.wd-toast { position: fixed; z-index: 1070; bottom: 24px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 14px 20px; border-radius: 14px; background: var(--wd-ink); color: #fff; font-weight: 500; }
+.wd-toast { position: fixed; z-index: 1070; inset: auto auto 24px 50%; width: max-content; margin: 0; border: 0; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 14px 20px; border-radius: 14px; background: var(--wd-ink); color: #fff; font-weight: 500; }
 
 /* Search */
 .wd-dialog { width: 640px; max-width: calc(100vw - 32px); max-height: min(620px, calc(100vh - 96px)); margin: 64px auto auto; padding: 14px; border: 0; border-radius: 20px; background: #fff; box-shadow: 0 20px 60px rgba(12, 40, 38, .3); }

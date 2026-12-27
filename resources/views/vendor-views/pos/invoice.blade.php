@@ -237,7 +237,7 @@
                             {{ translate('messages.' . $order->payment_method) }}</span>
                         <span>{{ translate('messages.amount') }}:
                             {{ $order->adjusment + $order->order_amount }}</span>
-                        <span>{{ translate('messages.change') }}: {{ abs($order->adjusment) }}</span>
+                        <span>{{ translate('messages.Change Amount') }}: {{ abs($order->adjusment) }}</span>
                     </div>
                 @endif
             </div>

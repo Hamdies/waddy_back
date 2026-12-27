@@ -132,7 +132,7 @@ class EstimatedDeliveryService
      * @param Store|null $store
      * @return int minutes
      */
-    protected static function getStoreMinDeliveryTime(?Store $store): int
+    public static function getStoreMinDeliveryTime(?Store $store): int
     {
         if (!$store || !$store->delivery_time) {
             return 30; // Default fallback

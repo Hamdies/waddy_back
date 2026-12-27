@@ -14,18 +14,26 @@
     $wdCanOrders = Helpers::employee_module_permission_check('order');
     $wdCanItems = Helpers::employee_module_permission_check('item');
     $wdCanChat = Helpers::employee_module_permission_check('chat');
-    $wdUnread = $wdCanChat && \App\Models\Conversation::whereUser($wdUser->id)->where('unread_message_count', '>', 0)->exists();
+    $wdUnread = $wdCanChat && ($wdSelf = \App\Models\UserInfo::where('vendor_id', $store->vendor_id)->value('id')) && \App\Models\Conversation::whereUser($wdSelf)->where('unread_message_count', '>', 0)->exists();
     $wdLanguages = collect(json_decode(\App\Models\BusinessSetting::where('key', 'system_language')->value('value') ?? '[]', true))
         ->where('status', 1)->where('code', '!=', app()->getLocale())
         ->map(fn ($l) => ['code' => $l['code'], 'name' => ['ar' => 'عربي', 'en' => 'English'][$l['code']] ?? strtoupper($l['code'])])->values();
     $wdIcon = VendorDesign::icon(...);
     // Found in either language, whatever the page is shown in.
     $wdWords = fn ($key) => __("panel.$key", [], 'en') . ' ' . __("panel.$key", [], 'ar');
+    $wdOnBoard = request()->routeIs('vendor.order.board');
+    $wdLive = \App\Services\StoreRealtime::clientConfig();
     $wdConfig = [
         'csrf' => csrf_token(),
         'status' => route('vendor.store-status'),
-        'orders' => $wdCanOrders ? route('vendor.get-store-data') : null,
-        'orderList' => route('vendor.order.list', ['status' => 'STATUS']),
+        // On the live board the same question brings the orders too.
+        'orders' => $wdCanOrders ? route($wdOnBoard ? 'vendor.order.board.data' : 'vendor.get-store-data') : null,
+        'board' => $wdOnBoard,
+        'live' => $wdCanOrders && $wdLive ? [
+            'url' => ($wdLive['scheme'] === 'https' ? 'wss' : 'ws') . "://{$wdLive['host']}:{$wdLive['port']}/app/{$wdLive['key']}?protocol=7&client=js&version=8.4.0",
+            'auth' => route('vendor.order.board.live'),
+            'channel' => "private-store.$store->id",
+        ] : null,
         'sound' => asset('public/assets/admin/sound/notification.mp3'),
         'text' => ['one' => __('panel.new_order_one'), 'many' => __('panel.new_order_many'), 'failed' => __('panel.failed'), 'offline' => __('panel.offline'), 'soundOff' => __('panel.sound_off'), 'noFile' => __('panel.no_file')],
     ];
@@ -100,8 +108,8 @@
     @endif
 </div>
 
-<div class="wd-new" id="wd-new" role="alert" hidden>{{ $wdIcon('bag') }}<b></b><a href="#">{{ __('panel.new_order_open') }}</a></div>
-<div class="wd-toast" id="wd-toast" role="status" hidden></div>
+<div class="wd-new" id="wd-new" role="alert" hidden>{{ $wdIcon('bag') }}<b></b><a href="{{ route('vendor.order.board') }}">{{ __('panel.new_order_open') }}</a></div>
+<div class="wd-toast" id="wd-toast" role="status" popover="manual" hidden></div>
 
 <dialog class="wd-dialog" id="wd-search" aria-label="{{ __('panel.search') }}">
     <div class="wd-field">

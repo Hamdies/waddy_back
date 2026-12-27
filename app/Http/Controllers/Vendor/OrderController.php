@@ -10,181 +10,71 @@ use App\Models\Coupon;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
 use App\Models\BusinessSetting;
-use App\CentralLogics\OrderLogic;
 use App\CentralLogics\CouponLogic;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
-use App\Models\OrderPayment;
 use App\Traits\PlaceNewOrder;
-use App\Services\EstimatedDeliveryService;
 use App\Services\SheetDownload;
+use App\Services\StoreOrderBoard;
+use App\Services\StoreOrderStep;
 use Brian2694\Toastr\Facades\Toastr;
 
 
 class OrderController extends Controller
 {
     use PlaceNewOrder;
-    public function list($status)
+    /** Statuses that had a page each before the live board; old bookmarks still use them. */
+    private const ON_BOARD = ['pending', 'confirmed', 'cooking', 'ready_for_delivery', 'item_on_the_way'];
+
+    /** Orders that are over, or for later. Running ones are on the live board. */
+    public function list(Request $request, $status)
     {
-        $key = explode(' ', request()?->search);
-        Order::where(['checked' => 0])->where('store_id',Helpers::get_store_id())->update(['checked' => 1]);
+        if (in_array($status, self::ON_BOARD, true) && blank($request->search)) {
+            return redirect()->route('vendor.order.board');
+        }
+        $orders = self::filtered($status, $request->search)->with('customer')->paginate(config('default_pagination'))->withQueryString();
 
-        $orders = Order::with(['customer'])
-        ->when($status == 'searching_for_deliverymen', function($query){
-            return $query->SearchingForDeliveryman();
-        })
-        ->when($status == 'confirmed', function($query){
-            return $query->whereIn('order_status',['confirmed', 'accepted'])->whereNotNull('confirmed');
-        })
-        ->when($status == 'pending', function($query){
-            if(config('order_confirmation_model') == 'store' || Helpers::get_store_data()->sub_self_delivery)
-            {
-                return $query->where('order_status','pending');
-            }
-            else
-            {
-                return $query->where('order_status','pending')->where('order_type', 'take_away');
-            }
-        })
-        ->when($status == 'cooking', function($query){
-            return $query->where('order_status','processing');
-        })
-        ->when($status == 'item_on_the_way', function($query){
-            return $query->where('order_status','picked_up');
-        })
-        ->when($status == 'delivered', function($query){
-            return $query->Delivered();
-        })
-        ->when($status == 'ready_for_delivery', function($query){
-            return $query->where('order_status','handover');
-        })
-        ->when($status == 'refund_requested', function($query){
-            return $query->RefundRequest();
-        })
-        ->when($status == 'refunded', function($query){
-            return $query->Refunded();
-        })
-        ->when($status == 'scheduled', function($query){
-            return $query->Scheduled()->where(function($q){
-                if(config('order_confirmation_model') == 'store' || Helpers::get_store_data()->sub_self_delivery)
-                {
-                    $q->whereNotIn('order_status',['failed','canceled', 'refund_requested', 'refunded']);
-                }
-                else
-                {
-                    $q->whereNotIn('order_status',['pending','failed','canceled', 'refund_requested', 'refunded'])->orWhere(function($query){
-                        $query->where('order_status','pending')->where('order_type', 'take_away');
-                    });
-                }
+        $forgotten = StoreOrderBoard::forgotten(Helpers::get_store_data())->exists();
 
-            });
-        })
-        ->when($status == 'all', function($query){
-            return $query->where(function($query){
-                $query->whereNotIn('order_status',(config('order_confirmation_model') == 'store'|| Helpers::get_store_data()->sub_self_delivery)?['failed','canceled', 'refund_requested', 'refunded']:['pending','failed','canceled', 'refund_requested', 'refunded'])
-                ->orWhere(function($query){
-                    return $query->where('order_status','pending')->where('order_type', 'take_away');
-                });
-            });
-        })
-        ->when(in_array($status, ['pending','confirmed']), function($query){
-            return $query->OrderScheduledIn(30);
-        })
-        ->when(filled(request()?->search), function ($query) use ($key) {
-            return $query->where(function ($q) use ($key) {
-                foreach ($key as $value) {
-                    $q->orWhere('id', 'like', "%{$value}%")
-                        ->orWhere('order_status', 'like', "%{$value}%")
-                        ->orWhere('transaction_reference', 'like', "%{$value}%");
-                }
-            });
-        })
-        ->StoreOrder()->NotDigitalOrder()
-        ->where('store_id',\App\CentralLogics\Helpers::get_store_id())
-        ->orderBy('schedule_at', 'desc')
-        ->paginate(config('default_pagination'));
-        $status = $status;
-        return view('vendor-views.order.list', compact('orders', 'status'));
+        return view('vendor-views.order.list', compact('orders', 'status', 'forgotten'));
     }
 
+    /** The store's orders of one status, newest first. */
+    private static function filtered(string $status, ?string $search)
+    {
+        $store = Helpers::get_store_data();
+        $own = fn ($query) => StoreOrderBoard::storeConfirms($store) ? $query : $query->where(fn ($q) => $q->where('order_status', '<>', 'pending')->orWhere('order_type', 'take_away'));
+        $words = preg_split('/\s+/', trim((string) $search), -1, PREG_SPLIT_NO_EMPTY);
+
+        return Order::when($status === 'searching_for_deliverymen', fn ($query) => $query->SearchingForDeliveryman())
+            ->when($status === 'pending', fn ($query) => $own($query->where('order_status', 'pending')))
+            ->when($status === 'confirmed', fn ($query) => $query->whereIn('order_status', ['confirmed', 'accepted'])->whereNotNull('confirmed'))
+            ->when($status === 'cooking', fn ($query) => $query->where('order_status', 'processing'))
+            ->when($status === 'ready_for_delivery', fn ($query) => $query->where('order_status', 'handover'))
+            ->when($status === 'item_on_the_way', fn ($query) => $query->where('order_status', 'picked_up'))
+            ->when($status === 'delivered', fn ($query) => $query->Delivered())
+            ->when($status === 'canceled', fn ($query) => $query->whereIn('order_status', ['canceled', 'failed']))
+            ->when($status === 'refund_requested', fn ($query) => $query->where('order_status', 'refund_requested'))
+            ->when($status === 'refunded', fn ($query) => $query->Refunded())
+            ->when($status === 'scheduled', fn ($query) => $own($query->Scheduled()->whereNotIn('order_status', ['failed', 'canceled', 'refund_requested', 'refunded', 'delivered'])))
+            ->when($status === 'unfinished', fn ($query) => $query->whereIn('orders.id', StoreOrderBoard::forgotten($store)->select('orders.id')))
+            ->when($status === 'all', fn ($query) => $own($query))
+            ->when(in_array($status, ['pending', 'confirmed'], true), fn ($query) => $query->OrderScheduledIn(30))
+            ->when($words, fn ($query) => $query->where(function ($q) use ($words) {
+                foreach ($words as $word) {
+                    $word = ltrim($word, '#');
+                    $q->orWhere('orders.id', 'like', "%$word%")->orWhere('transaction_reference', 'like', "%$word%")
+                        ->orWhereHas('customer', fn ($customer) => $customer->where('f_name', 'like', "%$word%")->orWhere('l_name', 'like', "%$word%")->orWhere('phone', 'like', "%$word%"));
+                }
+            }))
+            ->StoreOrder()->NotDigitalOrder()
+            ->where('orders.store_id', $store->id)
+            ->orderBy('schedule_at', $status === 'scheduled' ? 'asc' : 'desc')->orderBy('orders.id', 'desc');
+    }
 
     public function export_orders($file_type, $status, $type, Request $request)
     {
-        $key = explode(' ', request()?->search);
-        Order::where(['checked' => 0])->where('store_id',Helpers::get_store_id())->update(['checked' => 1]);
-        $orders = Order::with(['customer'])
-        ->when($status == 'searching_for_deliverymen', function($query){
-            return $query->SearchingForDeliveryman();
-        })
-        ->when($status == 'confirmed', function($query){
-            return $query->whereIn('order_status',['confirmed', 'accepted'])->whereNotNull('confirmed');
-        })
-        ->when($status == 'pending', function($query){
-            if(config('order_confirmation_model') == 'store' || Helpers::get_store_data()->sub_self_delivery)
-            {
-                return $query->where('order_status','pending');
-            }
-            else
-            {
-                return $query->where('order_status','pending')->where('order_type', 'take_away');
-            }
-        })
-        ->when($status == 'cooking', function($query){
-            return $query->where('order_status','processing');
-        })
-        ->when($status == 'item_on_the_way', function($query){
-            return $query->where('order_status','picked_up');
-        })
-        ->when($status == 'delivered', function($query){
-            return $query->Delivered();
-        })
-        ->when($status == 'ready_for_delivery', function($query){
-            return $query->where('order_status','handover');
-        })
-        ->when($status == 'refund_requested', function($query){
-            return $query->RefundRequest();
-        })
-        ->when($status == 'refunded', function($query){
-            return $query->Refunded();
-        })
-        ->when($status == 'scheduled', function($query){
-            return $query->Scheduled()->where(function($q){
-                if(config('order_confirmation_model') == 'store' || Helpers::get_store_data()->sub_self_delivery)
-                {
-                    $q->whereNotIn('order_status',['failed','canceled', 'refund_requested', 'refunded']);
-                }
-                else
-                {
-                    $q->whereNotIn('order_status',['pending','failed','canceled', 'refund_requested', 'refunded'])->orWhere(function($query){
-                        $query->where('order_status','pending')->where('order_type', 'take_away');
-                    });
-                }
-
-            });
-        })
-        ->when($status == 'all', function($query){
-            return $query->where(function($query){
-                $query->whereNotIn('order_status',(config('order_confirmation_model') == 'store'|| Helpers::get_store_data()->sub_self_delivery)?['failed','canceled', 'refund_requested', 'refunded']:['pending','failed','canceled', 'refund_requested', 'refunded'])
-                ->orWhere(function($query){
-                    return $query->where('order_status','pending')->where('order_type', 'take_away');
-                });
-            });
-        })
-        ->when(in_array($status, ['pending','confirmed']), function($query){
-            return $query->OrderScheduledIn(30);
-        })
-        ->when(isset($key), function ($query) use ($key) {
-            return $query->where(function ($q) use ($key) {
-                foreach ($key as $value) {
-                    $q->orWhere('id', 'like', "%{$value}%")
-                        ->orWhere('order_status', 'like', "%{$value}%")
-                        ->orWhere('transaction_reference', 'like', "%{$value}%");
-                }
-            });
-        })
-        ->StoreOrder()->NotDigitalOrder()
-        ->where('store_id',\App\CentralLogics\Helpers::get_store_id())
-        ->orderBy('schedule_at', 'desc');
+        $orders = self::filtered($status, $request->search);
 
         $date = $status === 'scheduled' ? 'schedule_at' : 'created_at';
         $titles = ['messages.sl', 'messages.order_id', $date === 'schedule_at' ? 'messages.Scheduled_at' : 'messages.Date', 'messages.customer_name', 'messages.store_name', 'messages.item_price', 'messages.item_discount',
@@ -243,151 +133,17 @@ class OrderController extends Controller
             'id' => 'required',
             'order_status' => 'required|in:confirmed,processing,handover,delivered,canceled',
             'reason' =>'required_if:order_status,canceled',
+            'processing_time' => 'nullable|integer|min:1|max:' . StoreOrderStep::MAX_MINUTES,
         ],[
             'id.required' => 'Order id is required!'
         ]);
 
-        $order = Order::where(['id' => $request->id, 'store_id' => Helpers::get_store_id()])->first();
+        $order = StoreOwned::inPanel(Order::class, $request->id);
+        $error = StoreOrderStep::move($order, Helpers::get_store_data(), $request->order_status, [
+            'minutes' => (int) $request->processing_time, 'otp' => $request->otp, 'reason' => $request->reason,
+        ]);
+        $error ? Toastr::warning(__($error)) : Toastr::success(translate('messages.order_status_updated'));
 
-        if($order->delivered != null)
-        {
-            Toastr::warning(translate('messages.cannot_change_status_after_delivered'));
-            return back();
-        }
-
-        if($request['order_status']=='canceled' && !config('canceled_by_store'))
-        {
-            Toastr::warning(translate('messages.you_can_not_cancel_a_order'));
-            return back();
-        }
-
-        if($request['order_status']=='canceled' && $order->confirmed)
-        {
-            Toastr::warning(translate('messages.you_can_not_cancel_after_confirm'));
-            return back();
-        }
-
-
-
-        if($request['order_status']=='delivered' && $order->order_type != 'take_away' && !Helpers::get_store_data()->sub_self_delivery)
-        {
-            Toastr::warning(translate('messages.you_can_not_delivered_delivery_order'));
-            return back();
-        }
-
-        if($request['order_status'] =="confirmed")
-        {
-            if(!Helpers::get_store_data()->sub_self_delivery && config('order_confirmation_model') == 'deliveryman' && $order->order_type != 'take_away')
-            {
-                Toastr::warning(translate('messages.order_confirmation_warning'));
-                return back();
-            }
-        }
-
-        if ($request->order_status == 'delivered') {
-            $order_delivery_verification = (boolean)\App\Models\BusinessSetting::where(['key' => 'order_delivery_verification'])->first()->value;
-            if($order_delivery_verification)
-            {
-                if($request->otp)
-                {
-                    if($request->otp != $order->otp)
-                    {
-                        Toastr::warning(translate('messages.order_varification_code_not_matched'));
-                        return back();
-                    }
-                }
-                else
-                {
-                    Toastr::warning(translate('messages.order_varification_code_is_required'));
-                    return back();
-                }
-            }
-
-            if($order->transaction  == null)
-            {
-                $unpaid_payment = OrderPayment::where('payment_status','unpaid')->where('order_id',$order->id)->first()?->payment_method;
-                $unpaid_pay_method = 'digital_payment';
-                if($unpaid_payment){
-                    $unpaid_pay_method = $unpaid_payment;
-                }
-                if($order->payment_method == 'cash_on_delivery' || $unpaid_pay_method == 'cash_on_delivery')
-                {
-                    $ol = OrderLogic::create_transaction($order,'store', null);
-                }
-                else{
-                    $ol = OrderLogic::create_transaction($order,'admin', null);
-                }
-
-
-                if(!$ol)
-                {
-                    Toastr::warning(translate('messages.faield_to_create_order_transaction'));
-                    return back();
-                }
-            }
-
-            $order->payment_status = 'paid';
-
-            OrderLogic::update_unpaid_order_payment(order_id:$order->id, payment_method:$order->payment_method);
-
-            $order->details->each(function($item, $key){
-                if($item->item)
-                {
-                    $item->item->increment('order_count');
-                }
-            });
-            if($order->is_guest == 0) {
-            $order?->customer?->increment('order_count');
-            }
-        }
-        if($request->order_status == 'canceled' || $request->order_status == 'delivered')
-        {
-            if($order->delivery_man)
-            {
-                $dm = $order->delivery_man;
-                $dm->current_orders = $dm->current_orders>1?$dm->current_orders-1:0;
-                $dm->save();
-            }
-            if($request->order_status == 'canceled'){
-
-                $order->cancellation_reason = $request->reason;
-                $order->canceled_by = 'store';
-
-                $order?->store ?   Helpers::increment_order_count($order?->store) : '';
-
-            }
-
-        }
-
-        if($request->order_status == 'delivered')
-        {
-            $order->store->increment('order_count');
-            if($order->delivery_man)
-            {
-                $order->delivery_man->increment('order_count');
-            }
-
-        }
-
-        $order->order_status = $request->order_status;
-        if($request->order_status == 'processing') {
-            $order->processing_time = ($request?->processing_time) ? $request->processing_time : explode('-', $order['store']['delivery_time'])[0];
-        }
-
-        // Recalculate estimated delivery time
-        $recalculated = EstimatedDeliveryService::recalculateOnStatusChange($order, $request->order_status);
-        if ($recalculated) {
-            $order->estimated_delivery_at = $recalculated;
-        }
-
-        $order[$request['order_status']] = now();
-        $order->save();
-        if(!Helpers::send_order_notification($order))
-        {
-            Toastr::warning(translate('messages.push_notification_faild'));
-        }
-
-        Toastr::success(translate('messages.order_status_updated'));
         return back();
     }
 
@@ -435,22 +191,31 @@ class OrderController extends Controller
         return back();
     }
 
+    /** The order page shows a message; the live board asks in JSON. */
+    private static function answer(bool $done, string $message)
+    {
+        if (request()->expectsJson()) {
+            return response()->json(['message' => $message], $done ? 200 : 422);
+        }
+        $done ? Toastr::success($message) : Toastr::error($message);
+
+        return back();
+    }
+
     public function edit_order_amount(Request $request)
     {
 
         $request->validate([
-            'order_amount' => 'required',
+            'order_amount' => 'required|numeric|min:0',
 
         ]);
 
         $order = Order::where('store_id', Helpers::get_store_id())->find($request->order_id);
         if(!$order){
-            Toastr::error(translate('messages.Order_not_found'));
-            return back();
+            return self::answer(false, translate('messages.Order_not_found'));
         }
         if(!in_array($order->order_status, ['pending','confirmed','processing','picked_up','handover','accepted']) ){
-            Toastr::error(translate('messages.Order_can_not_edit_a_completed_order'));
-            return back();
+            return self::answer(false, translate('messages.Order_can_not_edit_a_completed_order'));
         }
         $store = Store::find($order->store_id);
         $coupon = null;
@@ -611,33 +376,29 @@ class OrderController extends Controller
                     orderTaxIds: $orderTaxIds,
                 );
             }
-        Toastr::success(translate('messages.order_amount_updated'));
-        return back();
+        return self::answer(true, translate('messages.order_amount_updated'));
     }
     public function edit_discount_amount(Request $request)
     {
         $request->validate([
-            'discount_amount' => 'required',
+            'discount_amount' => 'required|numeric|min:0',
 
         ]);
 
         $order = Order::where('store_id', Helpers::get_store_id())->find($request->order_id);
         if(!$order){
-            Toastr::error(translate('messages.Order_not_found'));
-            return back();
+            return self::answer(false, translate('messages.Order_not_found'));
         }
 
         if(!in_array($order->order_status, ['pending','confirmed','processing','picked_up','handover','accepted']) ){
-            Toastr::error(translate('messages.Order_can_not_edit_a_completed_order'));
-            return back();
+            return self::answer(false, translate('messages.Order_can_not_edit_a_completed_order'));
         }
         $product_price = $order['order_amount']-$order['delivery_charge']-$order['total_tax_amount']-$order['dm_tips'] - $order->additional_charge  +$order->store_discount_amount;
 
 
         if($request->discount_amount > $product_price)
         {
-            Toastr::error(translate('messages.discount_amount_is_greater_then_product_amount'));
-            return back();
+            return self::answer(false, translate('messages.discount_amount_is_greater_then_product_amount'));
         }
         $order->store_discount_amount = round($request->discount_amount, config('round_up_to_digit'));
 
@@ -713,8 +474,7 @@ class OrderController extends Controller
                     orderTaxIds: $orderTaxIds,
                 );
             }
-        Toastr::success(translate('messages.discount_amount_updated'));
-        return back();
+        return self::answer(true, translate('messages.discount_amount_updated'));
     }
 
     public function add_order_proof(Request $request, $id)

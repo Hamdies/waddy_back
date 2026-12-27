@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\Vendor;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
+use App\Services\StoreOrderBoard;
 use App\Models\OrderTransaction;
 use Illuminate\Support\Facades\DB;
 use Modules\Rental\Entities\Trips;
@@ -82,13 +83,7 @@ class DashboardController extends Controller
             $new_pending_order=Trips::where(['checked' => 0])->where('provider_id', $store->id)->count();
 
         } else{
-            $new_pending_order = DB::table('orders')->where(['checked' => 0])->where('store_id', $store->id)->where('order_status','pending');
-            if(config('order_confirmation_model') != 'store' && !$store->sub_self_delivery)
-            {
-                $new_pending_order = $new_pending_order->where('order_type', 'take_away');
-            }
-            $new_pending_order = $new_pending_order->count();
-            $new_confirmed_order = DB::table('orders')->where(['checked' => 0])->where('store_id', $store->id)->whereIn('order_status',['confirmed', 'accepted'])->whereNotNull('confirmed')->count();
+            $new_pending_order = StoreOrderBoard::unseen($store)->count();
             $type= 'store_order';
         }
 

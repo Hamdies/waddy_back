@@ -83,7 +83,7 @@ class VendorNewDesignTest extends VendorApiTestCase
     public function test_an_employee_sees_only_the_pages_they_may_open(): void
     {
         $this->asEmployee(['order', 'coupon']);
-        $page = $this->get('/vendor-panel/section/grow')->assertOk()->assertSee(route('vendor.coupon.add-new'), false)->assertSee(route('vendor.order.list', 'pending'), false);
+        $page = $this->get('/vendor-panel/section/grow')->assertOk()->assertSee(route('vendor.coupon.add-new'), false)->assertSee(route('vendor.order.board'), false);
         foreach (['vendor.banner.list', 'vendor.item.list', 'vendor.wallet.index', 'vendor.business-settings.store-setup', 'vendor.message.list'] as $hidden) {
             $page->assertDontSee(route($hidden), false);
         }

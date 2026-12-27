@@ -242,14 +242,21 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
         });
 
         Route::group(['prefix' => 'order', 'as' => 'order.' , 'middleware' => ['module:order']], function () {
+            Route::get('board', 'OrderBoardController@index')->name('board');
+            Route::get('board/data', 'OrderBoardController@data')->name('board.data');
+            Route::post('board/seen', 'OrderBoardController@seen')->name('board.seen');
+            Route::post('board/live', 'OrderBoardController@live')->name('board.live');
+            Route::get('board/{id}', 'OrderBoardController@show')->name('board.show');
+            Route::get('board/{id}/receipt', 'OrderBoardController@receipt')->name('board.receipt');
+            Route::post('board/{id}/step', 'OrderBoardController@step')->name('board.step');
+            Route::post('board/{id}/item/{detail}', 'OrderBoardController@item')->name('board.item');
             Route::get('list/{status}', 'OrderController@list')->name('list');
-            Route::put('status-update/{id}', 'OrderController@status')->name('status-update');
             Route::post('add-to-cart', 'OrderController@add_to_cart')->name('add-to-cart');
             Route::post('remove-from-cart', 'OrderController@remove_from_cart')->name('remove-from-cart');
             Route::get('update/{order}', 'OrderController@update')->name('update');
             Route::get('edit-order/{order}', 'OrderController@edit')->name('edit');
             Route::get('details/{id}', 'OrderController@details')->name('details');
-            Route::get('status', 'OrderController@status')->name('status');
+            Route::post('status', 'OrderController@status')->name('status');
             Route::get('quick-view', 'OrderController@quick_view')->name('quick-view');
             Route::get('quick-view-cart-item', 'OrderController@quick_view_cart_item')->name('quick-view-cart-item');
             Route::get('generate-invoice/{id}', 'OrderController@generate_invoice')->name('generate-invoice');
@@ -257,7 +264,7 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
             Route::post('update-order-amount', 'OrderController@edit_order_amount')->name('update-order-amount');
             Route::post('update-discount-amount', 'OrderController@edit_discount_amount')->name('update-discount-amount');
             Route::post('add-order-proof/{id}', 'OrderController@add_order_proof')->name('add-order-proof');
-            Route::get('remove-proof-image', 'OrderController@remove_proof_image')->name('remove-proof-image');
+            Route::post('remove-proof-image', 'OrderController@remove_proof_image')->name('remove-proof-image');
             Route::get('export-orders/{file_type}/{status}/{type}', 'OrderController@export_orders')->name('export');
 
         });

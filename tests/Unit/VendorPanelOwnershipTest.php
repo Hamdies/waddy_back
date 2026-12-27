@@ -115,7 +115,7 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
             'rider delete' => ['DELETE', 'delivery-man/delete/{id}', [], true],
             'rider transactions' => ['POST', 'delivery-man/transation/search', ['search' => '1', 'dm_id' => '{id}'], false],
             'order pictures add' => ['POST', 'order/add-order-proof/{id}', ['order_proof' => ['x']], false],
-            'order picture remove' => ['GET', 'order/remove-proof-image', ['id' => '{id}', 'name' => ['img' => 'a{id}.png', 'storage' => 'public']], true],
+            'order picture remove' => ['POST', 'order/remove-proof-image', ['id' => '{id}', 'name' => ['img' => 'a{id}.png', 'storage' => 'public']], true],
             'chat view' => ['GET', 'message/view/{id}/1', [], false],
             'advert update' => ['PUT', 'advertisement/update/{id}', $ad, true],
             'advert pause' => ['GET', 'advertisement/status', ['id' => '{id}', 'status' => 'paused', 'pause_note' => 'later'], true],
@@ -227,10 +227,10 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
         Storage::disk('public')->put('order/a1.png', 'x');
         Storage::disk('public')->put('order/a2.png', 'x');
 
-        $this->panel('GET', 'order/remove-proof-image', ['id' => 1, 'name' => 'a2.png'])->assertStatus(404);
+        $this->panel('POST', 'order/remove-proof-image', ['id' => 1, 'name' => 'a2.png'])->assertStatus(404);
         Storage::disk('public')->assertExists('order/a2.png');
 
-        $this->panel('GET', 'order/remove-proof-image', ['id' => 1, 'name' => ['img' => 'a1.png', 'storage' => 'public']]);
+        $this->panel('POST', 'order/remove-proof-image', ['id' => 1, 'name' => ['img' => 'a1.png', 'storage' => 'public']]);
         Storage::disk('public')->assertMissing('order/a1.png');
         $this->assertSame([['img' => 'b1.png', 'storage' => 'public']], json_decode(DB::table('orders')->where('id', 1)->value('order_proof'), true));
     }
