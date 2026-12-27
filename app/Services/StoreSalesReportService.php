@@ -9,8 +9,11 @@ use App\Models\OrderTransaction;
 use App\Models\Review;
 use App\Models\Store;
 use App\Support\AppClock;
+use App\Support\MoneyRange;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The store app's Reports screen: sales by hour or day, the same numbers
@@ -19,7 +22,7 @@ use Illuminate\Support\Collection;
  * Periods run up to now on Cairo days. "today" is compared with yesterday up
  * to the same time, "week" (7 days) and "month" (30 days) with the same
  * stretch just before. Sales are delivered orders' amounts, by when the
- * order was placed.
+ * order was placed. The dashboard can also ask for days the person picked.
  */
 class StoreSalesReportService
 {
@@ -42,7 +45,7 @@ class StoreSalesReportService
      * Empty buckets for the window: 24 hours for today, else one per day.
      * Keys are local 'Y-m-d H:00' for hours and 'Y-m-d' for days.
      */
-    public static function buckets(string $period, Carbon $from): array
+    public static function buckets(string $period, Carbon $from, ?int $days = null): array
     {
         $out = [];
         if ($period === 'today') {
@@ -51,7 +54,7 @@ class StoreSalesReportService
             }
             return $out;
         }
-        for ($d = 0; $d < self::PERIODS[$period]; $d++) {
+        for ($d = 0; $d < ($days ?? self::PERIODS[$period]); $d++) {
             $out[$from->copy()->addDays($d)->format('Y-m-d')] = ['orders' => 0, 'sales' => 0.0];
         }
         return $out;
@@ -122,9 +125,57 @@ class StoreSalesReportService
         ];
     }
 
-    public static function build(Store $store, string $period, ?Carbon $now = null): array
+    /** The groups of orders a number of the report stands for; the dashboard lists them. */
+    public const SHOW = ['delivered', 'late', 'rejected', 'canceled', 'refunded', 'complaints', 'cash'];
+
+    /** Orders placed in the period; with [$show] only those of one group, by the same rules as health(). */
+    public static function orders(Store $store, Carbon $from, Carbon $to, ?string $show = null): Builder
     {
-        [$from, $to, $prevFrom, $prevTo] = self::window($period, $now ?? now());
+        $done = fn ($query) => $query->where('order_status', 'delivered');
+        $orders = Order::where('store_id', $store->id)
+            ->whereBetween('created_at', [$from->copy()->timezone(AppClock::storageTimezone()), $to->copy()->timezone(AppClock::storageTimezone())]);
+
+        return match ($show) {
+            'delivered' => $done($orders),
+            'late' => $done($orders)->whereColumn('delivered', '>', 'promised_delivery_at'),
+            'rejected' => $orders->where('order_status', 'canceled')->where('canceled_by', 'store'),
+            'canceled' => $orders->where(fn ($query) => $query->where('order_status', 'failed')
+                ->orWhere(fn ($query) => $query->where('order_status', 'canceled')->where(fn ($query) => $query->whereNull('canceled_by')->orWhere('canceled_by', '!=', 'store')))),
+            'refunded' => $orders->where('order_status', 'refunded'),
+            'complaints' => $done($orders)->whereExists(fn ($query) => $query->from('refunds')->whereColumn('refunds.order_id', 'orders.id')->where('refund_status', 'approved')),
+            'cash' => $done($orders)->where('payment_method', 'cash_on_delivery'),
+            default => $orders,
+        };
+    }
+
+    /**
+     * What each of these orders brought the store.
+     *
+     * @return array<int, array{commission: float, net: float, refund: float}> by order id; an order without a transaction is left out
+     */
+    public static function moneyOf(Collection $orderIds): array
+    {
+        $refunds = self::complaintRefunds($orderIds);
+
+        return OrderTransaction::whereIntegerInRaw('order_id', $orderIds)->selectRaw('order_id, SUM(admin_commission) AS commission, SUM(store_amount) AS net')->groupBy('order_id')->toBase()->get()
+            ->mapWithKeys(fn ($row) => [$row->order_id => ['commission' => (float) $row->commission, 'net' => (float) $row->net, 'refund' => (float) ($refunds[$row->order_id] ?? 0)]])->all();
+    }
+
+    /** Paid back for some of an order's products after a complaint; the order stays delivered. */
+    private static function complaintRefunds(Collection $orderIds): Collection
+    {
+        return DB::table('refunds')->whereIntegerInRaw('order_id', $orderIds)->where('refund_status', 'approved')
+            ->groupBy('order_id')->selectRaw('order_id, SUM(refund_amount) AS amount')->pluck('amount', 'order_id');
+    }
+
+    /** @param  MoneyRange|null  $range  days the person picked, instead of one of the periods; compared with as many days before them */
+    public static function build(Store $store, string $period, ?Carbon $now = null, ?MoneyRange $range = null): array
+    {
+        $days = $range ? $range->days() : self::PERIODS[$period];
+        [$from, $to, $prevFrom, $prevTo] = $range
+            ? [$range->from, $range->to, $range->from->copy()->subDays($days), $range->to->copy()->subDays($days)]
+            : self::window($period, $now ?? now());
+        $unit = $days === 1 ? 'today' : $period; // one day is shown by hour
         // Query bounds in the zone rows are stored in (not always UTC).
         $utc = fn (Carbon $c) => $c->copy()->timezone(AppClock::storageTimezone());
 
@@ -134,9 +185,9 @@ class StoreSalesReportService
                 'processing', 'handover', 'delivered', 'promised_delivery_at']);
         [$current, $previous] = self::split($orders, $from, $prevTo);
 
-        $buckets = self::buckets($period, $from);
+        $buckets = self::buckets($unit, $from, $days);
         foreach ($current->where('order_status', 'delivered') as $o) {
-            $key = self::bucketKey($period, $o->created_at);
+            $key = self::bucketKey($unit, $o->created_at);
             if (isset($buckets[$key])) {
                 $buckets[$key]['orders']++;
                 $buckets[$key]['sales'] += (float) $o->order_amount;
@@ -148,7 +199,7 @@ class StoreSalesReportService
         $rated = fn (Carbon $a, Carbon $b) => $reviews->filter(fn ($r) => $r->created_at->between($utc($a), $utc($b)))->pluck('rating');
 
         $deliveredIds = $current->where('order_status', 'delivered')->pluck('id');
-        $top = OrderDetail::whereIn('order_id', $deliveredIds)
+        $top = OrderDetail::whereIntegerInRaw('order_id', $deliveredIds)
             ->selectRaw('item_id, SUM(quantity) as qty, SUM((price - discount_on_item) * quantity + total_add_on_price) as sales, MAX(item_details) as details')
             ->groupBy('item_id')->orderByDesc('sales')->limit(5)->get()
             ->map(fn ($d) => [
@@ -158,7 +209,7 @@ class StoreSalesReportService
                 'sales' => round((float) $d->sales, 2),
             ])->values();
 
-        $transactions = OrderTransaction::whereIn('order_id', $deliveredIds)->get(['admin_commission', 'store_amount']);
+        $transactions = OrderTransaction::whereIntegerInRaw('order_id', $deliveredIds)->get(['admin_commission', 'store_amount']);
         $refunds = (float) $current->where('order_status', 'refunded')->sum('order_amount');
         $gross = (float) $current->where('order_status', 'delivered')->sum('order_amount') + $refunds;
         $commission = (float) $transactions->sum('admin_commission');
@@ -178,8 +229,10 @@ class StoreSalesReportService
                 'refunds' => round($refunds, 2),
                 'commission' => round($commission, 2),
                 'commission_percentage' => (float) ($store->comission ?? BusinessSetting::where('key', 'admin_commission')->value('value') ?? 0),
-                // Delivery fees, taxes and discounts, so the rows add up to net.
+                // Delivery fees, taxes, discounts and refunded products, so the rows add up to net.
                 'other' => round($gross - $refunds - $commission - $net, 2),
+                // Part of "other": the app has no row for it.
+                'complaints' => round((float) self::complaintRefunds($deliveredIds)->sum(), 2),
                 'cash_collected' => round((float) $current->where('order_status', 'delivered')->where('payment_method', 'cash_on_delivery')->sum('order_amount'), 2),
                 'net' => round($net, 2),
             ],

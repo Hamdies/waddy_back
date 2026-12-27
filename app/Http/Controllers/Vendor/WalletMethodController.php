@@ -2,81 +2,70 @@
 
 namespace App\Http\Controllers\Vendor;
 
-
-use App\Support\StoreOwned;
-use App\Models\DisbursementWithdrawalMethod;
 use App\CentralLogics\Helpers;
-use App\Models\WithdrawalMethod;
 use App\Http\Controllers\Controller;
-use Brian2694\Toastr\Facades\Toastr;
+use App\Models\DisbursementWithdrawalMethod;
+use App\Models\WithdrawalMethod;
+use App\Support\StoreOwned;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-
+/** Where Waddy sends the store's money (RD-4). */
 class WalletMethodController extends Controller
 {
-    public function index(Request $request)
+    public function index()
     {
-        $key = explode(' ', $request['search']);
-        $withdrawal_methods = WithdrawalMethod::ofStatus(1)->get();
-        $vendor_withdrawal_methods = DisbursementWithdrawalMethod::where('store_id', Helpers::get_store_id())
-            ->when( isset($key) , function($query) use($key){
-                $query->where(function ($q) use ($key) {
-                    foreach ($key as $value) {
-                        $q->orWhere('method_name', 'like', "%{$value}%");
-                    }
-                });
-            }
-            )
-            ->latest()->paginate(config('default_pagination'));
-
-        return view('vendor-views.wallet-method.index', compact('withdrawal_methods','vendor_withdrawal_methods'));
+        return view('vendor-views.money.accounts', [
+            'types' => WithdrawalMethod::ofStatus(1)->get(),
+            'accounts' => DisbursementWithdrawalMethod::where('store_id', Helpers::get_store_id())->orderByDesc('is_default')->latest('id')->get(),
+        ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
-        $method = WithdrawalMethod::find($request['withdraw_method']);
-        $fields = array_column($method->method_fields, 'input_name');
-        $values = $request->all();
-
-        $method_data = [];
-        foreach ($fields as $field) {
-            if(key_exists($field, $values)) {
-                $method_data[$field] = $values[$field];
+        $method = WithdrawalMethod::ofStatus(1)->findOrFail($request->input('withdraw_method'));
+        $fields = [];
+        foreach ($method->method_fields as $field) {
+            $value = trim((string) (is_scalar($typed = $request->input($field['input_name'])) ? $typed : ''));
+            if ($value === '' && !empty($field['is_required'])) {
+                return response()->json(['message' => __('panel.account_fill', ['field' => self::label($field)])], 422);
             }
+            $fields[$field['input_name']] = mb_substr($value, 0, 255);
         }
 
-        $data = [
-            'store_id' => Helpers::get_store_id(),
-            'withdrawal_method_id' => $method['id'],
-            'method_name' => $method['method_name'],
-            'method_fields' => json_encode($method_data),
-            'is_default' => 0,
-            'created_at' => now(),
-            'updated_at' => now()
-        ];
+        // The first one is where automatic payouts go; they stop without a main account.
+        $first = !DisbursementWithdrawalMethod::where('store_id', Helpers::get_store_id())->where('is_default', 1)->exists();
+        DB::table('disbursement_withdrawal_methods')->insert([
+            'store_id' => Helpers::get_store_id(), 'withdrawal_method_id' => $method->id, 'method_name' => $method->method_name,
+            'method_fields' => json_encode($fields), 'is_default' => (int) $first, 'created_at' => now(), 'updated_at' => now(),
+        ]);
 
-        DB::table('disbursement_withdrawal_methods')->insert($data);
-        Toastr::success(translate('Disbursement_method_stored.'));
-        return redirect()->back();
+        return response()->json(['message' => __('panel.account_saved'), 'to' => $request->input('back') === 'balance' && Helpers::employee_module_permission_check('wallet') ? route('vendor.wallet.index') : null]);
     }
 
-    public function default(Request $request)
+    public function default($id): JsonResponse
     {
-        $method = StoreOwned::inPanel(DisbursementWithdrawalMethod::class, $request->id);
-        $method->is_default = $request->default;
-        $method->save();
-        DisbursementWithdrawalMethod::whereNot('id', $request->id)->where('store_id',Helpers::get_store_id())->update(['is_default' => 0]);
-        Toastr::success(translate('messages.default_method_updated'));
-        return back();
+        $account = StoreOwned::inPanel(DisbursementWithdrawalMethod::class, $id);
+        DB::transaction(function () use ($account) {
+            DisbursementWithdrawalMethod::where('store_id', $account->store_id)->whereKeyNot($account->id)->update(['is_default' => 0]);
+            $account->is_default = 1;
+            $account->save();
+        });
+
+        return response()->json(['message' => __('panel.account_main_done', ['name' => $account->method_name])]);
     }
 
-    public function delete(Request $request)
+    public function delete($id): JsonResponse
     {
-        $method = StoreOwned::inPanel(DisbursementWithdrawalMethod::class, $request->id);
-        $method->delete();
-        Toastr::success(translate('messages.method_deleted_successfully'));
-        return back();
+        StoreOwned::inPanel(DisbursementWithdrawalMethod::class, $id)->delete();
+
+        return response()->json(['message' => __('panel.account_deleted')]);
     }
 
+    /** What a field of an account type is called. Waddy names them "account_number"; the hint beside it is written for people. */
+    public static function label(array $field): string
+    {
+        return trim((string) ($field['placeholder'] ?? '')) ?: ucfirst(str_replace('_', ' ', $field['input_name']));
+    }
 }

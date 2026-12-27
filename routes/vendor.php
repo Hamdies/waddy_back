@@ -198,20 +198,14 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
             Route::get('/', 'WalletController@index')->name('index');
             Route::post('request', 'WalletController@w_request')->name('withdraw-request');
             Route::delete('close/{id}', 'WalletController@close_request')->name('close-request');
-            Route::get('method-list', 'WalletController@method_list')->name('method-list');
             Route::post('make-collected-cash-payment', 'WalletController@make_payment')->name('make_payment');
             Route::post('make-wallet-adjustment', 'WalletController@make_wallet_adjustment')->name('make_wallet_adjustment');
-
-            Route::get('wallet-payment-list', 'WalletController@wallet_payment_list')->name('wallet_payment_list');
-            Route::get('disbursement-list', 'WalletController@getDisbursementList')->name('getDisbursementList');
-            Route::get('export', 'WalletController@getDisbursementExport')->name('export');
-
         });
 
         Route::group(['prefix' => 'withdraw-method', 'as' => 'wallet-method.', 'middleware' => ['module:wallet_method' ,'subscription:wallet_method' ]], function () {
             Route::get('/', 'WalletMethodController@index')->name('index');
             Route::post('store/', 'WalletMethodController@store')->name('store');
-            Route::get('default/{id}/{default}', 'WalletMethodController@default')->name('default');
+            Route::post('default/{id}', 'WalletMethodController@default')->name('default');
             Route::delete('delete/{id}', 'WalletMethodController@delete')->name('delete');
         });
 
@@ -314,18 +308,22 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
         });
 
         Route::group(['prefix' => 'report', 'as' => 'report.'], function () {
-            Route::post('set-date', 'ReportController@set_date')->name('set-date');
+                Route::group(['middleware' => ['module:report' ,'subscription:report']], function () {
+                    Route::get('sales', 'ReportController@sales')->name('sales');
+                    Route::get('sales-export', 'ReportController@sales_export')->name('sales-export');
+                    Route::get('insights', 'ReportController@insights')->name('insights');
+                });
                 Route::group(['middleware' => ['module:expense_report' ,'subscription:expense_report']], function () {
                     Route::get('expense-report', 'ReportController@expense_report')->name('expense-report');
                     Route::get('expense-export', 'ReportController@expense_export')->name('expense-export');
                 });
                 Route::group(['middleware' => ['module:disbursement_report' ,'subscription:disbursement_report']], function () {
                     Route::get('disbursement-report', 'ReportController@disbursement_report')->name('disbursement-report');
-                    Route::get('disbursement-report-export/{type}', 'ReportController@disbursement_report_export')->name('disbursement-report-export');
+                    Route::get('disbursement-report-export', 'ReportController@disbursement_report_export')->name('disbursement-report-export');
                 });
                 Route::group(['middleware' => ['module:vat_report' ,'subscription:vat_report']], function () {
-                    Route::get('vendor-tax-report', 'VendorTaxReportController@vendorTax')->name('vendorTax');
-                    Route::get('vendor-tax-export', 'VendorTaxReportController@vendorTaxExport')->name('vendorTaxExport');
+                    Route::get('vendor-tax-report', 'ReportController@vendorTax')->name('vendorTax');
+                    Route::get('vendor-tax-export', 'ReportController@vendorTaxExport')->name('vendorTaxExport');
                 });
         });
     });

@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Services\StoreBusyService;
 use App\Services\StoreFind;
-use App\Services\StoreHome;
 use App\Services\StorePushService;
 use App\Support\AppClock;
 use App\Support\VendorDesign;
@@ -29,11 +28,12 @@ class ShellController extends Controller
             return redirect()->route('vendor.dashboard');
         }
 
-        $can = fn (string $module) => (bool) Helpers::employee_module_permission_check($module);
-        // Was on Home; stays here until Money has its own page (RD-4).
-        $year = $section === 'money' && $can('dashboard') ? (new StoreHome($store, $can))->year() : null;
+        // Money opens on its first page; older links and bookmarks still come here.
+        if (!in_array($section, VendorMenu::SECTIONS, true)) {
+            return redirect($entry['url']);
+        }
 
-        return view('vendor-views.section', compact('entry', 'year'));
+        return view('vendor-views.section', compact('entry'));
     }
 
     public function status(Request $request)

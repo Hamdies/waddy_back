@@ -13,7 +13,7 @@ use App\Models\Store;
 class VendorMenu
 {
     /** Entries that open with a list of their pages instead of the first one. */
-    public const SECTIONS = ['grow', 'money', 'store'];
+    public const SECTIONS = ['grow', 'store'];
 
     /** @return array<string, array{key: string, url: string, active: bool, pages: array}> */
     public static function entries(Store $store): array
@@ -85,10 +85,12 @@ class VendorMenu
             ],
             'money' => [
                 $page($can('wallet'), 'wallet', 'vendor.wallet.index'),
-                $page($can('wallet_method'), 'payout_method', 'vendor.wallet-method.index'),
+                $page($can('report'), 'sales', 'vendor.report.sales'),
+                $page($can('report'), 'insights', 'vendor.report.insights'),
                 $page($can('disbursement_report'), 'payouts', 'vendor.report.disbursement-report'),
                 $page($can('expense_report'), 'expenses', 'vendor.report.expense-report'),
                 $page($can('vat_report'), 'tax', 'vendor.report.vendorTax'),
+                $page($can('wallet_method'), 'payout_method', 'vendor.wallet-method.index'),
             ],
             'store' => [
                 $page($can('store_setup'), 'settings', 'vendor.business-settings.store-setup'),

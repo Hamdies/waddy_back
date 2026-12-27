@@ -21,6 +21,7 @@ class VendorHomeTest extends VendorApiTestCase
         'orders' => 'store_id user_id is_guest order_status order_type payment_method payment_status order_amount module_id zone_id schedule_at scheduled delivery_man_id prescription_order delivery_address processing_time canceled_by confirmed processing handover picked_up delivered canceled failed promised_delivery_at rider_at_store_at transaction_reference',
         'order_details' => 'order_id item_id quantity price item_details discount_on_item total_add_on_price',
         'order_transactions' => 'order_id vendor_id store_amount admin_commission admin_expense delivery_fee_comission status',
+        'refunds' => 'order_id refund_amount refund_status',
         'users' => 'f_name l_name phone email image',
         'currencies' => 'currency_code currency_symbol',
         'conversations' => 'sender_id receiver_id unread_message_count last_message_id',
@@ -274,7 +275,7 @@ class VendorHomeTest extends VendorApiTestCase
         $this->get('/vendor-panel/section/money')->assertRedirect();
     }
 
-    public function test_the_money_page_keeps_this_years_earnings(): void
+    public function test_this_years_earnings_are_the_stores_own(): void
     {
         DB::connection()->getPdo()->sqliteCreateFunction('MONTH', fn ($date) => (int) substr($date, 5, 2));
         DB::table('order_transactions')->insert([
@@ -283,7 +284,6 @@ class VendorHomeTest extends VendorApiTestCase
         ]);
         $year = $this->home()->year();
         $this->assertSame([80.0, 20.0, 0.0], [$year[10]['earned'], $year[10]['commission'], $year[9]['earned']]);
-        $this->get('/vendor-panel/section/money')->assertOk()->assertSee('wh-year', false);
     }
 
     private function find(string $typed): array

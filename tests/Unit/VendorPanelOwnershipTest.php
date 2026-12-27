@@ -17,8 +17,8 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
 {
     private const EXTRA = [
         'orders' => 'store_id user_id order_status order_amount store_discount_amount total_tax_amount delivery_charge dm_tips additional_charge coupon_code order_proof module_id schedule_at scheduled order_type delivery_man_id payment_method checked',
-        'withdraw_requests' => 'vendor_id amount approved',
-        'store_wallets' => 'vendor_id pending_withdraw balance total_withdrawn',
+        'withdraw_requests' => 'vendor_id amount approved type',
+        'store_wallets' => 'vendor_id pending_withdraw balance total_withdrawn total_earning collected_cash',
         'conversations' => 'sender_id sender_type receiver_id receiver_type last_message_id last_message_time unread_message_count',
         'messages' => 'conversation_id sender_id message is_seen',
         'campaigns' => 'title status module_id',
@@ -104,7 +104,7 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
             'banner status' => ['GET', 'banner/status/{id}/0', [], true],
             'banner delete' => ['DELETE', 'banner/delete/{id}', [], true],
             'review reply' => ['POST', 'store-reply/{id}', ['reply' => 'hi'], true],
-            'payout method default' => ['GET', 'withdraw-method/default/{id}/1', [], true],
+            'payout method default' => ['POST', 'withdraw-method/default/{id}', [], true],
             'payout method delete' => ['DELETE', 'withdraw-method/delete/{id}', [], true],
             'withdraw request close' => ['DELETE', 'wallet/close/{id}', [], true],
             'rider page' => ['GET', 'delivery-man/edit/{id}', [], false],
@@ -258,10 +258,10 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
     }
 
     /** My Wallet crashed for every store because a tab pointed at a page name that does not exist. */
-    public function test_every_link_in_the_wallet_pages_exists(): void
+    public function test_every_link_in_the_money_pages_exists(): void
     {
         $missing = [];
-        foreach (glob(resource_path('views/vendor-views/wallet/{*,*/*}.blade.php'), GLOB_BRACE) as $file) {
+        foreach (glob(resource_path('views/vendor-views/money/*.blade.php')) as $file) {
             preg_match_all("/route\\('([^']+)'/", file_get_contents($file), $names);
             foreach ($names[1] as $name) {
                 !str_starts_with($name, 'vendor.') || app('router')->has($name) || $missing[] = basename($file) . ": $name";

@@ -386,6 +386,13 @@
                                         <div class="d-flex flex-wrap module-wise-gap">
                                             <div class="check-item p-2">
                                                 <div class="form-group form-check form--check m-0">
+                                                    <input type="checkbox" name="modules[]" value="report" class="form-check-input rounded"
+                                                            id="report" {{in_array('report',(array)json_decode($role['modules']))?'checked':''}}>
+                                                    <label class="form-check-label qcont text-dark" for="report">{{ __('panel.role_reports') }}</label>
+                                                </div>
+                                            </div>
+                                            <div class="check-item p-2">
+                                                <div class="form-group form-check form--check m-0">
                                                     <input type="checkbox" name="modules[]" value="expense_report" class="form-check-input rounded"
                                                             id="expense_report" {{in_array('expense_report',(array)json_decode($role['modules']))?'checked':''}}>
                                                     <label class="form-check-label qcont text-dark" for="expense_report">{{translate('messages.Expense Report')}}</label>

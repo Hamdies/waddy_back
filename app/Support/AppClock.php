@@ -48,6 +48,18 @@ class AppClock
         return self::now()->startOfDay();
     }
 
+    /**
+     * The start of one app-local day and the end of another, as query bounds.
+     *
+     * @return Carbon[]
+     */
+    public static function days(\DateTimeInterface $first, \DateTimeInterface $last): array
+    {
+        $day = fn ($date) => Carbon::parse($date->format('Y-m-d'), self::timezone());
+
+        return [$day($first)->startOfDay()->timezone(self::storageTimezone()), $day($last)->endOfDay()->timezone(self::storageTimezone())];
+    }
+
     /** Whether a timestamp falls on today (app-local). */
     public static function isToday($date): bool
     {

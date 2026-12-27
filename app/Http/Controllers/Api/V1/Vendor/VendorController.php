@@ -23,6 +23,7 @@ use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
 use App\Services\StorePushService;
 use App\Services\StoreInsightsService;
+use App\Services\StoreMoney;
 use App\Services\StoreBusyService;
 use App\Services\StoreRealtime;
 use App\Models\VendorEmployee;
@@ -1072,25 +1073,13 @@ class VendorController extends Controller
             }
         }
 
-        $w = $request['vendor']?->wallet;
-        if ($w?->balance >= $request['amount']) {
-            $data = [
-                'vendor_id' => $w?->vendor_id,
-                'amount' => $request['amount'],
-                'transaction_note' => null,
-                'withdrawal_method_id' => $request['id'],
-                'withdrawal_method_fields' => json_encode($method_data),
-                'approved' => 0,
-                'created_at' => now(),
-                'updated_at' => now()
-            ];
+        $id = StoreMoney::withdraw($request['vendor']->id, (float) $request['amount'], $method->id, $method_data);
+        if ($id) {
             try
             {
-                DB::table('withdraw_requests')->insert($data);
-                $w?->increment('pending_withdraw', $request['amount']);
                 $mail_status = Helpers::get_mail_status('withdraw_request_mail_status_admin');
                 $admin= \App\Models\Admin::where('role_id', 1)->first();
-                $wallet_transaction = WithdrawRequest::where('vendor_id',$w->vendor_id)->latest()->first();
+                $wallet_transaction = WithdrawRequest::find($id);
                 if($request['vendor']?->stores[0]?->module?->module_type !== 'rental' &&  config('mail.status') && $mail_status == '1'  &&  Helpers::getNotificationStatusData('admin','withdraw_request','mail_status' )) {
                     Mail::to($admin->email)->send(new WithdrawRequestMail('admin_mail',$wallet_transaction));
                 }
@@ -1597,53 +1586,9 @@ class VendorController extends Controller
     public function make_wallet_adjustment(Request $request){
         $vendor = $request['vendor'];
 
-        $wallet = StoreWallet::firstOrNew(
-            ['vendor_id' =>$vendor->id]
-        );
-
-        $wallet_earning =  $wallet->total_earning -($wallet->total_withdrawn + $wallet->pending_withdraw);
-        $adj_amount =  $wallet->collected_cash - $wallet_earning;
-
-
-        if($wallet->collected_cash == 0 || $wallet_earning == 0  || ($wallet_earning  == $wallet->balance ) ){
+        if (StoreMoney::settle($vendor->id) <= 0) {
             return response()->json(['message' => translate('messages.Already_Adjusted')], 201);
         }
-
-        if($adj_amount > 0 ){
-            $wallet->total_withdrawn =  $wallet->total_withdrawn + $wallet_earning ;
-            $wallet->collected_cash =   $wallet->collected_cash - $wallet_earning ;
-
-            $data = [
-                'vendor_id' => $vendor->id,
-                'amount' => $wallet_earning,
-                'transaction_note' => "Store_wallet_adjustment_partial",
-                'withdrawal_method_id' => null,
-                'withdrawal_method_fields' => null,
-                'approved' => 1,
-                'type' => 'adjustment',
-                'created_at' => now(),
-                'updated_at' => now()
-            ];
-
-        } else{
-            $data = [
-                'vendor_id' => $vendor->id,
-                'amount' => $wallet->collected_cash ,
-                'transaction_note' => "Store_wallet_adjustment_full",
-                'withdrawal_method_id' => null,
-                'withdrawal_method_fields' => null,
-                'approved' => 1,
-                'type' => 'adjustment',
-                'created_at' => now(),
-                'updated_at' => now()
-            ];
-            $wallet->total_withdrawn =  $wallet->total_withdrawn + $wallet->collected_cash ;
-            $wallet->collected_cash =   0;
-
-        }
-
-        $wallet->save();
-        DB::table('withdraw_requests')->insert($data);
 
         return response()->json(['message' => translate('messages.store_wallet_adjustment_successfull')], 200);
     }

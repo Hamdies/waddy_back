@@ -87,8 +87,8 @@ class VendorPanelExportsTest extends VendorApiTestCase
     {
         DB::table('disbursement_details')->insert(['disbursement_id' => 1, 'store_id' => 1, 'disbursement_amount' => 70, 'status' => 'pending', 'payment_method' => 1]);
 
-        foreach (['excel', 'csv'] as $type) {
-            $this->get("/vendor-panel/wallet/export?type=$type")->assertOk()->assertDownload();
+        foreach (['xlsx', 'csv'] as $type) {
+            $this->get("/vendor-panel/report/disbursement-report-export?as=$type")->assertOk()->assertDownload();
         }
     }
 
