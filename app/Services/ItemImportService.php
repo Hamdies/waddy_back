@@ -47,14 +47,6 @@ class ItemImportService
     /** A store changes these without an approval everywhere else too. */
     private const NEVER_APPROVED = ['stock', 'status', 'recommended', 'unavailable_since', 'available_again_at'];
 
-    /** Copied to the waiting copy, because approving it replaces all of them on the product. */
-    private const TEMP_COLUMNS = ['name', 'description', 'image', 'images', 'store_id', 'module_id', 'unit_id', 'category_id', 'category_ids',
-        'slug', 'variations', 'food_variations', 'add_ons', 'attributes', 'choice_options', 'price', 'tax', 'tax_type', 'discount', 'discount_type',
-        'veg', 'recommended', 'organic', 'is_halal', 'status', 'stock', 'maximum_cart_quantity', 'available_time_starts', 'available_time_ends'];
-
-    private const TEMP_LISTS = ['tag_ids' => ['item_tag', 'tag_id'], 'nutrition_ids' => ['item_nutrition', 'nutrition_id'],
-        'allergy_ids' => ['allergy_item', 'allergy_id'], 'generic_ids' => ['item_generic_names', 'generic_name_id']];
-
     private Store $store;
 
     private string $variationsColumn;
@@ -163,11 +155,7 @@ class ItemImportService
         $this->units = array_flip(DB::table('units')->pluck('id')->all());
         $this->addOns = array_flip(DB::table('add_ons')->where('store_id', $store->id)->pluck('id')->all());
 
-        $rules = json_decode(DB::table('business_settings')->where('key', 'product_approval_datas')->value('value') ?? '', true) ?: [];
-        $on = (bool) Helpers::get_mail_status('product_approval');
-        $rule = fn (string $key) => $on && (int) ($rules[$key] ?? 0) === 1;
-        $this->approval = ['new' => $rule('Add_new_product'), 'anything' => $rule('Update_anything_in_product_details'),
-            'price' => $rule('Update_product_price'), 'variation' => $rule('Update_product_variation')];
+        $this->approval = ItemApproval::rules();
 
         $this->roomToAdd = $this->roomToSwitchOn = null;
         $limit = $store->store_business_model === 'subscription' ? $store->store_sub?->max_product : null;
@@ -257,7 +245,7 @@ class ItemImportService
             if ($this->approval['new']) {
                 $waiting++;
                 $copy = DB::table('temp_products')->insertGetId(['item_id' => $id, 'tag_ids' => '[]', 'nutrition_ids' => '[]', 'allergy_ids' => '[]', 'generic_ids' => '[]',
-                    'created_at' => now(), 'updated_at' => now()] + array_intersect_key($values, array_flip(self::TEMP_COLUMNS)));
+                    'created_at' => now(), 'updated_at' => now()] + array_intersect_key($values, array_flip(ItemApproval::COLUMNS)));
                 if ($values['image'] !== '') {
                     $images[] = self::storageRow(TempProduct::class, $copy);
                 }
@@ -314,7 +302,7 @@ class ItemImportService
                     DB::table('items')->where('id', $item->id)->where('store_id', $this->store->id)->update($now + ['updated_at' => now()]);
                 }
                 if ($waits) {
-                    $forApproval[$item->id] = $this->waitingCopy((object) array_merge((array) $item, $change));
+                    $forApproval[$item->id] = ItemApproval::waitingCopy((object) array_merge((array) $item, $change));
                 }
             } catch (QueryException $e) {
                 $this->rethrowUnlessDataError($e);
@@ -369,38 +357,6 @@ class ItemImportService
         }
 
         return $change + ['unavailable_since' => $change['status'] ? null : now(), 'available_again_at' => null];
-    }
-
-    /** Puts the product as the file wants it in the list the admin approves. */
-    private function waitingCopy(object $wanted): int
-    {
-        $values = ['is_rejected' => 0, 'updated_at' => now()];
-        foreach (self::TEMP_COLUMNS as $column) {
-            $values[$column] = $wanted->$column ?? null;
-        }
-        foreach (self::TEMP_LISTS as $column => [$table, $key]) {
-            $values[$column] = DB::table($table)->where('item_id', $wanted->id)->pluck($key)->toJson();
-        }
-        $copy = DB::table('temp_products')->where('item_id', $wanted->id)->where('store_id', $this->store->id)->value('id');
-        if ($copy) {
-            DB::table('temp_products')->where('id', $copy)->update($values);
-
-            return $copy;
-        }
-        $copy = DB::table('temp_products')->insertGetId($values + ['item_id' => $wanted->id, 'created_at' => now()]);
-        $again = function (string $table, array $where, array $as) {
-            $rows = DB::table($table)->where($where)->get()->map(fn ($row) => array_merge(array_diff_key((array) $row, ['id' => 1]), $as));
-            DB::table($table)->insert($rows->all());
-        };
-        $again('translations', ['translationable_type' => Item::class, 'translationable_id' => $wanted->id], ['translationable_type' => TempProduct::class, 'translationable_id' => $copy]);
-        $again('taxables', ['taxable_type' => Item::class, 'taxable_id' => $wanted->id], ['taxable_type' => TempProduct::class, 'taxable_id' => $copy]);
-        $again('pharmacy_item_details', ['item_id' => $wanted->id], ['item_id' => null, 'temp_product_id' => $copy]);
-        $again('ecommerce_item_details', ['item_id' => $wanted->id], ['item_id' => null, 'temp_product_id' => $copy]);
-        if ($wanted->image) {
-            $again('storages', ['data_type' => Item::class, 'data_id' => (string) $wanted->id, 'key' => 'image'], ['data_type' => TempProduct::class, 'data_id' => (string) $copy]);
-        }
-
-        return $copy;
     }
 
     // ---------------------------------------------------------------- reading

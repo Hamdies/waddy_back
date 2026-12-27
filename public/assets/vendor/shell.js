@@ -6,8 +6,16 @@
     const { text } = config;
 
     let toastTimer;
-    const toast = (message) => {
+    // action: { label, run }, e.g. Undo
+    const toast = (message, action) => {
         $('wd-toast').textContent = message;
+        if (action) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = action.label;
+            button.addEventListener('click', () => { $('wd-toast').hidden = true; action.run(); });
+            $('wd-toast').append(button);
+        }
         $('wd-toast').hidden = false;
         // Above an open window too.
         if ($('wd-toast').showPopover) {
@@ -15,7 +23,7 @@
             $('wd-toast').showPopover();
         }
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { $('wd-toast').hidden = true; }, 5000);
+        toastTimer = setTimeout(() => { $('wd-toast').hidden = true; }, action ? 10000 : 5000);
     };
 
     window.wdToast = toast;

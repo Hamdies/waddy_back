@@ -131,6 +131,16 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
             Route::put('menu/stock', 'MenuController@stock')->name('menu.stock');
             Route::put('menu/low-alert', 'MenuController@lowAlert')->name('menu.low-alert');
             Route::put('menu/recommended', 'MenuController@recommended')->name('menu.recommended');
+            Route::get('menu/more', 'MenuController@more')->name('menu.more');
+            Route::put('menu/price', 'MenuController@price')->name('menu.price');
+            Route::put('menu/prices', 'MenuController@prices')->name('menu.prices');
+            Route::put('menu/prices/undo', 'MenuController@undoPrices')->name('menu.prices.undo');
+            Route::put('menu/name', 'MenuController@name')->name('menu.name');
+            Route::match(['get', 'put'], 'menu/choices', 'MenuController@choices')->name('menu.choices');
+            Route::get('menu/known', 'MenuController@known')->name('menu.known');
+            Route::get('menu/source', 'MenuController@source')->name('menu.source');
+            Route::post('menu/add', 'MenuController@add')->name('menu.add');
+            Route::match(['get', 'put'], 'menu/photos', 'MenuController@photos')->name('menu.photos');
             Route::delete('delete/{id}', 'ItemController@delete')->name('delete');
             Route::get('status/{id}/{status}', 'ItemController@status')->name('status');
             Route::post('search', 'ItemController@search')->name('search');

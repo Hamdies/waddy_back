@@ -39,6 +39,9 @@ class StoreHome
     /** An item that sold less than this in SOLD_DAYS is not missed. */
     private const SOLD_WELL = 3;
     private const GONE_SHOWN = 2;
+    /** "Runs out around 6 pm" is said of what sells at least this many a day. */
+    private const ENDS_FROM = 2;
+    private const ENDS_SHOWN = 2;
 
     private const REVIEW_DAYS = 30;
     private const REVIEW_BAD = 3;
@@ -204,6 +207,9 @@ class StoreHome
                     __($noStock ? 'panel.need_out_do' : 'panel.need_off_do'), $do);
             })->values()->all();
 
+        if ($lowAt !== null) {
+            array_push($lines, ...$this->ending($menu));
+        }
         if ($low = $menu->lowCount()) {
             $names = implode(__('panel.comma'), array_map(self::whole(...), $menu->lowNames()));
             $lines[] = self::line('low', 'products', 'warm', $low === 1 ? __('panel.low_stock_one', ['name' => $names]) : __('panel.low_stock_many', ['count' => number_format($low)]),
@@ -211,6 +217,24 @@ class StoreHome
         }
 
         return $lines;
+    }
+
+    /** What will run out today at the speed it sells, the first one first. */
+    private function ending(StoreMenuService $menu): array
+    {
+        $speed = new StoreStockSpeed($this->store);
+        $ends = [];
+        foreach ($menu->rows($speed->fast(self::ENDS_FROM, 200)) as $item) {
+            $at = $item['status'] ? $speed->lasts($item['id'], $item['stock'])['at'] ?? null : null;
+            if ($at) {
+                $ends[] = $item + ['at' => $at];
+            }
+        }
+
+        return collect($ends)->sortBy('at')->take(self::ENDS_SHOWN)->map(fn ($item) => self::line("ends-{$item['id']}", 'clock', 'warm',
+            __('panel.need_ends', ['name' => self::whole($item['name']), 'time' => StoreStockSpeed::hour($item['at'])]),
+            __('panel.need_ends_about', ['count' => $item['stock'], 'usual' => (int) round($speed->perDay($item['id']))]),
+            __('panel.need_out_do'), ['url' => route('vendor.item.list', ['search' => $item['name']])]))->values()->all();
     }
 
     /** What sold most in the last two weeks, best first: product rows with "sold". */

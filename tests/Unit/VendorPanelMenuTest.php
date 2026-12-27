@@ -15,7 +15,8 @@ class VendorPanelMenuTest extends VendorApiTestCase
     {
         parent::setUp();
         Model::clearBootedModels();
-        foreach (['system_tax_setups' => 'is_active tax_payer is_default tax_type', 'currencies' => 'currency_code currency_symbol'] as $table => $columns) {
+        foreach (['system_tax_setups' => 'is_active tax_payer is_default tax_type', 'currencies' => 'currency_code currency_symbol',
+            'orders' => 'store_id order_status created_at', 'order_details' => 'order_id item_id quantity'] as $table => $columns) {
             Schema::create($table, function ($t) use ($columns) {
                 $t->id();
                 foreach (explode(' ', $columns) as $column) {
@@ -67,8 +68,8 @@ class VendorPanelMenuTest extends VendorApiTestCase
         $dairy = collect($summary['categories'])->firstWhere('id', 10);
         $this->assertSame([3, 1], [$dairy['total'], $dairy['out']]);
         $this->assertSame([
-            ['id' => 12, 'name' => 'Cheese', 'total' => 1, 'available' => 1, 'low' => 0, 'out' => 0],
-            ['id' => 11, 'name' => 'Milk', 'total' => 1, 'available' => 1, 'low' => 1, 'out' => 0],
+            ['id' => 12, 'name' => 'Cheese', 'total' => 1, 'available' => 1, 'low' => 0, 'ran_out' => 0, 'hidden' => 0, 'out' => 0],
+            ['id' => 11, 'name' => 'Milk', 'total' => 1, 'available' => 1, 'low' => 1, 'ran_out' => 0, 'hidden' => 0, 'out' => 0],
         ], $dairy['subs']);
         $this->assertSame([], collect($summary['categories'])->firstWhere('id', 0)['subs']);
         $this->assertSame(3, $this->read('summary', ['type' => 'veg'])['total']);
@@ -83,7 +84,7 @@ class VendorPanelMenuTest extends VendorApiTestCase
 
         $this->assertSame([105, 104, 103, 102, 101], $rows->keys()->all());
         $this->assertSame(['Milk', null], [$rows[101]['category_name'], $rows[105]['category_name']]);
-        $this->assertStringContainsString('50', $rows[101]['price_text']);
+        $this->assertEquals(50, $rows[101]['price']);
         $this->assertSame([['VAT (14%)'], []], [$rows[101]['taxes'], $rows[102]['taxes']]);
     }
 

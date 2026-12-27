@@ -28,6 +28,7 @@ abstract class VendorApiTestCase extends TestCase
         'stores' => 'name vendor_id module_id zone_id status item_section store_business_model self_delivery_system sub_self_delivery logo email phone package_id slug delivery_time schedule_order',
         'store_configs' => 'store_id minimum_stock_for_warning',
         'store_feeds' => 'store_id mode',
+        'store_feed_products' => 'store_feed_id barcode item_id',
         'zones' => 'name status',
         'items' => 'name description store_id module_id category_id category_ids unit_id price stock variations food_variations add_ons attributes choice_options discount discount_type image images status is_approved organic recommended slug tax tax_type veg available_time_starts available_time_ends available_again_at unavailable_since maximum_cart_quantity is_halal catalog_product_id barcode',
         'temp_products' => 'item_id name store_id module_id category_id category_ids image images variations food_variations add_ons attributes choice_options price discount discount_type tax tax_type is_rejected tag_ids nutrition_ids allergy_ids generic_ids unit_id status',

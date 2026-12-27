@@ -19,6 +19,9 @@ class MenuController extends Controller
     private const MAX_IDS = 100000;
     private const MAX_COUNTS = 200;
 
+    /** Which lists there are; the dashboard has more. */
+    protected const FILTERS = StoreMenuService::FILTERS;
+
     protected const RULE = [
         'category_id' => 'nullable|integer|min:0',
         'search' => 'nullable|string|max:255',
@@ -38,7 +41,7 @@ class MenuController extends Controller
     public function items(Request $request): JsonResponse
     {
         if ($refused = $this->invalid($request->all(), self::RULE + [
-            'filter' => ['nullable', Rule::in(StoreMenuService::FILTERS)],
+            'filter' => ['nullable', Rule::in(static::FILTERS)],
             'page' => 'nullable|integer|min:1',
             'ids' => 'nullable|string|max:1000',
         ])) {
@@ -59,19 +62,9 @@ class MenuController extends Controller
      */
     public function status(Request $request): JsonResponse
     {
-        $all = $request->input('all');
-        if ($refused = $this->invalid($request->only(['status', 'for', 'expected', 'all']) + ['ids_sent' => is_array($request->input('ids'))], [
+        if ($refused = $this->invalid($request->only(['status', 'for']), [
             'status' => 'required|boolean',
             'for' => ['nullable', Rule::in(ItemAvailabilityService::FOR_OPTIONS)],
-            'all' => 'nullable|array',
-            'all.category_id' => self::RULE['category_id'],
-            'all.search' => self::RULE['search'],
-            'all.countable' => self::RULE['countable'],
-            'all.sub_category_id' => self::RULE['sub_category_id'],
-            'all.type' => self::RULE['type'],
-            'all.filter' => ['nullable', Rule::in(StoreMenuService::FILTERS)],
-            'expected' => 'required_with:all|integer|min:0',
-            'ids_sent' => $all === null ? 'accepted' : 'declined',
         ])) {
             return $refused;
         }
@@ -79,20 +72,11 @@ class MenuController extends Controller
         if (!$store->item_section && $store->product_uploaad_check === 'commission') {
             return $this->refuse('unauthorized', 'messages.permission_denied');
         }
-
         $menu = $this->menu($request);
-        if ($all !== null) {
-            $ids = $menu->idsMatching($this->rule($all), $this->ids($request->input('except', [])));
-            if (count($ids) !== (int) $request->expected) {
-                return $this->refuse('changed', 'messages.menu_changed_since', 409, ['matching' => count($ids)]);
-            }
-        } else {
-            $ids = $this->ids($request->input('ids'));
-            if (count($ids) > self::MAX_IDS) {
-                return $this->refuse('ids', 'messages.not_found');
-            }
+        $ids = $this->chosen($request, $menu);
+        if ($ids instanceof JsonResponse) {
+            return $ids;
         }
-
         $done = $menu->setStatus($ids, $request->boolean('status'), $request->input('for') ?: 'manual');
         if ($done === null) {
             return $this->refuse('unauthorized', 'messages.Your_current_package_doesnot_allow_to_activate_more_then_allocated_items_in_your_package');
@@ -101,6 +85,33 @@ class MenuController extends Controller
             'changed_ids' => $done['ids'],
             'available_again_at' => $done['available_again_at']?->toIso8601String(),
         ]);
+    }
+
+    /** The ids in `ids`, or those that `all`, `except` and `expected` stand for; an answer when they are not right. */
+    protected function chosen(Request $request, StoreMenuService $menu): array|JsonResponse
+    {
+        $all = $request->input('all');
+        if ($refused = $this->invalid($request->only(['expected', 'all']) + ['ids_sent' => is_array($request->input('ids'))], [
+            'all' => 'nullable|array',
+            'all.category_id' => self::RULE['category_id'],
+            'all.search' => self::RULE['search'],
+            'all.countable' => self::RULE['countable'],
+            'all.sub_category_id' => self::RULE['sub_category_id'],
+            'all.type' => self::RULE['type'],
+            'all.filter' => ['nullable', Rule::in(static::FILTERS)],
+            'expected' => 'required_with:all|integer|min:0',
+            'ids_sent' => $all === null ? 'accepted' : 'declined',
+        ])) {
+            return $refused;
+        }
+        if ($all !== null) {
+            $ids = $menu->idsMatching($this->rule($all), $this->ids($request->input('except', [])));
+
+            return count($ids) === (int) $request->expected ? $ids : $this->refuse('changed', 'messages.menu_changed_since', 409, ['matching' => count($ids)]);
+        }
+        $ids = $this->ids($request->input('ids'));
+
+        return count($ids) > self::MAX_IDS ? $this->refuse('ids', 'messages.not_found') : $ids;
     }
 
     /** {counts: [{id, stock}, ...]}, at most 200 in one call. */

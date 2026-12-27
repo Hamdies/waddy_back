@@ -6,6 +6,7 @@ use App\Services\StoreMenuService;
 use App\Support\StoreOwned;
 use Carbon\Carbon;
 use App\Models\Tag;
+use App\Models\Unit;
 use App\Models\Item;
 use App\Models\Brand;
 use App\Models\Review;
@@ -20,6 +21,8 @@ use Illuminate\Http\Request;
 use App\Models\FlashSaleItem;
 use App\CentralLogics\Helpers;
 use App\Services\CatalogService;
+use App\Services\StorePriceService;
+use App\Services\StoreProductAdd;
 use App\Services\ItemImportService;
 use App\Services\SheetDownload;
 use App\Models\CommonCondition;
@@ -882,6 +885,9 @@ class ItemController extends Controller
         $product->translations()->delete();
         $product?->taxVats()->delete();
         $product->delete();
+        if ($request->expectsJson()) {
+            return response()->json(['id' => (int) $request->id]);
+        }
         Toastr::success('Item removed!');
         return back();
     }
@@ -971,13 +977,22 @@ class ItemController extends Controller
     private function menuPage(bool $counting)
     {
         $store = Helpers::get_store_data();
+        $type = $store->module->module_type;
+        $tax = Helpers::getTaxSystemType();
 
         return view('vendor-views.product.list', [
             'counting' => $counting,
-            'storeId' => $store->id,
-            'showVeg' => $store->module->module_type === 'food' && config('toggle_veg_non_veg'),
-            'showStock' => (bool) config("module.{$store->module->module_type}.stock"),
-            'showTax' => !$counting && Helpers::getTaxSystemType(false)['productWiseTax'],
+            'store' => $store,
+            'type' => $type,
+            'showVeg' => $type === 'food' && config('toggle_veg_non_veg'),
+            'showStock' => (bool) config("module.$type.stock"),
+            // null: adding is possible
+            'whyNoAdd' => $counting ? null : (new StoreProductAdd($store))->refusal(),
+            'categories' => $counting ? collect() : StoreProductAdd::categories($store),
+            'units' => !$counting && config("module.$type.unit") ? Unit::orderBy('unit')->get() : collect(),
+            'taxes' => $tax['productWiseTax'] ? $tax['taxVats'] : [],
+            'languages' => MenuController::otherLanguages(),
+            'lastPrices' => $counting ? null : (new StorePriceService($store))->last(),
         ]);
     }
 

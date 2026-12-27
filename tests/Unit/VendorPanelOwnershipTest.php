@@ -184,8 +184,13 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
                 $t->string($column)->nullable();
             }
         });
+        Schema::hasTable('currencies') || Schema::create('currencies', function ($t) {
+            $t->id();
+            $t->string('currency_code')->nullable();
+            $t->string('currency_symbol')->nullable();
+        });
         $this->panel('GET', 'item/stock-count')->assertOk()->assertSee('stock-count.js', false)->assertSee('id="count_save"', false);
-        $this->panel('GET', 'item/list')->assertOk()->assertSee('window.vendorMenu', false)->assertDontSee('id="menu_type"', false);
+        $this->panel('GET', 'item/list')->assertOk()->assertSee('wp-config', false)->assertDontSee('id="wp-type"', false);
     }
 
     public function test_a_store_cannot_change_a_setting_that_is_not_a_switch(): void

@@ -70,6 +70,8 @@ body.wd:has(#cart) .wd-new { inset-inline: calc(var(--wd-nav) + 24px) auto; }  /
 [dir=rtl] .wd-new { padding: 10px 18px 10px 10px; }
 .wd-new a { min-height: 46px; padding: 0 22px; display: flex; align-items: center; border: 1.5px solid var(--wd-teal); border-radius: 14px; background: var(--wd-mint); box-shadow: 0 2px 0 var(--wd-teal); color: var(--wd-teal); font-weight: 800; }
 .wd-toast { position: fixed; z-index: 1070; inset: auto auto 24px 50%; width: max-content; margin: 0; border: 0; transform: translateX(-50%); max-width: calc(100vw - 32px); padding: 14px 20px; border-radius: 14px; background: var(--wd-ink); color: #fff; font-weight: 500; }
+.wd-toast button { min-height: 32px; margin: -6px 0; margin-inline: 14px -8px; padding: 0 10px; border: 0; border-radius: 9px; background: none; color: var(--wd-mint); font: 800 14px var(--wd-font); cursor: pointer; }
+.wd-toast button:hover { background: rgba(255, 255, 255, .14); }
 
 /* Search */
 .wd-dialog { width: 640px; max-width: calc(100vw - 32px); max-height: min(620px, calc(100vh - 96px)); margin: 64px auto auto; padding: 14px; border: 0; border-radius: 20px; background: #fff; box-shadow: 0 20px 60px rgba(12, 40, 38, .3); }

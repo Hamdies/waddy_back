@@ -26,6 +26,8 @@ use Illuminate\Support\Facades\DB;
 class StoreMenuService
 {
     public const FILTERS = ['all', 'available', 'low', 'out'];
+    /** The dashboard's list has these too: no stock, switched off by hand, no sales lately, no photo. */
+    public const PANEL_FILTERS = [...self::FILTERS, 'ran_out', 'hidden', 'unsold', 'no_photo'];
     public const PER_PAGE = 50;
     /** Category id for products without a category. */
     public const OTHER = 0;
@@ -33,6 +35,8 @@ class StoreMenuService
     private const CHUNK = 1000;
     /** How `items.variations` says a product has none, besides NULL. */
     private const NO_VARIATIONS = ['', '[]', 'null'];
+    /** What `items.image` is without a photo, besides NULL. */
+    public const NO_PHOTO = ['', 'def.png'];
 
     /** @var array<int, int>|null used category id => the top category it is shown under */
     private ?array $tops = null;
@@ -62,26 +66,29 @@ class StoreMenuService
     /**
      * Counts for the filter buttons and each category, in the store's own order.
      *
-     * @param  bool  $withSubs  also each category's used subcategories, as `subs`
+     * @param  bool  $withSubs  for the dashboard: also each category's used subcategories, as `subs`, and its own filters
      */
     public function summary(?string $search = null, bool $countable = false, ?string $type = null, bool $withSubs = false): array
     {
         $lowAt = $this->lowAt();
         $low = $lowAt === null ? '0' : "items.status = 1 AND COALESCE(items.stock, 0) <= $lowAt";
+        $noStock = $lowAt === null ? '0' : 'COALESCE(items.stock, 0) <= 0';
+        $keys = ['total', 'available', 'low', ...($withSubs ? ['ran_out', 'hidden'] : [])];
         $rows = $this->matching(['search' => $search, 'countable' => $countable, 'type' => $type])
-            ->selectRaw("items.category_id, COUNT(*) AS total, SUM(items.status = 1) AS available, SUM($low) AS low")
+            ->selectRaw("items.category_id, COUNT(*) AS total, SUM(items.status = 1) AS available, SUM($low) AS low"
+                . ($withSubs ? ", SUM($noStock) AS ran_out, SUM(items.status = 0 AND NOT ($noStock)) AS hidden" : ''))
             ->groupBy('items.category_id')->toBase()->get();
 
         $categories = $this->categoriesOf($rows->pluck('category_id')->filter()->all());
         $counts = $subs = [];
         foreach ($rows as $row) {
             $top = $this->topOf($row->category_id, $categories);
-            foreach (['total', 'available', 'low'] as $key) {
+            foreach ($keys as $key) {
                 $counts[$top][$key] = ($counts[$top][$key] ?? 0) + (int) $row->$key;
             }
             if ($withSubs && $top !== self::OTHER && $top !== (int) $row->category_id) {
-                $subs[$top][] = ['id' => (int) $row->category_id, 'name' => $categories->get($row->category_id)->name,
-                    'total' => (int) $row->total, 'available' => (int) $row->available, 'low' => (int) $row->low, 'out' => $row->total - $row->available];
+                $subs[$top][] = ['id' => (int) $row->category_id, 'name' => $categories->get($row->category_id)->name]
+                    + array_map(intval(...), array_intersect_key((array) $row, array_flip($keys))) + ['out' => $row->total - $row->available];
             }
         }
 
@@ -99,6 +106,7 @@ class StoreMenuService
             'available' => $sum('available'),
             'low' => $sum('low'),
             'out' => $sum('out'),
+            ...($withSubs ? ['ran_out' => $sum('ran_out'), 'hidden' => $sum('hidden')] : []),
             'low_at' => $lowAt,
             'low_names' => $sum('low') ? $this->lowNames() : [],
             // Stock count is offered when at least one product has a single stock number.
@@ -170,13 +178,18 @@ class StoreMenuService
         }
 
         $filter = $rule['filter'] ?? 'all';
-        $lowAt = $filter === 'low' ? $this->lowAt() : null;
+        $lowAt = in_array($filter, ['low', 'ran_out', 'hidden'], true) ? $this->lowAt() : null;
         match ($filter) {
             'available' => $query->where('items.status', 1),
             'out' => $query->where('items.status', 0),
             'low' => $lowAt === null
                 ? $query->whereRaw('1 = 0')
                 : $query->where('items.status', 1)->where(fn ($q) => $q->where('items.stock', '<=', $lowAt)->orWhereNull('items.stock')),
+            'ran_out' => $lowAt === null ? $query->whereRaw('1 = 0') : $query->whereRaw('COALESCE(items.stock, 0) <= 0'),
+            'hidden' => $query->where('items.status', 0)->when($lowAt !== null, fn ($q) => $q->where('items.stock', '>', 0)),
+            'unsold' => $query->where('items.status', 1)->where('items.created_at', '<', now()->subDays(StoreStockSpeed::UNSOLD_DAYS))
+                ->whereIntegerNotInRaw('items.id', (new StoreStockSpeed($this->store))->soldLately()),
+            'no_photo' => $query->where(fn ($q) => $q->whereNull('items.image')->orWhereIn('items.image', self::NO_PHOTO)),
             default => null,
         };
 
@@ -184,6 +197,10 @@ class StoreMenuService
             $query->where(fn ($q) => $q->whereNull('items.variations')->orWhereIn('items.variations', self::NO_VARIATIONS));
         }
 
+        // A barcode that is known finds its product and nothing else.
+        if ($scanned = $this->withBarcode($rule['search'] ?? null)) {
+            return $query->whereIntegerInRaw('items.id', $scanned);
+        }
         // Every word, in the name as saved or in any of its translations.
         foreach (SearchQuery::fromString($rule['search'] ?? null)->terms() as $term) {
             $like = SearchQuery::contains($term);
@@ -254,14 +271,31 @@ class StoreMenuService
     /** The first few products with these words in their name, or with this barcode. */
     public function find(string $search, int $limit): array
     {
-        if (preg_match('/^\d{6,}$/', $search)) {
-            $found = $this->products()->whereIn('items.catalog_product_id', DB::table('catalog_products')->where('barcode', $search)->select('id'))->limit($limit)->toBase()->pluck('items.id')->all();
-            if ($found) {
-                return $this->rows($found);
-            }
-        }
-
         return SearchQuery::fromString($search)->isEmpty() ? [] : $this->rows($this->matching(['search' => $search])->orderByDesc('items.id')->limit($limit)->toBase()->pluck('items.id')->all());
+    }
+
+    /** Ids of this store's products with this barcode: typed when they were added, in the catalogue, or in the till's file. */
+    public function withBarcode(?string $typed): array
+    {
+        $barcodes = self::barcodes($typed);
+        if (!$barcodes) {
+            return [];
+        }
+        $products = $this->products()->select('items.id')->toBase();
+
+        return (clone $products)->whereIn('items.barcode', $barcodes)->pluck('id')
+            ->merge((clone $products)->whereIn('items.catalog_product_id', DB::table('catalog_products')->whereIn('barcode', $barcodes)->select('id'))->pluck('id'))
+            ->merge((clone $products)->whereIn('items.id', DB::table('store_feed_products')->join('store_feeds', 'store_feeds.id', '=', 'store_feed_products.store_feed_id')
+                ->where('store_feeds.store_id', $this->store->id)->whereIn('store_feed_products.barcode', $barcodes)->whereNotNull('item_id')->select('item_id'))->pluck('id'))
+            ->unique()->values()->all();
+    }
+
+    /** The ways the same barcode is written, the one we save first; none when it is not a barcode. Zeros in front come and go between scanners. */
+    public static function barcodes(?string $typed): array
+    {
+        $plain = preg_match('/^[\p{Nd}\s-]{6,40}$/u', trim((string) $typed)) ? StoreFeedReader::barcode($typed) : null;
+
+        return $plain === null || strlen($plain) < 5 ? [] : [$plain, "0$plain", "00$plain", "000$plain"];
     }
 
     /** The two lowest, for the "running low" banner. */

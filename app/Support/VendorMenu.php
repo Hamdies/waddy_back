@@ -63,7 +63,7 @@ class VendorMenu
             ],
             'products' => [
                 $page($items, 'items', 'vendor.item.list'),
-                $page($items, 'item_add', 'vendor.item.add-new'),
+                $page($items, 'item_add', 'vendor.item.list', ['add' => 1]),
                 $page($items && config("module.$type.stock"), 'stock_count', 'vendor.item.stock-count'),
                 $page($can('category'), 'categories', 'vendor.category.add'),
                 $page($can('category'), 'sub_categories', 'vendor.category.add-sub-category'),
@@ -113,7 +113,10 @@ class VendorMenu
     {
         $url = route($route, $with);
 
-        return ['key' => $key, 'url' => $url, 'active' => $key === 'orders_history' ? self::inHistory() : request()->url() === strtok($url, '?')];
+        // Adding opens over the list: found in the search window, no tab of its own.
+        $tab = $key !== 'item_add';
+
+        return ['key' => $key, 'url' => $url, 'tab' => $tab, 'active' => $tab && ($key === 'orders_history' ? self::inHistory() : request()->url() === strtok($url, '?'))];
     }
 
     /** Plans are a page only where the platform sells them or the store has one. */

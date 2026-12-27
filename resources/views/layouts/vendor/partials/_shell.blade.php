@@ -103,7 +103,7 @@
     <div class="wd-alert" id="wd-alert" role="alert" hidden><span></span><button type="button">{{ __('panel.sound_fix') }}</button></div>
     @if ($wdHere && count($wdHere['pages']) > 1 && !request()->routeIs('vendor.section'))
         <nav class="wd-tabs" aria-label="{{ __('panel.pages', ['name' => $wdName($wdHere['key'])]) }}">
-            @foreach ($wdHere['pages'] as $wdPage)
+            @foreach (array_filter($wdHere['pages'], fn ($wdPage) => $wdPage['tab']) as $wdPage)
                 <a href="{{ $wdPage['url'] }}" @if ($wdPage['active']) aria-current="page" @endif>{{ __('panel.' . $wdPage['key']) }}</a>
             @endforeach
         </nav>
