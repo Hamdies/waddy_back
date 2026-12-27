@@ -2,125 +2,129 @@
 
 namespace App\Http\Controllers\Vendor;
 
+use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
-use Brian2694\Toastr\Facades\Toastr;
+use App\Support\StoreWords;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use App\CentralLogics\Helpers;
-use App\Models\Translation;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
+/** RD-6: the store as customers see it: name, pictures, announcement, and how a shared link looks. */
 class RestaurantController extends Controller
 {
+    private const PICTURE = 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048';
+
     public function view()
     {
-        $shop = Helpers::get_store_data();
-        return view('vendor-views.shop.shopInfo', compact('shop'));
-    }
-
-    public function edit()
-    {
         $store = Helpers::get_store_data();
-        $shop = Store::withoutGlobalScope('translate')->findOrFail($store['id']);
-        return view('vendor-views.shop.edit', compact('shop'));
+
+        return view('vendor-views.store.page', [
+            'store' => $store,
+            'texts' => collect(['name', 'address', 'meta_title', 'meta_description'])->mapWithKeys(fn ($field) => [$field => StoreWords::written($store, $field)])->all(),
+            'commission' => $store->store_business_model === 'commission' ? (float) ($store->comission ?? Helpers::get_business_settings('admin_commission', false)) : null,
+        ]);
     }
 
-    public function update(Request $request)
+    public function update(Request $request): JsonResponse
     {
-        $request->validate([
-            'name' => 'required',
-            'name.0' => 'required',
-            'address' => 'nullable|max:1000',
-            'contact' => 'required|regex:/^([0-9\s\-\+\(\)]*)$/|min:10|max:20|unique:stores,phone,'.Helpers::get_store_id(),
-        ], [
-            'f_name.required' => translate('messages.first_name_is_required'),
-            'name.0.required'=>translate('default_name_is_required'),
-        ]);
-        $shop = Store::findOrFail(Helpers::get_store_id());
-        $shop->name = $request->name[array_search('default', $request->lang)];
-        $shop->address = $request->address[array_search('default', $request->lang)];
-        $shop->phone = $request->contact;
-
-        $shop->logo = $request->has('image') ? Helpers::update('store/', $shop->logo, 'png', $request->file('image')) : $shop->logo;
-
-        $shop->cover_photo = $request->has('photo') ? Helpers::update('store/cover/', $shop->cover_photo, 'png', $request->file('photo')) : $shop->cover_photo;
-
-        $shop->save();
-
-        $default_lang = str_replace('_', '-', app()->getLocale());
-        foreach($request->lang as $index=>$key)
-        {
-            if($default_lang == $key && !($request->name[$index])){
-                if ($key != 'default') {
-                    Translation::updateOrInsert(
-                        [
-                            'translationable_type' => 'App\Models\Store',
-                            'translationable_id' => $shop->id,
-                            'locale' => $key,
-                            'key' => 'name'
-                        ],
-                        ['value' => $shop->name]
-                    );
-                }
-            }else{
-
-                if ($request->name[$index] && $key != 'default') {
-                    Translation::updateOrInsert(
-                        ['translationable_type'  => 'App\Models\Store',
-                            'translationable_id'    => $shop->id,
-                            'locale'                => $key,
-                            'key'                   => 'name'],
-                        ['value'                 => $request->name[$index]]
-                    );
-                }
-            }
-            if($default_lang == $key && !($request->address[$index])){
-                if ($key != 'default') {
-                    Translation::updateOrInsert(
-                        [
-                            'translationable_type' => 'App\Models\Store',
-                            'translationable_id' => $shop->id,
-                            'locale' => $key,
-                            'key' => 'address'
-                        ],
-                        ['value' => $shop->address]
-                    );
-                }
-            }else{
-
-                if ($request->address[$index] && $key != 'default') {
-                    Translation::updateOrInsert(
-                        ['translationable_type'  => 'App\Models\Store',
-                            'translationable_id'    => $shop->id,
-                            'locale'                => $key,
-                            'key'                   => 'address'],
-                        ['value'                 => $request->address[$index]]
-                    );
-                }
-            }
+        $store = $this->store();
+        $validator = Validator::make($request->all(), [
+            'name_en' => 'required_without:name_ar|nullable|string|max:191',
+            'name_ar' => 'nullable|string|max:191',
+            'address_en' => 'nullable|string|max:1000',
+            'address_ar' => 'nullable|string|max:1000',
+            'phone' => ['required', 'regex:/^[0-9\s\-\+\(\)]*$/', 'min:10', 'max:20', "unique:stores,phone,$store->id"],
+            'logo' => self::PICTURE,
+            'cover_photo' => self::PICTURE,
+        ], ['name_en.*' => __('panel.shop_wrong_name'), 'phone.unique' => __('panel.shop_wrong_taken'), 'phone.*' => __('panel.shop_wrong_phone'), 'logo.*' => __('panel.picture_wrong'), 'cover_photo.*' => __('panel.picture_wrong')]);
+        if ($validator->fails()) {
+            return $this->wrong($validator->errors()->first());
         }
 
-        if($shop->vendor->userinfo) {
-            $userinfo = $shop->vendor->userinfo;
-            $userinfo->f_name = $shop->name;
-            $userinfo->image = $shop->logo;
-            $userinfo->save();
+        $store->phone = $request->input('phone');
+        foreach (['logo' => 'store/', 'cover_photo' => 'store/cover/'] as $picture => $folder) {
+            if ($request->hasFile($picture)) {
+                $store->$picture = Helpers::update($folder, $store->getRawOriginal($picture), 'png', $request->file($picture));
+            }
         }
+        DB::transaction(function () use ($store, $request) {
+            foreach (['name', 'address'] as $field) {
+                StoreWords::write($store, $field, ['en' => $request->input("{$field}_en"), 'ar' => $request->input("{$field}_ar")]);
+            }
+            $store->save();
+            // Customers see this name and picture in the chat.
+            if ($person = $store->vendor?->userinfo) {
+                $person->f_name = $store->getAttributes()['name'];
+                $person->image = $store->logo;
+                $person->save();
+            }
+        });
 
-        Toastr::success(translate('messages.store_data_updated'));
-        return redirect()->route('vendor.shop.view');
+        return response()->json(['message' => __('panel.shop_saved')]);
     }
 
-    public function update_message(Request $request)
+    public function update_message(Request $request): JsonResponse
     {
-        $request->validate([
-            'announcement_message' => 'required|max:255',
-        ]);
-        $shop = Store::findOrFail(Helpers::get_store_id());
-        $shop->announcement_message = $request->announcement_message;
-        $shop->save();
+        $text = trim((string) (is_string($request->input('announcement_message')) ? $request->input('announcement_message') : ''));
+        if (mb_strlen($text) > 255) {
+            return $this->wrong(__('panel.announcement_wrong_long'));
+        }
+        $store = $this->store();
+        $store->announcement_message = $text === '' ? null : $text;
+        // Written to be read: a new one is shown at once, an empty one is not shown.
+        $store->announcement = $text === '' ? 0 : ($store->getOriginal('announcement_message') ? $store->announcement : 1);
+        $store->save();
 
-        Toastr::success(translate('messages.store_data_updated'));
-        return redirect()->route('vendor.shop.view');
+        return response()->json(['message' => __($text === '' ? 'panel.announcement_gone' : ($store->announcement ? 'panel.announcement_shown' : 'panel.announcement_kept'))]);
     }
 
+    public function announcement(Request $request): JsonResponse
+    {
+        $on = (int) $request->validate(['status' => 'required|boolean'])['status'];
+        $store = $this->store();
+        if ($on && !$store->announcement_message) {
+            return $this->wrong(__('panel.announcement_wrong_empty'));
+        }
+        $store->announcement = $on;
+        $store->save();
+
+        return response()->json(['message' => __($on ? 'panel.announcement_shown' : 'panel.announcement_hidden')]);
+    }
+
+    /** The title, text and picture of the store's link in search results and chats. */
+    public function link(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'meta_title_en' => 'nullable|string|max:100', 'meta_title_ar' => 'nullable|string|max:100',
+            'meta_description_en' => 'nullable|string|max:1000', 'meta_description_ar' => 'nullable|string|max:1000',
+            'meta_image' => self::PICTURE,
+        ], ['meta_image.*' => __('panel.picture_wrong')]);
+        if ($validator->fails()) {
+            return $this->wrong($validator->errors()->first());
+        }
+        $store = $this->store();
+        if ($request->hasFile('meta_image')) {
+            $store->meta_image = Helpers::update('store/', $store->getRawOriginal('meta_image'), 'png', $request->file('meta_image'));
+        }
+        DB::transaction(function () use ($store, $request) {
+            foreach (['meta_title', 'meta_description'] as $field) {
+                StoreWords::write($store, $field, ['en' => $request->input("{$field}_en"), 'ar' => $request->input("{$field}_ar")]);
+            }
+            $store->save();
+        });
+
+        return response()->json(['message' => __('panel.set_saved')]);
+    }
+
+    private function store(): Store
+    {
+        return Store::withoutGlobalScope('translate')->findOrFail(Helpers::get_store_id());
+    }
+
+    private function wrong(string $message): JsonResponse
+    {
+        return response()->json(['message' => $message], 422);
+    }
 }

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1\Vendor;
 
-use App\CentralLogics\AkedlyGateway;
 use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
 use App\Models\EmployeeRole;
@@ -49,19 +48,18 @@ class StoreTeamController extends Controller
             return $denied;
         }
 
-        $phone = AkedlyGateway::normalize_phone($request->phone);
-        $candidates = $this->phoneCandidates($phone);
-        if (VendorEmployee::whereIn('phone', $candidates)->exists() || Vendor::whereIn('phone', $candidates)->exists()) {
+        $phone = StoreTeamService::phone($request->phone);
+        if (StoreTeamService::phoneTaken($phone)) {
             return $this->error('phone', translate('messages.team_phone_taken'), 409);
         }
 
-        [$first, $last] = array_pad(explode(' ', trim(preg_replace('/\s+/', ' ', $request->name)), 2), 2, null);
+        [$first, $last] = StoreTeamService::splitName($request->name);
         $e = new VendorEmployee();
         $e->f_name = $first;
         $e->l_name = $last;
         $e->phone = $phone;
         // Staff sign in by phone; the panel still needs a unique email and a password.
-        $e->email = 'staff-' . ltrim($phone, '+') . '@staff.waddyapp.com';
+        $e->email = StoreTeamService::placeholderEmail($phone);
         $e->password = bcrypt(Str::random(32));
         $e->employee_role_id = $role->id;
         $e->vendor_id = $request['vendor']->id;
@@ -172,9 +170,8 @@ class StoreTeamController extends Controller
             return $this->error('role', translate('messages.team_own_role'), 403);
         }
 
-        $keep = StoreTeamService::unmapped(StoreTeamService::modulesOf($id ? $role : null));
-        $modules = StoreTeamService::toModules($request->perms ?? [], $keep);
-        if ($me && array_diff($modules, StoreTeamService::modulesOf($me->role))) {
+        $modules = StoreTeamService::apply(StoreTeamService::modulesOf($id ? $role : null), $request->perms ?? []);
+        if (!StoreTeamService::mayGive($me, $modules)) {
             return $this->error('role', translate('messages.team_more_than_you'), 403);
         }
 
@@ -216,21 +213,10 @@ class StoreTeamController extends Controller
     /** An employee can only give a role with nothing more than their own. */
     private function exceeds(Request $request, EmployeeRole $role)
     {
-        $me = $request['vendor_employee'];
-        if ($me && array_diff(StoreTeamService::modulesOf($role), StoreTeamService::modulesOf($me->role))) {
+        if (!StoreTeamService::mayGive($request['vendor_employee'], StoreTeamService::modulesOf($role))) {
             return $this->error('role', translate('messages.team_more_than_you'), 403);
         }
         return null;
-    }
-
-    private function phoneCandidates(string $phone): array
-    {
-        $digits = ltrim($phone, '+');
-        $candidates = [$phone, $digits];
-        if (str_starts_with($digits, '20')) {
-            $candidates[] = '0' . substr($digits, 2);
-        }
-        return $candidates;
     }
 
     private function error(string $code, string $message, int $status)

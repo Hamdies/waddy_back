@@ -23,7 +23,9 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
         'messages' => 'conversation_id sender_id message is_seen',
         'campaigns' => 'title status module_id',
         'campaign_store' => 'campaign_id store_id campaign_status',
-        'employee_roles' => 'store_id name modules status',
+        'employee_roles' => 'store_id name modules status system_key',
+        'store_holidays' => 'store_id first_day last_day closed_at',
+        'store_devices' => 'vendor_id vendor_employee_id fcm_token',
         'subscription_transactions' => 'store_id package_id price',
         'subscription_billing_and_refund_histories' => 'store_id amount transaction_type is_success',
         'd_m_reviews' => 'delivery_man_id user_id rating comment status',
@@ -44,8 +46,8 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
                 $t->timestamps();
             });
         }
-        foreach (['stores' => ['active_offers', 'commission', 'comission', 'cutlery', 'reviews_section', 'minimum_order', 'gst', 'meta_title', 'meta_image'], 'delivery_men' => ['earning'], 'coupons' => ['status', 'coupon_type', 'discount_type', 'discount', 'max_discount', 'min_purchase', 'start_date', 'expire_date', 'limit', 'total_limit', 'total_uses'], 'discounts' => ['store_offer_id'],
-            'vendor_employees' => ['f_name', 'l_name', 'email', 'phone', 'password', 'employee_role_id', 'is_logged_in'], 'items' => ['module_type']] as $table => $columns) {
+        foreach (['stores' => ['active_offers', 'commission', 'comission', 'cutlery', 'reviews_section', 'minimum_order', 'delivery', 'take_away', 'gst', 'meta_title', 'meta_image'], 'delivery_men' => ['earning'], 'coupons' => ['status', 'coupon_type', 'discount_type', 'discount', 'max_discount', 'min_purchase', 'start_date', 'expire_date', 'limit', 'total_limit', 'total_uses'], 'discounts' => ['store_offer_id'],
+            'vendor_employees' => ['f_name', 'l_name', 'email', 'phone', 'password', 'employee_role_id', 'is_logged_in', 'firebase_token', 'remember_token', 'login_remember_token'], 'items' => ['module_type']] as $table => $columns) {
             foreach ($columns as $column) {
                 Schema::hasColumn($table, $column) || Schema::table($table, fn ($t) => $t->string($column)->nullable());
             }
@@ -61,6 +63,8 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
             DB::table('user_infos')->insert(['id' => 10 + $id, 'user_id' => $id]);
             DB::table('conversations')->insert(['id' => $id, 'sender_id' => $id, 'receiver_id' => 10 + $id, 'unread_message_count' => 3]);
             DB::table('employee_roles')->insert(['id' => $id, 'store_id' => $id, 'name' => "R$id", 'status' => 1]);
+            DB::table('vendor_employees')->insert(['id' => $id, 'vendor_id' => $id, 'store_id' => $id, 'employee_role_id' => $id, 'f_name' => 'E', 'email' => "e$id@x.test", 'phone' => "+2010000000$id", 'password' => 'x', 'status' => 1]);
+            DB::table('store_holidays')->insert(['id' => $id, 'store_id' => $id, 'first_day' => '2099-01-01', 'last_day' => '2099-01-02']);
             DB::table('subscription_transactions')->insert(['id' => $id, 'store_id' => $id, 'package_id' => 1]);
             DB::table('store_offers')->insert(['id' => $id, 'store_id' => $id, 'type' => 'free_delivery', 'value' => 0, 'min_order' => 100, 'start_date' => now()->subDay()->toDateString(), 'end_date' => now()->addWeek()->toDateString(), 'start_time' => '00:00:00', 'end_time' => '23:59:59', 'status' => 'active']);
         }
@@ -125,9 +129,14 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
             'plan buy' => ['POST', 'subscription/package-buy', ['package_id' => 1, 'store_id' => '{id}', 'payment_gateway' => 'wallet'], false],
             'plan invoice' => ['GET', 'subscription/invoice/{id}', [], false],
             'offer pause' => ['POST', 'offers/{id}/status', ['status' => 'paused'], true],
-            'store setup' => ['POST', 'business-settings/update-setup/{id}', ['minimum_order' => 9], false],
-            'store search text' => ['POST', 'business-settings/update-meta-data/{id}', ['meta_title' => ['N'], 'meta_description' => ['D'], 'lang' => ['default']], false],
-            'store switch' => ['GET', 'business-settings/toggle-settings-status/{id}/1/cutlery', [], true],
+            'store setup' => ['POST', 'business-settings/update-setup/{id}', ['part' => 'min_order', 'minimum_order' => 9], true],
+            'store switch' => ['POST', 'business-settings/switch/{id}/take_away', ['status' => 1], true],
+            'days off' => ['DELETE', 'business-settings/holidays/{id}', [], true],
+            'team member' => ['POST', 'employee/update/{id}', ['name' => 'New Name', 'phone' => '01012345678', 'role_id' => '{id}'], true],
+            'team access' => ['POST', 'employee/status/{id}', ['status' => 0], true],
+            'team removal' => ['DELETE', 'employee/delete/{id}', [], true],
+            'role' => ['POST', 'custom-role/update/{id}', ['name' => 'New role', 'parts' => ['orders']], true],
+            'role removal' => ['DELETE', 'custom-role/delete/{id}', [], false],
             'product stock window' => ['GET', 'item/get-stock', ['id' => '{id}'], false],
             'collected cash payment' => ['POST', 'wallet/make-collected-cash-payment', ['store_id' => '{id}', 'payment_gateway' => 'x', 'amount' => 5], false],
         ];
@@ -195,9 +204,8 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
     {
         $before = $this->snapshot();
         foreach (['comission', 'vendor_id', 'store_business_model', 'status'] as $column) {
-            $this->panel('GET', "business-settings/toggle-settings-status/1/0/$column")->assertStatus(404);
+            $this->panel('POST', "business-settings/switch/1/$column", ['status' => 0])->assertStatus(404);
         }
-        $this->panel('GET', 'business-settings/toggle-settings-status/1/7/cutlery')->assertStatus(404);
         $this->assertEquals($before, $this->snapshot());
     }
 
@@ -240,12 +248,10 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
 
     public function test_an_employee_gets_only_a_role_of_the_store(): void
     {
-        $input = fn (int $role) => ['f_name' => 'E', 'email' => 'e@x.test', 'phone' => '+201234567890', 'role_id' => $role];
-        DB::table('vendor_employees')->insert(['id' => 1, 'vendor_id' => 1, 'store_id' => 1, 'employee_role_id' => 1, 'password' => 'x']);
-
-        $this->post('/vendor-panel/employee/update/1', $input(2))->assertSessionHasErrors('role_id');
-        $this->post('/vendor-panel/employee/update/1', $input(1))->assertSessionHasNoErrors();
-        $this->assertSame('E', DB::table('vendor_employees')->where('id', 1)->value('f_name'));
+        $input = fn (int $role) => ['name' => 'Eman Ali', 'phone' => '01012345678', 'role_id' => $role];
+        $this->postJson('/vendor-panel/employee/update/1', $input(2))->assertStatus(422);
+        $this->postJson('/vendor-panel/employee/update/1', $input(1))->assertOk();
+        $this->assertSame('Eman', DB::table('vendor_employees')->where('id', 1)->value('f_name'));
     }
 
     public function test_a_paid_withdrawal_stays_in_the_records(): void

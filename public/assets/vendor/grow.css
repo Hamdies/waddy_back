@@ -49,7 +49,7 @@
 /* The windows */
 .wg-dialog { width: 600px; max-height: calc(100vh - 48px); margin-top: 24px; }
 .wg-dialog form { gap: 14px; }
-.wg-dialog form > .wp-go { position: sticky; bottom: 10px; z-index: 1; box-shadow: 0 2px 0 var(--wd-teal), 0 0 0 10px #fff, 0 26px 0 10px #fff; }
+.wg-dialog form > .wp-go { position: sticky; bottom: 0; z-index: 1; box-shadow: 0 2px 0 var(--wd-teal), 0 0 0 10px #fff, 0 26px 0 10px #fff; }
 .wg-dialog [hidden] { display: none !important; }
 .wg-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
 .wg-pair > *, .wg-pair input { min-width: 0; max-width: 100%; }

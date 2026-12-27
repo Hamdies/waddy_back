@@ -258,6 +258,8 @@ class VendorController extends Controller
         if ($store->paused_until) {
             $store->paused_until = null;
             $store->save();
+            // Opened during closed days (RD-6): those are over.
+            $wanted && rescue(fn () => \App\Services\StoreHolidayService::endNow($store->id), null, false);
         }
         if ((int) $store->active !== $wanted) {
             $store->active = $wanted;

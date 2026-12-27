@@ -241,6 +241,13 @@ class VendorGrowPagesTest extends VendorApiTestCase
         }
     }
 
+    public function test_every_grow_page_opens(): void
+    {
+        foreach (['offers', 'coupon/add-new', 'banner/list', 'campaign/list', 'advertisement', 'reviews'] as $page) {
+            $this->get("/vendor-panel/$page")->assertOk()->assertSee('wd-nav', false);
+        }
+    }
+
     // ----------------------------------------------------------- permissions
 
     public function test_an_employee_reaches_only_what_their_role_has(): void

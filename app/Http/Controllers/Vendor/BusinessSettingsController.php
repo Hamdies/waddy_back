@@ -2,322 +2,194 @@
 
 namespace App\Http\Controllers\Vendor;
 
-use App\Support\StoreOwned;
-use App\Models\Store;
-use App\Models\StoreConfig;
-use App\Models\Translation;
-use Illuminate\Http\Request;
-use App\Models\StoreSchedule;
 use App\CentralLogics\Helpers;
-use App\Models\BusinessSetting;
 use App\Http\Controllers\Controller;
-use Brian2694\Toastr\Facades\Toastr;
+use App\Models\NotificationSetting;
+use App\Models\Store;
+use App\Models\StoreHoliday;
 use App\Models\StoreNotificationSetting;
-use App\Models\Zone;
+use App\Services\StoreHolidayService;
+use App\Services\StoreHours;
+use App\Services\StoreSettings;
+use App\Support\AppClock;
+use App\Support\StoreOwned;
+use App\Support\StoreWords;
+use App\Support\VendorMenu;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 
+/** RD-6: orders and delivery, opening hours and closed days, notifications. Every change is saved by itself. */
 class BusinessSettingsController extends Controller
 {
+    /** How a message arrives: address part => column. */
+    public const CHANNELS = ['push' => 'push_notification_status', 'mail' => 'mail_status', 'sms' => 'sms_status'];
 
-    private $store;
-
-    /** The on/off settings a store may change itself. */
-    private const SWITCHES = ['schedule_order', 'delivery', 'take_away', 'prescription_order', 'free_delivery', 'veg', 'non_veg',
-        'cutlery', 'announcement', 'halal_tag_status', 'extra_packaging_status'];
+    // --------------------------------------------------- orders and delivery
 
     public function store_index()
     {
-
-
         $store = Helpers::get_store_data();
-        $store = Store::withoutGlobalScope('translate')->findOrFail($store->id);
 
-        if($store->module_type == 'rental' ){
-            $zones=Zone::active()->get(['id','name']);
-            return view('rental::provider.settings.settings', compact('store','zones'));
-        }
-        return view('vendor-views.business-settings.restaurant-index', compact('store'));
+        return view('vendor-views.store.settings', [
+            'store' => $store,
+            'config' => $store->storeConfig,
+            'switches' => StoreSettings::switches($store),
+            'parts' => StoreSettings::shown($store),
+            'holidays' => StoreHours::has($store) ? null : StoreHolidayService::coming($store->id),
+        ]);
     }
 
-    public function store_setup(Store $store, Request $request)
+    public function store_setup(Store $store, Request $request): JsonResponse
     {
         StoreOwned::abortUnlessOwnStore($store->id);
-        $request->validate([
-            'gst' => 'required_if:gst_status,1',
-            'extra_packaging_amount' => 'required_if:extra_packaging_status,1',
-            'per_km_delivery_charge'=>'required_with:minimum_delivery_charge',
-            'minimum_delivery_charge'=>'required_with:per_km_delivery_charge'
-        ], [
-            'gst.required_if' => translate('messages.gst_can_not_be_empty'),
-            'extra_packaging_amount.required_if' => translate('messages.extra_packaging_amount_can_not_be_empty'),
-        ]);
+        $part = $request->input('part');
+        abort_unless(in_array($part, StoreSettings::shown($store), true), 404);
 
-        if(isset($request->maximum_shipping_charge) && ($request->minimum_delivery_charge > $request->maximum_shipping_charge)){
-            Toastr::error(translate('Maximum delivery charge must be greater than minimum delivery charge.'));
-                return back();
-        }
-
-        if($store->module_type == 'rental' && addon_published_status('Rental')){
-            $store->pickup_zone_id =json_encode($request->pickup_zones ?? []);
-            $store->schedule_order = $request->schedule_order ?? 0;
-        }
-
-        $store->minimum_order = $request->minimum_order??0;
-        $store->gst = json_encode(['status'=>$request->gst_status, 'code'=>$request->gst]);
-        // $store->delivery_charge = $store->self_delivery_system?$request->delivery_charge??0: $store->delivery_charge;
-        $store->minimum_shipping_charge = $store->sub_self_delivery?$request->minimum_delivery_charge??0: $store->minimum_shipping_charge;
-        $store->per_km_shipping_charge = $store->sub_self_delivery?$request->per_km_delivery_charge??0: $store->per_km_shipping_charge;
-        $store->per_km_shipping_charge = $store->sub_self_delivery?$request->per_km_delivery_charge??0: $store->per_km_shipping_charge;
-        $store->maximum_shipping_charge = $store->sub_self_delivery?$request->maximum_shipping_charge??0: $store->maximum_shipping_charge;
-        $store->order_place_to_schedule_interval = $request->order_place_to_schedule_interval;
-        $store->delivery_time = $request->minimum_delivery_time .'-'. $request->maximum_delivery_time.' '.$request->delivery_time_type;
-        $store->save();
-        $conf = StoreConfig::firstOrNew(
-            ['store_id' =>  $store->id]
-        );
-        $conf->extra_packaging_amount = $request->extra_packaging_amount ?? 0;
-        $conf->extra_packaging_status = $request->extra_packaging_status ?? 0;
-        $conf->minimum_stock_for_warning = $request->minimum_stock_for_warning ?? 0;
-        $conf->save();
-        if($store->module_type == 'rental' && addon_published_status('Rental')){
-            Toastr::success(translate('messages.provider settings updated!'));
-        }else{
-            Toastr::success(translate('messages.store_settings_updated'));
-        }
-        return back();
-    }
-    public function updateStoreMetaData(Store $store, Request $request)
-    {
-        StoreOwned::abortUnlessOwnStore($store->id);
-        $request->validate([
-            'meta_title.0' => 'required',
-            'meta_description.0' => 'required',
-        ],[
-            'meta_title.0.required'=>translate('default_meta_title_is_required'),
-            'meta_description.0.required'=>translate('default_meta_description_is_required'),
-        ]);
-
-        $store->meta_image = $request->has('meta_image') ? Helpers::update('store/', $store->meta_image, 'png', $request->file('meta_image')) : $store->meta_image;
-
-        $store->meta_title = $request->meta_title[array_search('default', $request->lang)];
-        $store->meta_description = $request->meta_description[array_search('default', $request->lang)];
-
-        $store->save();
-        $default_lang = str_replace('_', '-', app()->getLocale());
-        foreach($request->lang as $index=>$key)
-        {
-            if($default_lang == $key && !($request->meta_title[$index])){
-                if ($key != 'default') {
-                    Translation::updateOrInsert(
-                        [
-                            'translationable_type' => 'App\Models\Store',
-                            'translationable_id' => $store->id,
-                            'locale' => $key,
-                            'key' => 'meta_title'
-                        ],
-                        ['value' => $store->meta_title]
-                    );
-                }
-            }else{
-
-                if ($request->meta_title[$index] && $key != 'default') {
-                    Translation::updateOrInsert(
-                        ['translationable_type'  => 'App\Models\Store',
-                            'translationable_id'    => $store->id,
-                            'locale'                => $key,
-                            'key'                   => 'meta_title'],
-                        ['value'                 => $request->meta_title[$index]]
-                    );
-                }
-            }
-            if($default_lang == $key && !($request->meta_description[$index])){
-                if ($key != 'default') {
-                    Translation::updateOrInsert(
-                        [
-                            'translationable_type' => 'App\Models\Store',
-                            'translationable_id' => $store->id,
-                            'locale' => $key,
-                            'key' => 'meta_description'
-                        ],
-                        ['value' => $store->meta_description]
-                    );
-                }
-            }else{
-
-                if ($request->meta_description[$index] && $key != 'default') {
-                    Translation::updateOrInsert(
-                        ['translationable_type'  => 'App\Models\Store',
-                            'translationable_id'    => $store->id,
-                            'locale'                => $key,
-                            'key'                   => 'meta_description'],
-                        ['value'                 => $request->meta_description[$index]]
-                    );
-                }
-            }
-        }
-        if($store->module->module_type == 'rental' && addon_published_status('Rental')){
-            Toastr::success(translate('messages.provider_meta_data_updated!'));
-        }else{
-            Toastr::success(translate('messages.store').' '.translate('messages.meta_data_updated'));
-        }
-
-        return back();
-    }
-    public function store_status(Store $store, Request $request)
-    {
-        StoreOwned::abortUnlessOwnStore($store->id);
-        // The name is a column of the store: without this list a store could change its own commission.
-        abort_unless(in_array($request->menu, self::SWITCHES, true) && in_array($request->status, ['0', '1'], true), 404);
-
-        if($request->menu == "schedule_order" && !Helpers::schedule_order())
-        {
-            Toastr::warning(translate('messages.schedule_order_disabled_warning'));
-            return back();
-        }
-
-        if((($request->menu == "delivery" && $store->take_away==0) || ($request->menu == "take_away" && $store->delivery==0)) &&  $request->status == 0 )
-        {
-            Toastr::warning(translate('messages.can_not_disable_both_take_away_and_delivery'));
-            return back();
-        }
-
-        if((($request->menu == "veg" && $store->non_veg==0) || ($request->menu == "non_veg" && $store->veg==0)) &&  $request->status == 0 )
-        {
-            Toastr::warning(translate('messages.veg_non_veg_disable_warning'));
-            return back();
-        }
-
-        if($request->menu == "announcement" &&  $request->status == 1 &&  !isset($store->announcement_message) )
-        {
-            Toastr::warning(translate('messages.You_need_to_add_announcement_message_first'));
-            return back();
-        }
-
-        if($request->menu == 'free_delivery' &&(($store->store_business_model == 'subscription' && $store?->store_sub?->self_delivery == 0) || ($store->store_business_model == 'unsubscribed'))){
-            Toastr::error(translate('your_subscription_plane_does_not_have_this_feature'));
-            return back();
-        }
-
-
-        if($request->menu == 'halal_tag_status' || $request->menu == 'extra_packaging_status' || $request->menu == 'extra_packaging_amount' ){
-
-            $conf = StoreConfig::firstOrNew(
-                ['store_id' =>  $store->id]
-            );
-            $conf[$request->menu] = $request->status;
-            $conf->save();
-            if($store->module->module_type == 'rental' && addon_published_status('Rental')){
-                Toastr::success(translate('messages.provider settings updated!'));
-            }else{
-                Toastr::success(translate('messages.store settings updated!'));
-            }
-            return back();
-        }
-
-
-        $store[$request->menu] = $request->status;
-        $store->save();
-        if($store->module->module_type == 'rental' && addon_published_status('Rental')){
-            Toastr::success(translate('messages.provider settings updated!'));
-        }else{
-            Toastr::success(translate('messages.store settings updated!'));
-        }
-        return back();
-    }
-
-    public function active_status(Request $request)
-    {
-        $store = Helpers::get_store_data();
-        $store->active = !$store->active;
-        $store->save();
-        return response()->json(['message' => $store->active?($store->module->module_type == 'rental' ? translate('provider') : translate('store')).' '.translate('messages.opened'):($store->module->module_type == 'rental' ? translate('provider') : translate('store')).' '.translate('messages.temporarily_closed')], 200);
-    }
-
-    public function add_schedule(Request $request)
-    {
-        $validator = Validator::make($request->all(),[
-            'start_time'=>'required|date_format:H:i',
-            'end_time'=>'required|date_format:H:i|after:start_time',
-        ],[
-            'end_time.after'=>translate('messages.End time must be after the start time')
-        ]);
-
+        $validator = Validator::make($request->all(), StoreSettings::rules($part));
         if ($validator->fails()) {
-            return response()->json(['errors' => Helpers::error_processor($validator)]);
+            return $this->wrong("set_wrong_$part");
         }
-        $temp = StoreSchedule::where('day', $request->day)->where('store_id',Helpers::get_store_id())
-        ->where(function($q)use($request){
-            return $q->where(function($query)use($request){
-                return $query->where('opening_time', '<=' , $request->start_time)->where('closing_time', '>=', $request->start_time);
-            })->orWhere(function($query)use($request){
-                return $query->where('opening_time', '<=' , $request->end_time)->where('closing_time', '>=', $request->end_time);
-            });
-        })
-        ->first();
+        $wrong = StoreSettings::save($store, $part, $validator->validated());
 
-        if(isset($temp))
-        {
-            return response()->json(['errors' => [
-                ['code'=>'time', 'message'=>translate('messages.schedule_overlapping_warning')]
-            ]]);
-        }
-
-        $store = Helpers::get_store_data();
-        $store_schedule = StoreSchedule::insert(['store_id'=>Helpers::get_store_id(),'day'=>$request->day,'opening_time'=>$request->start_time,'closing_time'=>$request->end_time]);
-        return response()->json([
-            'view' => view('vendor-views.business-settings.partials._schedule', compact('store'))->render(),
-        ]);
+        return $wrong ? $this->wrong($wrong) : $this->saved(__('panel.set_saved'));
     }
 
-    public function remove_schedule($store_schedule)
+    /** One on/off setting. Only the ones this store has: the name is a column, and a store must not change its own commission. */
+    public function store_switch(Request $request, Store $store, string $switch): JsonResponse
+    {
+        StoreOwned::abortUnlessOwnStore($store->id);
+        abort_unless(in_array($switch, Arr::flatten(StoreSettings::switches($store)), true), 404);
+        $on = $request->validate(['status' => 'required|boolean'])['status'];
+        $wrong = StoreSettings::turn($store, $switch, (bool) $on);
+
+        return $wrong ? $this->wrong($wrong) : $this->saved(__($on ? 'panel.switched_on' : 'panel.switched_off', ['name' => __("panel.sw_$switch")]));
+    }
+
+    // -------------------------------------------------- hours and closed days
+
+    public function hours()
     {
         $store = Helpers::get_store_data();
-        $schedule = StoreSchedule::where('store_id', $store->id)->find($store_schedule);
-        if(!$schedule)
-        {
-            return response()->json([],404);
+        if (!StoreHours::has($store)) {
+            return to_route('vendor.business-settings.store-setup');
         }
-        $schedule->delete();
-        return response()->json([
-            'view' => view('vendor-views.business-settings.partials._schedule', compact('store'))->render(),
+
+        return view('vendor-views.store.hours', [
+            'store' => $store,
+            'week' => StoreHours::week($store->id),
+            'today' => AppClock::now()->dayOfWeek,
+            'holidays' => StoreHolidayService::coming($store->id),
         ]);
     }
 
+    /** One day, and the same for the other days that are ticked. */
+    public function save_hours(Request $request): JsonResponse
+    {
+        $store = Helpers::get_store_data();
+        abort_unless(StoreHours::has($store), 404);
+        $validator = Validator::make($request->all(), [
+            'day' => 'required|integer|between:0,6',
+            'kind' => 'required|in:hours,all,closed',
+            'from' => 'exclude_unless:kind,hours|required|array|min:1',
+            'to' => 'exclude_unless:kind,hours|required|array',
+            'from.*' => 'required|date_format:H:i',
+            'to.*' => 'required|date_format:H:i',
+            'copy' => 'nullable|array',
+            'copy.*' => 'integer|between:0,6',
+        ]);
+        if ($validator->fails() || count($request->input('from', [])) !== count($request->input('to', []))) {
+            return $this->wrong('hours_wrong_time');
+        }
+        $data = $validator->validated();
+        $ranges = match ($data['kind']) {
+            'all' => [StoreHours::ALL_DAY],
+            'closed' => [],
+            default => array_map(fn ($from, $to) => compact('from', 'to'), array_values($data['from']), array_values($data['to'])),
+        };
+        $week = StoreHours::week($store->id);
+        foreach ([$data['day'], ...($data['copy'] ?? [])] as $day) {
+            $week[(int) $day] = $ranges;
+        }
+        if ($wrong = StoreHours::save($store->id, $week)) {
+            return $this->wrong($wrong[0], ['day' => StoreWords::day($wrong[1])]);
+        }
 
-    public function site_direction_vendor(Request $request){
-        session()->put('site_direction_vendor', ($request->status == 1?'ltr':'rtl'));
-        return response()->json();
+        return $this->saved(__('panel.hours_saved'));
     }
+
+    public function add_holiday(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), ['from' => 'required|date_format:Y-m-d', 'until' => 'required|date_format:Y-m-d']);
+        if ($validator->fails()) {
+            return $this->wrong('holiday_wrong_days');
+        }
+        $holiday = StoreHolidayService::add(Helpers::get_store_data(), $request->input('from'), $request->input('until'));
+
+        return is_string($holiday) ? $this->wrong($holiday, ['days' => StoreHolidayService::MAX_DAYS]) : $this->saved(__('panel.holiday_saved'));
+    }
+
+    public function remove_holiday($id): JsonResponse
+    {
+        StoreHolidayService::remove(StoreOwned::inPanel(StoreHoliday::query(), $id));
+
+        return $this->saved(__('panel.holiday_removed'));
+    }
+
+    // --------------------------------------------------------- notifications
 
     public function notification_index()
     {
-        $module_type=Helpers::get_store_data()->module->module_type;
-        if(StoreNotificationSetting::where('store_id',Helpers::get_store_id())->count() == 0 ){
-            $module_type == 'rental' ? Helpers::storeRentalNotificationDataSetup(Helpers::get_store_id()) : Helpers::storeNotificationDataSetup(Helpers::get_store_id());
+        $store = Helpers::get_store_data();
+        if (!StoreNotificationSetting::where('store_id', $store->id)->exists()) {
+            Helpers::storeNotificationDataSetup($store->id);
         }
-        $data= StoreNotificationSetting::where('store_id',Helpers::get_store_id())->where('module_type',  $module_type == 'rental' ?'rental':'all' )->get();
-        $business_name= BusinessSetting::where('key','business_name')->first()?->value;
-        return view('vendor-views.business-settings.notification-index', compact('business_name' ,'data', 'module_type'));
+        $offered = NotificationSetting::where('type', 'store')->get()->keyBy('key');
+        $rows = StoreNotificationSetting::where('store_id', $store->id)->orderBy('id')->get()
+            ->filter(fn ($row) => $offered->has($row->key) && (!str_starts_with($row->key, 'store_subscription') || VendorMenu::hasPlans($store)))
+            ->filter(fn ($row) => collect(self::CHANNELS)->contains(fn ($column) => $offered[$row->key]->$column !== 'disable'));
+
+        return view('vendor-views.store.notifications', [
+            'groups' => $rows->groupBy(fn ($row) => match (true) {
+                str_contains($row->key, 'order') => 'orders',
+                str_contains($row->key, 'product') => 'products',
+                str_contains($row->key, 'campaign'), str_contains($row->key, 'advertisement') => 'grow',
+                str_contains($row->key, 'withdraw') => 'money',
+                default => 'account',
+            })->sortBy(fn ($rows, $group) => array_search($group, ['orders', 'products', 'grow', 'money', 'account'], true)),
+            'offered' => $offered,
+            'channels' => array_filter(self::CHANNELS, fn ($column) => $rows->contains(fn ($row) => $offered[$row->key]->$column !== 'disable')),
+        ]);
     }
 
-    public function notification_status_change($key, $type){
-        $data= StoreNotificationSetting::where('store_id',Helpers::get_store_id())->where('key',$key)->first();
-        if(!$data){
-            Toastr::error(translate('messages.Notification_settings_not_found'));
-            return back();
-        }
-        if($type == 'Mail' ) {
-            $data->mail_status =  $data->mail_status == 'active' ? 'inactive' : 'active';
-        }
-        elseif($type == 'push_notification' ) {
-            $data->push_notification_status =  $data->push_notification_status == 'active' ? 'inactive' : 'active';
-        }
-        elseif($type == 'SMS' ) {
-            $data->sms_status =  $data->sms_status == 'active' ? 'inactive' : 'active';
-        }
-        $data?->save();
+    public function notification_status_change(Request $request, string $key, string $channel): JsonResponse
+    {
+        $on = $request->validate(['status' => 'required|boolean'])['status'];
+        $row = StoreNotificationSetting::where('store_id', Helpers::get_store_id())->where('key', $key)->firstOrFail();
+        $column = self::CHANNELS[$channel];
+        // Switched off by Waddy for everyone, or not sent this way at all.
+        abort_unless(NotificationSetting::where('type', 'store')->where('key', $key)->value($column) === 'active', 404);
+        $row->$column = $on ? 'active' : 'inactive';
+        $row->save();
 
-        Toastr::success(translate('messages.Notification_settings_updated'));
-        return back();
+        return $this->saved(__($on ? 'panel.switched_on' : 'panel.switched_off', ['name' => StoreWords::notice($row)]));
+    }
+
+    public function site_direction_vendor(Request $request)
+    {
+        session()->put('site_direction_vendor', ($request->status == 1 ? 'ltr' : 'rtl'));
+
+        return response()->json();
+    }
+
+    private function saved(string $message): JsonResponse
+    {
+        return response()->json(['message' => $message]);
+    }
+
+    private function wrong(string $key, array $with = []): JsonResponse
+    {
+        return response()->json(['message' => __("panel.$key", $with)], 422);
     }
 }

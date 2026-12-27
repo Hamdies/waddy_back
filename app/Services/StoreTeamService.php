@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\CentralLogics\AkedlyGateway;
 use App\Models\EmployeeRole;
 use App\Models\Store;
 use App\Models\StoreDevice;
@@ -20,11 +21,28 @@ class StoreTeamService
     public const PERMS = [
         'orders' => ['order', 'pos', 'chat'],
         'prep' => ['prep'],
-        'menu' => ['item', 'addon'],
+        'menu' => ['item', 'addon', 'category'],
         'reviews' => ['reviews'],
-        'reports' => ['report'],
-        'payouts' => ['wallet', 'my_wallet', 'bank_info'],
-        'admin' => ['store_setup', 'my_shop', 'employee', 'custom_role', 'campaign', 'coupon', 'banner'],
+        'reports' => ['report', 'dashboard', 'expense_report', 'vat_report'],
+        'payouts' => ['wallet', 'my_wallet', 'bank_info', 'wallet_method', 'disbursement_report'],
+        'admin' => ['store_setup', 'my_shop', 'employee', 'custom_role', 'campaign', 'coupon', 'banner',
+            'role', 'advertisement', 'advertisement_list', 'notification_setup', 'business_plan', 'deliveryman', 'deliveryman_list'],
+    ];
+
+    /** Everyone may see and change their own name and password. */
+    public const ALWAYS = ['profile'];
+
+    /** RD-6: the dashboard also lets a store choose page by page: permission => page => module keys. */
+    public const PARTS = [
+        'orders' => ['orders' => ['order'], 'pos' => ['pos'], 'chat' => ['chat']],
+        'prep' => ['prep' => ['prep']],
+        'menu' => ['items' => ['item'], 'addons' => ['addon'], 'categories' => ['category']],
+        'reviews' => ['reviews' => ['reviews']],
+        'reports' => ['sales' => ['report', 'dashboard'], 'expenses' => ['expense_report'], 'tax' => ['vat_report']],
+        'payouts' => ['wallet' => ['wallet', 'my_wallet'], 'payout_method' => ['wallet_method', 'bank_info'], 'payouts' => ['disbursement_report']],
+        'admin' => ['settings' => ['store_setup'], 'shop' => ['my_shop'], 'notifications' => ['notification_setup'], 'team' => ['employee'], 'roles' => ['role', 'custom_role'],
+            'offers' => ['campaign'], 'coupons' => ['coupon'], 'banners' => ['banner'], 'ads' => ['advertisement_list', 'advertisement'],
+            'plan' => ['business_plan'], 'riders' => ['deliveryman_list', 'deliveryman']],
     ];
 
     /** Starter roles: key => [English name, permissions]. `prep` is the kitchen or the pickers. */
@@ -63,13 +81,60 @@ class StoreTeamService
     /** @param string[] $perms  @param string[] $keep module keys outside the map, kept as they were */
     public static function toModules(array $perms, array $keep = []): array
     {
-        $modules = $keep;
+        $modules = [...$keep, ...self::ALWAYS];
         foreach (self::PERMS as $perm => $keys) {
             if (in_array($perm, $perms)) {
                 $modules = array_merge($modules, $keys);
             }
         }
         return array_values(array_unique($modules));
+    }
+
+    /** The app's switches on a role: a permission left as it was keeps the pages chosen for it in the dashboard. */
+    public static function apply(array $current, array $perms): array
+    {
+        $had = self::toPerms($current);
+        $modules = self::unmapped($current);
+        foreach (self::PERMS as $perm => $keys) {
+            $on = in_array($perm, $perms, true);
+            $same = $on === in_array($perm, $had, true);
+            $modules = [...$modules, ...($same ? array_intersect($keys, $current) : ($on ? $keys : []))];
+        }
+        return array_values(array_unique([...$modules, ...self::ALWAYS]));
+    }
+
+    /** The owner gives any access; an employee only what their own role has. */
+    public static function mayGive(?VendorEmployee $me, array $modules): bool
+    {
+        return !$me || !array_diff($modules, self::modulesOf($me->role), self::ALWAYS);
+    }
+
+    /** A number the way it is stored: 010… typed at the counter is +2010…, as the app sends it. */
+    public static function phone(string $typed): string
+    {
+        return preg_replace('/^(?:\+?20|0)(1\d{9})$/', '+20$1', AkedlyGateway::normalize_phone($typed));
+    }
+
+    /** One number signs in to one account, in whatever way it was written. */
+    public static function phoneTaken(string $phone, ?int $except = null): bool
+    {
+        $digits = ltrim($phone, '+');
+        $written = [$phone, $digits, ...(str_starts_with($digits, '20') ? ['0' . substr($digits, 2)] : [])];
+
+        return VendorEmployee::whereIn('phone', $written)->when($except, fn ($query) => $query->where('id', '!=', $except))->exists()
+            || Vendor::whereIn('phone', $written)->exists();
+    }
+
+    /** People added by phone get an address nobody uses; the table needs one. */
+    public static function placeholderEmail(string $phone): string
+    {
+        return 'staff-' . ltrim($phone, '+') . '@staff.waddyapp.com';
+    }
+
+    /** @return array{string, string|null} */
+    public static function splitName(string $name): array
+    {
+        return array_pad(explode(' ', trim(preg_replace('/\s+/u', ' ', $name)), 2), 2, null);
     }
 
     public static function toPerms(array $modules): array

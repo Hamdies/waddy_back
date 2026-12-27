@@ -35,6 +35,7 @@ use App\Models\SurgePrice;
 use Carbon\Carbon;
 use App\Jobs\SendMetaPurchaseEvent;
 use App\Services\EstimatedDeliveryService;
+use App\Services\StoreHolidayService;
 use App\Services\StoreOfferService;
 
 trait PlaceNewOrder
@@ -900,7 +901,7 @@ trait PlaceNewOrder
                     'message' => translate('messages.schedule_order_not_available'),
                     'status_code' => 403,
                 ],
-                $store->open == false => [
+                $store->open == false || ($request->schedule_at && StoreHolidayService::covers($store->id, $schedule_at)) => [
                     'code'    => 'order_time',
                     'message' => translate('messages.store_is_closed_at_order_time'),
                     'status_code' => 403,

@@ -35,7 +35,9 @@ class VendorMiddleware
 
             return $next($request);
         } else if (Auth::guard('vendor_employee')->check()) {
-            if (Auth::guard('vendor_employee')->user()->is_logged_in == 0) {
+            $me = Auth::guard('vendor_employee')->user();
+            // Access switched off on the team page counts here too, not only in the app.
+            if ($me->is_logged_in == 0 || (isset($me->status) && !$me->status)) {
                 auth()->guard('vendor_employee')->logout();
                 return redirect()->route('home');
             }

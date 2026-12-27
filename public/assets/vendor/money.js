@@ -22,7 +22,7 @@
     // A form as it is sent. Arabic digits and separators are numbers too.
     const read = (form) => {
         const data = new FormData(form);
-        for (const { name } of form.querySelectorAll('[inputmode=decimal], [inputmode=numeric]')) {
+        for (const { name } of form.querySelectorAll('[inputmode=decimal], [inputmode=numeric], [type=tel]')) {
             if (data.has(name)) data.set(name, data.get(name).replace(/[٠-٩]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'.indexOf(digit)).replace(/٫/g, '.').replace(/[٬,\s]/g, ''));
         }
         return data;

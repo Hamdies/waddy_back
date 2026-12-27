@@ -36,7 +36,14 @@ class StoreBusyService
 
     public static function pause(Store $store, int $minutes, ?string $exceptToken = null): void
     {
-        $store->paused_until = now()->addMinutes($minutes);
+        // Closed for a while instead of for the rest of the closed days.
+        rescue(fn () => StoreHolidayService::endNow($store->id), null, false);
+        self::pauseUntil($store, now()->addMinutes($minutes), $exceptToken);
+    }
+
+    public static function pauseUntil(Store $store, \DateTimeInterface $until, ?string $exceptToken = null): void
+    {
+        $store->paused_until = Carbon::instance($until)->setTimezone(date_default_timezone_get());
         $store->active = 0;
         $store->save();
         StorePushService::storeStatusChanged($store, $exceptToken);
@@ -54,6 +61,7 @@ class StoreBusyService
         }
         $store->save();
         if ($wasPaused) {
+            rescue(fn () => StoreHolidayService::endNow($store->id), null, false);
             StorePushService::storeStatusChanged($store, $exceptToken);
         }
     }

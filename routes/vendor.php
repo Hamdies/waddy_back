@@ -79,9 +79,9 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
         Route::group(['prefix' => 'custom-role', 'as' => 'custom-role.', 'middleware' => ['module:role' ,'subscription:role']], function () {
             Route::get('create', 'CustomRoleController@create')->name('create');
             Route::post('create', 'CustomRoleController@store')->name('store');
-            Route::get('edit/{id}', 'CustomRoleController@edit')->name('edit');
+            Route::redirect('edit/{id}', '/vendor-panel/custom-role/create');
             Route::post('update/{id}', 'CustomRoleController@update')->name('update');
-            Route::delete('delete/{id}', 'CustomRoleController@distroy')->name('delete');
+            Route::delete('delete/{id}', 'CustomRoleController@delete')->name('delete');
         });
 
         Route::group(['prefix' => 'delivery-man', 'as' => 'delivery-man.'], function () {
@@ -109,13 +109,14 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
         });
 
         Route::group(['prefix' => 'employee', 'as' => 'employee.', 'middleware' => ['module:employee' ,'subscription:employee']], function () {
-            Route::get('add-new', 'EmployeeController@add_new')->name('add-new');
-            Route::post('add-new', 'EmployeeController@store');
+            Route::redirect('add-new', '/vendor-panel/employee/list');
+            Route::post('add-new', 'EmployeeController@store')->name('store');
             Route::get('list', 'EmployeeController@list')->name('list');
-            Route::get('edit/{id}', 'EmployeeController@edit')->name('edit');
+            Route::redirect('edit/{id}', '/vendor-panel/employee/list');
             Route::post('update/{id}', 'EmployeeController@update')->name('update');
-            Route::delete('delete/{id}', 'EmployeeController@distroy')->name('delete');
-            Route::get('list-export', 'EmployeeController@list_export')->name('export-employee');
+            Route::post('status/{id}', 'EmployeeController@status')->name('status');
+            Route::delete('delete/{id}', 'EmployeeController@delete')->name('delete');
+            Route::get('list-export', 'EmployeeController@export')->name('export');
         });
 
         Route::group(['prefix' => 'item', 'as' => 'item.', 'middleware' => ['module:item' ,'subscription:item']], function () {
@@ -279,17 +280,17 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
         Route::group(['prefix' => 'business-settings', 'as' => 'business-settings.'], function () {
             Route::group(['middleware' => ['module:store_setup' ,'subscription:store_setup']], function () {
                 Route::get('store-setup', 'BusinessSettingsController@store_index')->name('store-setup');
-                Route::post('add-schedule', 'BusinessSettingsController@add_schedule')->name('add-schedule');
-                Route::get('remove-schedule/{store_schedule}', 'BusinessSettingsController@remove_schedule')->name('remove-schedule');
-                Route::get('update-active-status', 'BusinessSettingsController@active_status')->name('update-active-status');
                 Route::post('update-setup/{store}', 'BusinessSettingsController@store_setup')->name('update-setup');
-                Route::post('update-meta-data/{store}', 'BusinessSettingsController@updateStoreMetaData')->name('update-meta-data');
-                Route::get('toggle-settings-status/{store}/{status}/{menu}', 'BusinessSettingsController@store_status')->name('toggle-settings');
+                Route::post('switch/{store}/{switch}', 'BusinessSettingsController@store_switch')->name('switch');
+                Route::get('hours', 'BusinessSettingsController@hours')->name('hours');
+                Route::post('hours', 'BusinessSettingsController@save_hours')->name('hours.save');
+                Route::post('holidays', 'BusinessSettingsController@add_holiday')->name('holiday.add');
+                Route::delete('holidays/{id}', 'BusinessSettingsController@remove_holiday')->name('holiday.delete');
             });
 
             Route::group(['middleware' => ['module:notification_setup' ,'subscription:notification_setup']], function () {
                 Route::get('notification-setup', 'BusinessSettingsController@notification_index')->name('notification-setup');
-                Route::get('notification-status-change/{key}/{type}', 'BusinessSettingsController@notification_status_change')->name('notification_status_change');
+                Route::post('notification-status/{key}/{channel}', 'BusinessSettingsController@notification_status_change')->whereIn('channel', ['push', 'mail', 'sms'])->name('notification-status');
             });
         });
         Route::group(['prefix' => 'profile', 'as' => 'profile.', 'middleware' => ['module:profile' ,'subscription:profile']], function () {
@@ -300,9 +301,11 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
 
         Route::group(['prefix' => 'store', 'as' => 'shop.', 'middleware' => ['module:my_shop' ,'subscription:my_shop']], function () {
             Route::get('view', 'RestaurantController@view')->name('view');
-            Route::get('edit', 'RestaurantController@edit')->name('edit');
+            Route::redirect('edit', '/vendor-panel/store/view');
             Route::post('update', 'RestaurantController@update')->name('update');
             Route::post('update-message', 'RestaurantController@update_message')->name('update-message');
+            Route::post('announcement', 'RestaurantController@announcement')->name('announcement');
+            Route::post('link', 'RestaurantController@link')->name('link');
         });
 
         Route::group(['prefix' => 'message', 'as' => 'message.', 'middleware' => ['module:chat','subscription:chat']], function () {

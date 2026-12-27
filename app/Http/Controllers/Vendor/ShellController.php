@@ -82,7 +82,10 @@ class ShellController extends Controller
     public static function current(Store $store): array
     {
         $busy = StoreBusyService::state($store);
-        $until = $busy['until'] ? Carbon::parse($busy['until'])->setTimezone(AppClock::timezone())->locale(app()->getLocale())->translatedFormat('g:i a') : null;
+        $end = $busy['until'] ? Carbon::parse($busy['until'])->setTimezone(AppClock::timezone())->locale(app()->getLocale()) : null;
+        // Closed days end at midnight: the day it opens again says more than the time.
+        $days = $end && $end->diffInMinutes(AppClock::now()) > 60 && !$end->isSameDay(AppClock::now());
+        $until = $end?->translatedFormat($days ? 'j M' : 'g:i a');
         [$key, $tone] = match (true) {
             $busy['mode'] === 'pause' => ['paused', 'off'],
             !$store->active => ['closed', 'off'],
@@ -90,6 +93,6 @@ class ShellController extends Controller
             default => ['open', 'on'],
         };
 
-        return ['status' => $key, 'tone' => $tone, 'label' => __("panel.now_$key", ['time' => $until])];
+        return ['status' => $key, 'tone' => $tone, 'label' => __($days ? 'panel.now_away' : "panel.now_$key", ['time' => $until])];
     }
 }

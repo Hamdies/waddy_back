@@ -4,64 +4,73 @@ namespace App\Http\Controllers\Vendor;
 
 use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
-use App\Models\Vendor;
-use Brian2694\Toastr\Facades\Toastr;
+use App\Services\StoreTeamService;
+use App\Models\VendorEmployee;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rules\Password;
+use Illuminate\Support\Facades\Validator;
 
+/** RD-6: your own name, phone, email, picture and password: of the owner or of an employee. */
 class ProfileController extends Controller
 {
     public function view()
     {
-        return view('vendor-views.profile.index');
+        $me = $this->me();
+
+        return view('vendor-views.store.profile', ['me' => $me, 'email' => $me instanceof VendorEmployee ? EmployeeController::email($me) : (string) $me->email]);
     }
 
-
-    public function update(Request $request)
+    public function update(Request $request): JsonResponse
     {
-        $table=auth('vendor')->check()?'vendors':'vendor_employees';
-        $seller = auth('vendor')->check()?auth('vendor')->user():auth('vendor_employee')->user();
-        $request->validate([
-            'f_name' => 'required|max:100',
-            'l_name' => 'nullable|max:100',
-            'email' => 'required|email|unique:'.$table.',email,'.$seller->id,
-            'phone' => 'required|regex:/^([0-9\s\-\+\(\)]*)$/|min:10|max:20|unique:'.$table.',phone,'.$seller->id,
-        ], [
-            'f_name.required' => translate('messages.first_name_is_required'),
-        ]);
-        $seller = auth('vendor')->check()?auth('vendor')->user():auth('vendor_employee')->user();
-        $seller->f_name = $request->f_name;
-        $seller->l_name = $request->l_name;
-        $seller->phone = $request->phone;
-        $seller->email = $request->email;
-        if($table == 'vendors' ){
-            $seller->store()->update(['email' =>$request->email]);
+        $me = $this->me();
+        $unique = "unique:{$me->getTable()}";
+        $validator = Validator::make($request->all(), [
+            'f_name' => 'required|string|max:100',
+            'l_name' => 'nullable|string|max:100',
+            // People added by phone have no address, and may leave it empty.
+            'email' => [$me instanceof VendorEmployee && EmployeeController::email($me) === '' ? 'nullable' : 'required', 'email', 'max:100', "$unique,email,$me->id"],
+            'phone' => ['required', 'regex:/^[0-9\s\-\+\(\)]*$/', 'min:10', 'max:20', "$unique,phone,$me->id"],
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ], ['f_name.*' => __('panel.team_wrong_name'), 'email.unique' => __('panel.team_wrong_email_taken'), 'email.*' => __('panel.team_wrong_email'), 'phone.unique' => __('panel.shop_wrong_taken'), 'phone.*' => __('panel.shop_wrong_phone'), 'image.*' => __('panel.picture_wrong')]);
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 422);
+        }
+        if ($request->input('phone') !== $me->phone && $me instanceof VendorEmployee && StoreTeamService::phoneTaken(StoreTeamService::phone($request->input('phone')), $me->id)) {
+            return response()->json(['message' => translate('messages.team_phone_taken')], 422);
         }
 
-        if ($request->image) {
-            $seller->image = Helpers::update('vendor/', $seller->image, 'png', $request->file('image'));
+        $me->f_name = trim($request->input('f_name'));
+        $me->l_name = $request->input('l_name');
+        $me->phone = $request->input('phone');
+        if ($request->input('email')) {
+            $me->email = $request->input('email');
+            if (!$me instanceof VendorEmployee) {
+                $me->store()->update(['email' => $me->email]);
+            }
         }
-        $seller->save();
+        if ($request->hasFile('image')) {
+            $me->image = Helpers::update('vendor/', $me->image, 'png', $request->file('image'));
+        }
+        $me->save();
 
-        Toastr::success(translate('messages.profile_updated_successfully'));
-        return back();
+        return response()->json(['message' => __('panel.set_saved')]);
     }
 
-    public function settings_password_update(Request $request)
+    public function settings_password_update(Request $request): JsonResponse
     {
-        $request->validate([
-            'password' => ['required', 'same:confirm_password', Password::min(8)->mixedCase()->letters()->numbers()->symbols()->uncompromised()],
-            'confirm_password' => 'required',
-        ]);
+        $validator = Validator::make($request->all(), ['password' => ['required', 'string', 'max:72', EmployeeController::password()], 'confirm_password' => 'required|same:password']);
+        if ($validator->fails()) {
+            return response()->json(['message' => __($validator->errors()->has('password') ? 'panel.password_wrong' : 'panel.password_wrong_twice')], 422);
+        }
+        $me = $this->me();
+        $me->password = bcrypt($request->input('password'));
+        $me->save();
 
-        $seller = auth('vendor')->check()?Helpers::get_vendor_data():auth('vendor_employee')->user();
-        $seller->password = bcrypt($request['password']);
-        $seller->save();
-        Toastr::success(translate('messages.vendor_pasword_updated_successfully'));
-        return back();
+        return response()->json(['message' => __('panel.password_saved')]);
     }
 
-
-
-
+    private function me()
+    {
+        return auth('vendor')->user() ?? auth('vendor_employee')->user();
+    }
 }

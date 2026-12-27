@@ -198,6 +198,10 @@ class LoginController extends Controller
                     return redirect()->back()->withInput($request->only('email', 'remember'))
                         ->withErrors([translate('messages.store_is_inactive')]);
                 }
+                if ($employee && isset($employee->status) && !$employee->status) {
+                    return redirect()->back()->withInput($request->only('email', 'remember'))
+                        ->withErrors([translate('messages.your_account_has_been_suspended')]);
+                }
                 if (!$employee) {
                     RateLimiter::hit($key, $decayMinutes * 60);
                     return redirect()->back()->withInput($request->only('email', 'remember'))

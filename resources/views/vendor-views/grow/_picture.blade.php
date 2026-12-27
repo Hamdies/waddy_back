@@ -1,2 +1,2 @@
-{{-- A picture to choose, shown at the shape customers see. Needs name, label, about, ratio. --}}
-<label class="wg-file" data-picture="{{ $name }}" data-wrong="{{ __('panel.picture_wrong') }}" style="--ratio: {{ $ratio }}"><input type="file" name="{{ $name }}" accept="image/jpeg,image/png,image/webp"><img alt="" hidden><span>{{ \App\Support\VendorDesign::icon('camera') }}<b>{{ $label }}</b><small>{{ $about }}</small></span></label>
+{{-- A picture to choose, shown at the shape customers see. Needs name, label, about, ratio; pictureNow is the one there is now. --}}
+<label class="wg-file" data-picture="{{ $name }}" data-wrong="{{ __('panel.picture_wrong') }}" style="--ratio: {{ $ratio }}"><input type="file" name="{{ $name }}" accept="image/jpeg,image/png,image/webp"><img alt="" @if ($pictureNow ?? null) src="{{ $pictureNow }}" @else hidden @endif><span>{{ \App\Support\VendorDesign::icon('camera') }}<b>{{ $label }}</b><small>{{ $about }}</small></span></label>

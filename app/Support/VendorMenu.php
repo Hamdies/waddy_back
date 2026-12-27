@@ -4,6 +4,8 @@ namespace App\Support;
 
 use App\CentralLogics\Helpers;
 use App\Models\Store;
+use App\Services\StoreHours;
+use App\Services\StoreSettings;
 
 /**
  * The new dashboard's menu: six entries, each holding the pages the signed-in
@@ -41,7 +43,7 @@ class VendorMenu
         'orders' => ['vendor.order.*', 'vendor.pos.*'],
         'products' => ['vendor.item.*', 'vendor.category.*', 'vendor.addon.*'],
         'money' => ['vendor.wallet.*', 'vendor.wallet-method.*', 'vendor.report.*'],
-        'store' => ['vendor.business-settings.*', 'vendor.shop.*', 'vendor.delivery-man.*', 'vendor.custom-role.*', 'vendor.employee.*', 'vendor.subscriptionackage.*'],
+        'store' => ['vendor.business-settings.*', 'vendor.shop.*', 'vendor.delivery-man.*', 'vendor.custom-role.*', 'vendor.employee.*', 'vendor.subscriptionackage.*', 'vendor.profile.*'],
     ];
 
     private static function pages(Store $store): array
@@ -93,6 +95,7 @@ class VendorMenu
             ],
             'store' => [
                 $page($can('store_setup'), 'settings', 'vendor.business-settings.store-setup'),
+                $page($can('store_setup') && StoreHours::has($store), 'hours', 'vendor.business-settings.hours'),
                 $page($can('my_shop'), 'shop', 'vendor.shop.view'),
                 $page($can('notification_setup'), 'notifications', 'vendor.business-settings.notification-setup'),
                 $page($can('employee'), 'team', 'vendor.employee.list'),
@@ -100,6 +103,12 @@ class VendorMenu
                 $page($can('deliveryman_list'), 'riders', 'vendor.delivery-man.list'),
                 $page($can('deliveryman'), 'rider_add', 'vendor.delivery-man.add'),
                 $page($can('business_plan') && self::hasPlans($store), 'plan', 'vendor.subscriptionackage.subscriberDetail'),
+                // Single settings, found by name in the search window.
+                ...array_map(fn ($key) => $page($can('store_setup'), $key, 'vendor.business-settings.store-setup', ['#' => $key]), $can('store_setup') ? StoreSettings::shown($store) : []),
+                $page($can('store_setup'), 'holidays', StoreHours::has($store) ? 'vendor.business-settings.hours' : 'vendor.business-settings.store-setup', ['#' => 'holidays']),
+                $page($can('my_shop'), 'announcement', 'vendor.shop.view', ['#' => 'announcement']),
+                $page($can('my_shop'), 'link_preview', 'vendor.shop.view', ['#' => 'link_preview']),
+                $page($can('profile'), 'password', 'vendor.profile.view', ['#' => 'password']),
             ],
         ];
     }
@@ -112,16 +121,18 @@ class VendorMenu
 
     private static function page(string $key, string $route, array $with): array
     {
-        $url = route($route, $with);
+        $place = $with['#'] ?? null;
+        unset($with['#']);
+        $url = route($route, $with) . ($place ? "#$place" : '');
 
-        // Adding opens over the list: found in the search window, no tab of its own.
-        $tab = $key !== 'item_add';
+        // Windows and single settings are found by search; they have no tab of their own.
+        $tab = !$place && !in_array($key, ['item_add', 'rider_add'], true);
 
         return ['key' => $key, 'url' => $url, 'tab' => $tab, 'active' => $tab && ($key === 'orders_history' ? self::inHistory() : request()->url() === strtok($url, '?'))];
     }
 
     /** Plans are a page only where the platform sells them or the store has one. */
-    private static function hasPlans(Store $store): bool
+    public static function hasPlans(Store $store): bool
     {
         return !in_array($store->store_business_model, ['none', 'commission'], true)
             || (string) Helpers::get_business_settings('subscription_business_model', false) === '1';

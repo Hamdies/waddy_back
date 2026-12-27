@@ -43,6 +43,8 @@ class Kernel extends ConsoleKernel
 
         // Busy mode (SM-4): reopen paused stores, drop expired extra minutes.
         $schedule->call(fn () => \App\Services\StoreBusyService::endExpired())->everyMinute()->name('stores:end-busy')->withoutOverlapping();
+        // RD-6: closed days, after the line above so that two holidays in a row leave no gap
+        $schedule->call(fn () => \App\Services\StoreHolidayService::beginDue())->everyMinute()->name('stores:holidays')->withoutOverlapping();
 
         // noon (NP-07/16): settle payments noon hasn't answered for, close
         // expired wallet-or-card choices to the card, send / confirm card refunds.
