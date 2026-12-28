@@ -109,7 +109,7 @@
   function cairo(iso) { return new Date(iso).toLocaleString(S.lang === 'ar' ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
   function secLabel(k, mod) { var m = NLM[k]; return L((m && m[mod || S.mod]) || NL[k]); }
   function navFor(mod) { return mod === 'spots' ? SPOTS_NAV : NAV; }
-  function exists(k) { return k === 'home' || k === 'spotTools' || (k === 'settings' && !!BOOT.settings) || !!RES[k]; }
+  function exists(k) { return k === 'home' || (k === 'spotTools' && !!BOOT.race) || (k === 'settings' && !!BOOT.settings) || !!RES[k]; }
   function navVisible(k, mod) { return exists(k) && navFor(mod).some(function (g) { return g[1].indexOf(k) >= 0; }); }
   function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 

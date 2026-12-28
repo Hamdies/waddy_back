@@ -12,6 +12,7 @@ use App\Http\Controllers\BaseController;
 use App\Http\Requests\Admin\EmployeeAddRequest;
 use App\Http\Requests\Admin\EmployeeUpdateRequest;
 use App\Services\EmployeeService;
+use App\Support\AdminAccess;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -54,8 +55,23 @@ class EmployeeController extends BaseController
         return view(EmployeeViewPath::INDEX[VIEW], compact('employees'));
     }
 
+    /** Nobody gives out more rights than they have, or takes over an account that has more. */
+    private function refuseRole(...$roles): ?RedirectResponse
+    {
+        foreach ($roles as $role) {
+            if (!AdminAccess::mayGiveRole($role)) {
+                Toastr::error(translate('messages.role_has_more_rights'));
+                return back();
+            }
+        }
+        return null;
+    }
+
     public function add(EmployeeAddRequest $request): RedirectResponse
     {
+        if ($refused = $this->refuseRole($request->role_id)) {
+            return $refused;
+        }
         $this->employeeRepo->add(data: $this->employeeService->getAddData(request: $request));
 
         Toastr::success(translate('messages.employee_added_successfully'));
@@ -80,6 +96,10 @@ class EmployeeController extends BaseController
     public function update(EmployeeUpdateRequest $request, $id): RedirectResponse|View
     {
         $employee = $this->employeeRepo->getFirstWhereExceptAdmin(params: ['id' => $id]);
+        abort_unless($employee, 404); // Also the main admin's account: it is not an employee.
+        if ($refused = $this->refuseRole($employee->role_id, $request->role_id)) {
+            return $refused;
+        }
 
         $this->employeeRepo->update(id: $id ,data: $this->employeeService->getUpdateData(request: $request,employee: $employee));
 
@@ -89,6 +109,11 @@ class EmployeeController extends BaseController
 
     public function delete($id): RedirectResponse|View
     {
+        $employee = $this->employeeRepo->getFirstWhereExceptAdmin(params: ['id' => $id]);
+        abort_unless($employee, 404);
+        if ($refused = $this->refuseRole($employee->role_id)) {
+            return $refused;
+        }
         $this->employeeRepo->delete(id: $id);
         Toastr::success(translate('messages.employee_deleted_successfully'));
         return back();

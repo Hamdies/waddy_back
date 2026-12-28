@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 /** Hall of Fame: one row per crowned scope and week. A zone champion gets the trophy only; the draw runs on the overall winner. */
 class WinnersResource extends Resource
 {
+    public ?string $permission = 'spots';
     use SpotsQueries;
 
     protected string $idColumn = 'w.id';

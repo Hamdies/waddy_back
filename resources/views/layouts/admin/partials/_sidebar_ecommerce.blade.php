@@ -246,6 +246,7 @@
                     <!-- Order refund End-->
                                         <!-- Attributes -->
                     {{-- @if (\App\CentralLogics\Helpers::module_permission_check('attribute')) --}}
+                    @if (\App\Support\AdminAccess::can('admin.flash-sale.add-new'))
                     <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/flash-sale*') ? 'active' : '' }}">
                         <a class="js-navbar-vertical-aside-menu-link nav-link" href="{{ route('admin.flash-sale.add-new') }}" title="{{ translate('messages.flash_sales') }}">
                             <i class="tio-apps nav-icon"></i>
@@ -254,6 +255,7 @@
                             </span>
                         </a>
                     </li>
+                    @endif
                     {{-- @endif --}}
                     <!-- End Attributes -->
                     @endif
@@ -442,6 +444,7 @@
                 @endif
                 <!-- End Unit -->
 
+                @if (\App\Support\AdminAccess::can('admin.brand.add'))
                 <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/brand*') ? 'active' : '' }}">
                     <a class="js-navbar-vertical-aside-menu-link nav-link" href="{{ route('admin.brand.add') }}" title="{{ translate('messages.Brands') }}">
                         <i class="tio-medal nav-icon"></i>
@@ -450,6 +453,7 @@
                     </span>
                     </a>
                 </li>
+                @endif
 
 
                 <!-- End AddOn -->

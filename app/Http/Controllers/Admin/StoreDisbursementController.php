@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\Payouts;
 use App\CentralLogics\Helpers;
 use App\Exports\DisbursementExport;
 use App\Http\Controllers\Controller;
@@ -136,54 +137,12 @@ class StoreDisbursementController extends Controller
 
     public function status(Request $request)
     {
-        $disbursements=DisbursementDetails::where(['disbursement_id'=>$request->disbursement_id])->whereIn('store_id',$request->store_ids)->get();
-
-        foreach ($disbursements as $disbursement){
-            $wallet=  StoreWallet::where('vendor_id',$disbursement->store->vendor_id)->first();
-
-
-            if ( (string) $wallet->total_earning <  (string) ($wallet->total_withdrawn + $wallet->pending_withdraw) ) {
-                return response()->json([
-                    'status' => 'error',
-                    'message'=> translate('messages.Blalnce_mismatched_total_earning_is_too_low_for').' '.$disbursement->store?->name,
-                ]);
-            }
-
-            if($request->status == 'completed'){
-                if($disbursement->status != 'completed') {
-                    $withdraw = new WithdrawRequest();
-                    $withdraw->vendor_id = $disbursement->store?->vendor?->id;
-                    $withdraw->amount = $disbursement['disbursement_amount'];
-                    $withdraw->withdrawal_method_id = $disbursement['payment_method'];
-                    $withdraw->withdrawal_method_fields = $disbursement->withdraw_method->method_fields;
-                    $withdraw->approved = 1;
-                    $withdraw->transaction_note =$disbursement->id;
-                    $withdraw->type = 'disbursement';
-
-                    if($disbursement->status== 'canceled'){
-                        $wallet->increment('total_withdrawn', $disbursement['disbursement_amount']);
-                        } else{
-                            $wallet->decrement('pending_withdraw', $disbursement['disbursement_amount']);
-                            $wallet->increment('total_withdrawn', $disbursement['disbursement_amount']);
-                        }
-                    $withdraw->save();
-                }
-            }elseif ($request->status == 'canceled'){
-                if($disbursement->status == 'completed'){
-                    return response()->json([
-                        'status' => 'error',
-                        'message'=> translate('messages.can_not_cancel_completed_disbursement_,_uncheck_completed_disbursements')
-                    ]);
-                }
-
-                $wallet->decrement('pending_withdraw', $disbursement['disbursement_amount']);
-            }
-            $disbursement->status = $request->status;
-            $disbursement->save();
+        $lines = DisbursementDetails::where('disbursement_id', $request->disbursement_id)->whereIn('store_id', (array) $request->store_ids)->pluck('id');
+        [$result, $whose] = Payouts::mark($lines, (string) $request->status);
+        if ($result !== Payouts::DONE) {
+            return response()->json(['status' => 'error', 'message' => self::why($result, $whose)]);
         }
-
         self::check_status($request->disbursement_id);
-
 
         return response()->json([
             'status' => 'success',
@@ -193,58 +152,25 @@ class StoreDisbursementController extends Controller
 
     public function statusById($id,$status)
     {
-        $disbursement=DisbursementDetails::find($id);
-        $wallet=  StoreWallet::where('vendor_id',$disbursement->store->vendor_id)->first();
-
-        if ((string) $wallet->total_earning <  (string) ($wallet->total_withdrawn + $wallet->pending_withdraw) ) {
-            Toastr::error(translate('messages.Blalnce_mismatched_total_earning_is_too_low'));
+        $disbursement = DisbursementDetails::whereNotNull('store_id')->findOrFail($id);
+        [$result, $whose] = Payouts::mark([$disbursement->id], (string) $status);
+        if ($result !== Payouts::DONE) {
+            Toastr::error(self::why($result, $whose));
             return back();
-
         }
-
-        if($status == 'completed'){
-            $withdraw = new WithdrawRequest();
-            $withdraw->vendor_id = $disbursement->store?->vendor?->id;
-            $withdraw->amount = $disbursement['disbursement_amount'];
-            $withdraw->withdrawal_method_id = $disbursement['payment_method'];
-            $withdraw->withdrawal_method_fields = $disbursement->withdraw_method->method_fields;
-            $withdraw->approved = 1;
-            $withdraw->transaction_note = $id;
-            $withdraw->type = 'disbursement';
-
-            if($disbursement->status== 'canceled'){
-                $wallet->increment('total_withdrawn', $disbursement['disbursement_amount']);
-                } else{
-                    $wallet->decrement('pending_withdraw', $disbursement['disbursement_amount']);
-                    $wallet->increment('total_withdrawn', $disbursement['disbursement_amount']);
-                }
-            $withdraw->save();
-        }
-        elseif ($status == 'canceled'){
-            if($disbursement->status == 'completed'){
-                Toastr::error(translate('messages.can_not_cancel_completed_disbursement_,_uncheck_completed_disbursements'));
-                return back();
-            }
-            $wallet->decrement('pending_withdraw', $disbursement['disbursement_amount']);
-
-        }elseif ($status == 'pending'){
-            if($disbursement->status == 'completed'){
-                $withdraw = WithdrawRequest::where('transaction_note',$id)->where('vendor_id', $disbursement->store->vendor_id)->first();
-                if ($withdraw){
-                    $withdraw->delete();
-                }
-            }
-            $wallet->decrement('total_withdrawn', $disbursement['disbursement_amount']);
-            $wallet->increment('pending_withdraw', $disbursement['disbursement_amount']);
-        }
-
-        $disbursement->status = $status;
-        $disbursement->save();
-
         self::check_status($disbursement->disbursement_id);
 
         Toastr::success(translate('messages.status_updated'));
         return back();
+    }
+
+    private static function why(string $result, ?string $whose): string
+    {
+        return match ($result) {
+            Payouts::DECIDED => translate('messages.can_not_cancel_completed_disbursement_,_uncheck_completed_disbursements'),
+            Payouts::SHORT => translate('messages.payout_over_earnings') . ' ' . $whose,
+            default => translate('messages.not_found'),
+        };
     }
     public function generate_disbursement()
     {

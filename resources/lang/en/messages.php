@@ -8961,4 +8961,8 @@ Smartly or Earn. ',
   'row_wrong_sub_category' => 'This sub-category is not in that category',
   'line' => 'Line',
   'reason' => 'Reason',
+  'use_the_button_on_the_page' => 'Nothing was changed. Please use the button on the page itself.',
+  'role_has_more_rights' => 'You can only manage roles that have no more rights than your own.',
+  'payout_already_decided' => 'This request was already decided. Nothing was booked again.',
+  'payout_over_earnings' => 'This would be more than the earnings of',
 );

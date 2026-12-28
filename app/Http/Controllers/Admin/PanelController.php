@@ -29,7 +29,7 @@ class PanelController extends Controller
             'boot' => [
                 'resources' => Panel::config(),
                 'settings' => Panel::allowed('settings') ? ['groups' => Settings::groups()] : null,
-                'race' => ['groups' => Settings::raceGroups()],
+                'race' => Panel::allowed('spots') ? ['groups' => Settings::raceGroups()] : null,
                 'admin' => ['name' => trim($admin->f_name . ' ' . $admin->l_name), 'first' => $admin->f_name],
                 'base' => url('admin/panel'),
                 'live' => route('admin.panel.live'),
@@ -48,6 +48,7 @@ class PanelController extends Controller
     public function home(Request $request): JsonResponse
     {
         $mod = Scope::normalize($request->query('mod'));
+        abort_if($mod === 'spots' && !Panel::allowed('spots'), 403);
         return response()->json($mod === 'spots' ? Panel::spotsHome() : Panel::home($mod));
     }
 

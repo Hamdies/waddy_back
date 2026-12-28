@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ReviewsResource extends Resource
 {
+    public ?string $permission = 'spots';
     use SpotsQueries;
 
     protected string $idColumn = 'r.id';

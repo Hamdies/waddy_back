@@ -15,6 +15,7 @@ use Modules\PlacesToVisit\Services\LeaderboardService;
 /** Weekly votes. A flagged vote stops counting and takes its voter out of that week's draw pool. */
 class VotesResource extends Resource
 {
+    public ?string $permission = 'spots';
     use SpotsQueries;
 
     protected string $idColumn = 'v.id';

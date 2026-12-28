@@ -528,7 +528,9 @@ if(in_array(config('module.current_module_type'),config('module.module_type') ))
 
 
 
+    const mayReadMessages = {{ \App\Support\AdminAccess::can('admin.message.list') ? 'true' : 'false' }};
     function conversationList() {
+        if (!mayReadMessages) return;
         $.ajax({
                 url: "{{ route('admin.message.list') }}",
                 success: function(data) {

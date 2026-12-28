@@ -278,6 +278,13 @@
                             </div>
                             <div class="check-item">
                                 <div class="form-group form-check form--check">
+                                    <input type="checkbox" name="modules[]" value="spots" class="form-check-input"
+                                           id="spots"  {{in_array('spots',(array)json_decode($role['modules']))?'checked':''}}>
+                                    <label class="form-check-label qcont text-dark" for="spots">{{translate('messages.waddy_spots')}}</label>
+                                </div>
+                            </div>
+                            <div class="check-item">
+                                <div class="form-group form-check form--check">
                                     <input type="checkbox" name="modules[]" value="subscription" class="form-check-input"
                                            id="subscription"  {{in_array('subscription',(array)json_decode($role['modules']))?'checked':''}}>
                                     <label class="form-check-label qcont text-dark" for="subscription">{{translate('messages.subscription')}}</label>

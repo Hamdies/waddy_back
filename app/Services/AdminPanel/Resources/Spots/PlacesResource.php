@@ -18,6 +18,7 @@ use Modules\PlacesToVisit\Services\RaceClock;
 /** Spots in the weekly race. Votes this week count only unflagged votes, like the leaderboard. */
 class PlacesResource extends Resource
 {
+    public ?string $permission = 'spots';
     use SpotsQueries;
 
     protected string $idColumn = 'p.id';

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\Payouts;
 use App\Models\DeliveryMan;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
@@ -74,24 +75,9 @@ class ProvideDMEarningController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)]);
         }
 
-        $provide_dm_earning = new ProvideDMEarning();
-
-        $provide_dm_earning->delivery_man_id = $dm->id;
-        $provide_dm_earning->method = $request['method'];
-        $provide_dm_earning->ref = $request['ref'];
-        $provide_dm_earning->amount = $request['amount'];
-
-        try
-        {
-            DB::beginTransaction();
-            $provide_dm_earning->save();
-            $dm->wallet->increment('total_withdrawn', $request['amount']);
-            DB::commit();
-        }
-        catch(\Exception $e)
-        {
-            DB::rollBack();
-            return response()->json(['error'=>$e],200);
+        if (!Payouts::giveRider($dm->id, (float) $request['amount'], $request['method'], $request['ref'])) {
+            $validator->getMessageBag()->add('amount', 'Insufficient balance!');
+            return response()->json(['errors' => Helpers::error_processor($validator)]);
         }
 
         return response()->json(200);

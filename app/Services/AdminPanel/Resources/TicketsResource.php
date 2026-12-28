@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Validator;
  */
 class TicketsResource extends Resource
 {
-    public ?string $permission = null;
+    public ?string $permission = 'customer_management';
     protected string $idColumn = 'c.id';
     protected ?string $dateColumn = 'c.last_message_time';
     protected array $search = ['cu.f_name', 'cu.l_name', 'cu.phone', 'lm.message'];

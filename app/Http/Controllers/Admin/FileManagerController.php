@@ -143,6 +143,8 @@ class FileManagerController extends Controller
     public function download($file_name,$storage='public')
     {
         $decodedFileName=base64_decode($file_name);
+        // Order staff come here for the pictures of an order, not for the rest of the files.
+        abort_unless(Helpers::module_permission_check('settings') || preg_match('#^(public/)?order/[^/]+$#', $decodedFileName), 403);
         if (Storage::disk($storage)->exists($decodedFileName)) {
             return Storage::disk($storage)->download($decodedFileName);
         } elseif(Storage::disk('local')->exists($decodedFileName)){

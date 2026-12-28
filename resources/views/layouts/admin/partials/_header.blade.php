@@ -27,6 +27,7 @@
                         </a>
                     </li>
 
+                    @if (\App\Support\AdminAccess::can('admin.users.dashboard'))
                     <li class="nav-item __nav-item">
                         <a href="{{ route('admin.users.dashboard')}}" id="tourb-6"
                            class="__nav-link {{ Request::is('admin/users*') ? 'active' : '' }}">
@@ -34,15 +35,21 @@
                             <span>{{ translate('Users')}}</span>
                         </a>
                     </li>
+                    @endif
 
+                    @php
+                        $moneyPage = \App\Support\AdminAccess::first(['admin.transactions.store.withdraw_list', 'admin.transactions.report.day-wise-report', 'admin.transactions.account-transaction.index', 'admin.transactions.provide-deliveryman-earnings.index', 'admin.transactions.withdraw-method.list']);
+                    @endphp
+                    @if ($moneyPage)
                     <li class="nav-item __nav-item">
-                        <a href="{{ route('admin.transactions.store.withdraw_list')}}" id="tourb-7"
+                        <a href="{{ route($moneyPage)}}" id="tourb-7"
                            class="__nav-link {{ Request::is('admin/transactions*') ? 'active' : '' }}">
                             <img src="{{asset('/public/assets/admin/img/new-img/transaction-and-report.svg')}}"
                                  alt="public/img">
                             <span>{{ translate('Transactions & Reports')}}</span>
                         </a>
                     </li>
+                    @endif
 
                     <li class="nav-item __nav-item">
                         <a href="{{ route('admin.business-settings.business-setup') }}" id="tourb-3"
@@ -151,6 +158,7 @@
                         </button>
                     </li>
 
+                    @if (\App\Support\AdminAccess::can('admin.message.list'))
                     <li class="nav-item max-sm-m-0  mr-lg-3">
                         <a class="btn btn-icon rounded-circle nav-msg-icon"
                            href="{{route('admin.message.list')}}">
@@ -163,6 +171,7 @@
                             @endif
                         </a>
                     </li>
+                    @endif
                     <li class="nav-item max-sm-m-0">
                         <div class="hs-unfold">
                             <div>

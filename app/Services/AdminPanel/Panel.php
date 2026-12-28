@@ -49,6 +49,9 @@ class Panel
         if ($key === 'settings') {
             return Helpers::module_permission_check('settings') || Helpers::module_permission_check('business_settings');
         }
+        if ($key === 'spots') {
+            return Helpers::module_permission_check('spots');
+        }
         $resource = self::resource($key);
         return $resource && ($resource->permission === null || Helpers::module_permission_check($resource->permission));
     }
@@ -83,7 +86,7 @@ class Panel
             $c['latestOrder'] = (int) self::orders($mod)->max('o.id');
         }
         $c['tickets'] = $count('tickets', 'open', $mod === 'spots' ? 'all' : $mod);
-        $c['spotVotes'] = (int) DB::table('place_votes')->where('period', RaceClock::period())->where('is_flagged', 0)->count();
+        $c['spotVotes'] = !self::allowed('spots') ? 0 : (int) DB::table('place_votes')->where('period', RaceClock::period())->where('is_flagged', 0)->count();
         $c['spotReviews'] = $count('spotReviews', 'flagged', 'all');
         $c['spotSubmissions'] = $count('spotSubmissions', 'pending', 'all');
         $c['spotPrizes'] = $count('spotPrizes', 'active', 'all');

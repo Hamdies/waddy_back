@@ -24,6 +24,7 @@ use Illuminate\Http\Request;
 use App\Models\StoreSchedule;
 use App\CentralLogics\Helpers;
 use App\Services\StoreNews;
+use App\Services\Payouts;
 use App\Services\StorePushService;
 use App\Models\VendorEmployee;
 use Illuminate\Support\Carbon;
@@ -1304,28 +1305,23 @@ class VendorController extends Controller
         $request->validate([
             'note' => 'max:200',
         ]);
-        $withdraw = WithdrawRequest::findOrFail($id);
-        $withdraw->approved = $request->approved;
-        $withdraw->transaction_note = $request['note'];
-
-
-
-        $wallet = StoreWallet::where('vendor_id', $withdraw->vendor_id)->first();
-        if ((string) $wallet->total_earning <  (string) ($wallet->total_withdrawn + $wallet->pending_withdraw) ) {
-            Toastr::error(translate('messages.Blalnce_mismatched_total_earning_is_too_low'));
-            return redirect()->route('admin.restaurant.withdraw_list');
+        WithdrawRequest::findOrFail($id);
+        $result = Payouts::decide((int) $id, (int) $request->approved, $request['note']);
+        if ($result !== Payouts::DONE) {
+            Toastr::error(translate([
+                Payouts::DECIDED => 'messages.payout_already_decided',
+                Payouts::SHORT => 'messages.Blalnce_mismatched_total_earning_is_too_low',
+            ][$result] ?? 'messages.not_found'));
+            return redirect()->route('admin.transactions.store.withdraw_list');
         }
-
+        $withdraw = WithdrawRequest::find($id);
 
         $vendor= $withdraw->vendor;
         $store = $withdraw->vendor?->stores[0];
-        $moduleType = $store?->module->module_type;
+        $moduleType = $store?->module?->module_type;
 
 
         if ($request->approved == 1) {
-            $wallet->increment('total_withdrawn', $withdraw->amount);
-            $wallet->decrement('pending_withdraw', $withdraw->amount);
-            $withdraw->save();
             $push_notification_status = $moduleType == 'rental' ? Helpers::getRentalNotificationStatusData('provider','provider_withdraw_approve','push_notification_status',$store->id) : Helpers::getNotificationStatusData('store','store_withdraw_approve','push_notification_status',$store->id);
             $push_notification_status = $push_notification_status == 1 && ($vendor?->firebase_token || $store) ? 1 : 0;
 
@@ -1338,9 +1334,7 @@ class VendorController extends Controller
 
             Toastr::success(translate('messages.vendor_withdraw_request_approved'));
             return redirect()->route('admin.transactions.store.withdraw_list');
-        } else if ($request->approved == 2) {
-            $wallet->decrement('pending_withdraw', $withdraw->amount);
-            $withdraw->save();
+        } else {
 
 
             $push_notification_status = $moduleType == 'rental' ? Helpers::getRentalNotificationStatusData('provider','provider_withdraw_rejaction','push_notification_status',$store->id) : Helpers::getNotificationStatusData('store','store_withdraw_rejaction','push_notification_status',$store->id);
@@ -1352,9 +1346,6 @@ class VendorController extends Controller
 
             Toastr::info(translate('messages.vendor_withdraw_request_denied'));
             return redirect()->route('admin.transactions.store.withdraw_list');
-        } else {
-            Toastr::error(translate('messages.not_found'));
-            return back();
         }
     }
 

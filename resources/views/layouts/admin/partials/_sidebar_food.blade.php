@@ -413,12 +413,14 @@
                 <!-- End Category -->
 
                 <!-- Store types (cuisines table; food + grocery) -->
+                @if (\App\Support\AdminAccess::can('admin.cuisine.index'))
                 <li class="nav-item {{ Request::is('admin/cuisine*') ? 'active' : '' }}">
                     <a class="js-navbar-vertical-aside-menu-link nav-link" href="{{ route('admin.cuisine.index') }}" title="{{ translate('messages.store_types') }}">
                         <i class="tio-restaurant nav-icon"></i>
                         <span class="text-truncate">{{ translate('messages.store_types') }}</span>
                     </a>
                 </li>
+                @endif
                 <!-- End Store types -->
 
                 <!-- Attributes -->

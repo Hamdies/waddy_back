@@ -51,6 +51,7 @@
                     </li>
 
                     <!-- Categories -->
+                    @if (\App\Support\AdminAccess::can('admin.places.categories.index'))
                     <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/places/categories*') ? 'active' : '' }}">
                         <a class="js-navbar-vertical-aside-menu-link nav-link" href="{{ route('admin.places.categories.index') }}" title="{{ translate('messages.categories') }}">
                             <i class="tio-category nav-icon"></i>
@@ -59,8 +60,10 @@
                             </span>
                         </a>
                     </li>
+                    @endif
 
                     <!-- Places -->
+                    @if (\App\Support\AdminAccess::can('admin.places.index'))
                     <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/places') || Request::is('admin/places/create') || Request::is('admin/places/*/edit') ? 'active' : '' }}">
                         <a class="js-navbar-vertical-aside-menu-link nav-link" href="{{ route('admin.places.index') }}" title="{{ translate('messages.places') }}">
                             <i class="tio-poi nav-icon"></i>
@@ -69,8 +72,10 @@
                             </span>
                         </a>
                     </li>
+                    @endif
 
                     <!-- Leaderboard -->
+                    @if (\App\Support\AdminAccess::can('admin.places.leaderboard.index'))
                     <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/places/leaderboard*') ? 'active' : '' }}">
                         <a class="js-navbar-vertical-aside-menu-link nav-link" href="{{ route('admin.places.leaderboard.index') }}" title="{{ translate('messages.leaderboard') }}">
                             <i class="tio-star nav-icon"></i>
@@ -79,8 +84,10 @@
                             </span>
                         </a>
                     </li>
+                    @endif
 
                     <!-- Voter Prizes -->
+                    @if (\App\Support\AdminAccess::can('admin.places.prizes.index'))
                     <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/places/prizes*') ? 'active' : '' }}">
                         <a class="js-navbar-vertical-aside-menu-link nav-link" href="{{ route('admin.places.prizes.index') }}" title="{{ translate('messages.voter_prizes') }}">
                             <i class="tio-gift nav-icon"></i>
@@ -89,8 +96,10 @@
                             </span>
                         </a>
                     </li>
+                    @endif
 
                     <!-- Zones -->
+                    @if (\App\Support\AdminAccess::can('admin.places.zones.index'))
                     <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/places/zones*') ? 'active' : '' }}">
                         <a class="js-navbar-vertical-aside-menu-link nav-link" href="{{ route('admin.places.zones.index') }}" title="{{ translate('messages.zones') }}">
                             <i class="tio-map nav-icon"></i>
@@ -99,8 +108,10 @@
                             </span>
                         </a>
                     </li>
+                    @endif
 
                     <!-- Banners -->
+                    @if (\App\Support\AdminAccess::can('admin.places.banners.index'))
                     <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/places/banners*') ? 'active' : '' }}">
                         <a class="js-navbar-vertical-aside-menu-link nav-link" href="{{ route('admin.places.banners.index') }}" title="{{ translate('messages.banners') }}">
                             <i class="tio-image nav-icon"></i>
@@ -109,6 +120,7 @@
                             </span>
                         </a>
                     </li>
+                    @endif
 
                     @includeIf('layouts.admin.partials._logout_modal')
                 </ul>

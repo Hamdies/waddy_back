@@ -14,6 +14,7 @@ use Modules\PlacesToVisit\Http\Controllers\Admin\PlacePrizeController;
 /** Voter vouchers. Never reissued or extended; the admin can only redeem one by hand. */
 class PrizesResource extends Resource
 {
+    public ?string $permission = 'spots';
     use SpotsQueries;
 
     protected string $idColumn = 'z.id';

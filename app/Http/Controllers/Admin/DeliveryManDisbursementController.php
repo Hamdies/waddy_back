@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Services\Payouts;
 use App\CentralLogics\Helpers;
 use App\Exports\DisbursementExport;
 use App\Http\Controllers\Controller;
@@ -107,72 +108,11 @@ class DeliveryManDisbursementController extends Controller
 
     public function status(Request $request)
     {
-        $disbursements=DisbursementDetails::where(['disbursement_id'=>$request->disbursement_id])->whereIn('delivery_man_id',$request->delivery_man_ids)->get();
-
-        foreach ($disbursements as $disbursement){
-
-            if ( (string)  $disbursement->delivery_man?->wallet?->total_earning <  (string) ($disbursement->delivery_man?->wallet?->total_withdrawn + $disbursement->delivery_man?->wallet?->pending_withdraw) ) {
-                return response()->json([
-                    'status' => 'error',
-                    'message'=> translate('messages.Balance_mismatched_total_earning_is_too_low_for').' '.$disbursement->delivery_man?->name,
-                ]);
-            }
-
-
-            if($request->status == 'completed') {
-                if ($disbursement->status != 'completed') {
-                    $provide_dm_earning = new ProvideDMEarning();
-                    $provide_dm_earning->delivery_man_id = $disbursement->delivery_man_id;
-                    $provide_dm_earning->method = $disbursement?->withdraw_method?->method_name;
-                    $provide_dm_earning->ref = $disbursement->id;
-                    $provide_dm_earning->amount = $disbursement['disbursement_amount'];
-
-
-                    // if((string)  $disbursement->delivery_man?->wallet?->pending_withdraw  >=   (string) $disbursement['disbursement_amount']){
-                    //     $disbursement->delivery_man?->wallet?->decrement('pending_withdraw', $disbursement['disbursement_amount']);
-                    //     $disbursement->delivery_man?->wallet?->increment('total_withdrawn', $disbursement['disbursement_amount']);
-                    // } else{
-                    //     return response()->json([
-                    //         'status' => 'error',
-                    //         'message'=> translate('messages.Balance_mismatched_for').' '.$disbursement->delivery_man?->f_name,
-                    //     ]);
-                    // }
-
-
-                    if($disbursement->status== 'canceled'){
-                        $disbursement->delivery_man?->wallet?->increment('total_withdrawn', $disbursement['disbursement_amount']);
-                        } else{
-                            $disbursement->delivery_man?->wallet?->decrement('pending_withdraw', $disbursement['disbursement_amount']);
-                            $disbursement->delivery_man?->wallet?->increment('total_withdrawn', $disbursement['disbursement_amount']);
-                        }
-
-
-                    $provide_dm_earning->save();
-
-                }
-            }elseif ($request->status == 'canceled'){
-                if($disbursement->status == 'completed'){
-                    return response()->json([
-                        'status' => 'error',
-                        'message'=> translate('messages.can_not_cancel_completed_disbursement_,_uncheck_completed_disbursements')
-                    ]);
-                }
-
-
-                $disbursement->delivery_man?->wallet?->decrement('pending_withdraw', $disbursement['disbursement_amount']);
-                // if((string)  $disbursement->delivery_man?->wallet?->pending_withdraw  >=  (string)  $disbursement['disbursement_amount']){
-                //   $disbursement->delivery_man?->wallet?->decrement('pending_withdraw', $disbursement['disbursement_amount']);
-                //     } else{
-                //         return response()->json([
-                //             'status' => 'error',
-                //             'message'=> translate('messages.Balance_mismatched_for').' '.$disbursement->delivery_man?->f_name,
-                //         ]);
-                //     }
-            }
-            $disbursement->status = $request->status;
-            $disbursement->save();
+        $lines = DisbursementDetails::where('disbursement_id', $request->disbursement_id)->whereIn('delivery_man_id', (array) $request->delivery_man_ids)->pluck('id');
+        [$result, $whose] = Payouts::mark($lines, (string) $request->status);
+        if ($result !== Payouts::DONE) {
+            return response()->json(['status' => 'error', 'message' => self::why($result, $whose)]);
         }
-
         self::check_status($request->disbursement_id);
 
         return response()->json([
@@ -183,78 +123,25 @@ class DeliveryManDisbursementController extends Controller
 
     public function statusById($id,$status)
     {
-
-        $disbursement=DisbursementDetails::find($id);
-
-            if ((string) $disbursement->delivery_man?->wallet?->total_earning <  (string)($disbursement->delivery_man?->wallet?->total_withdrawn + $disbursement->delivery_man?->wallet?->pending_withdraw) ) {
-                Toastr::error(translate('messages.Balance_mismatched_total_earning_is_too_low_for').' '.$disbursement->delivery_man?->f_name);
-                return back();
-            }
-
-
-        if($status == 'completed'){
-            $provide_dm_earning = new ProvideDMEarning();
-            $provide_dm_earning->delivery_man_id = $disbursement->delivery_man_id;
-            $provide_dm_earning->method = $disbursement?->withdraw_method?->method_name;
-            $provide_dm_earning->ref = $id;
-            $provide_dm_earning->amount = $disbursement['disbursement_amount'];
-
-            // if((string)  $disbursement->delivery_man?->wallet?->pending_withdraw  >=  (string) $disbursement['disbursement_amount']){
-            //     $disbursement->delivery_man?->wallet?->decrement('pending_withdraw', $disbursement['disbursement_amount']);
-            //     $disbursement->delivery_man?->wallet?->increment('total_withdrawn', $disbursement['disbursement_amount']);
-            // } else{
-            //     Toastr::error(translate('messages.Balance_mismatched_for').' '.$disbursement->delivery_man?->f_name);
-            //     return back();
-            // }
-
-
-
-            if($disbursement->status== 'canceled'){
-                $disbursement->delivery_man?->wallet?->increment('total_withdrawn', $disbursement['disbursement_amount']);
-                } else{
-                    $disbursement->delivery_man?->wallet?->decrement('pending_withdraw', $disbursement['disbursement_amount']);
-                    $disbursement->delivery_man?->wallet?->increment('total_withdrawn', $disbursement['disbursement_amount']);
-                }
-
-
-
-            $provide_dm_earning->save();
-
-        }elseif ($status == 'canceled'){
-            if($disbursement->status == 'completed'){
-                Toastr::error(translate('messages.can_not_cancel_completed_disbursement_,_uncheck_completed_disbursements'));
-                return back();
-            }
-
-            $disbursement->delivery_man?->wallet?->decrement('pending_withdraw', $disbursement['disbursement_amount']);
-            // if((string) $disbursement->delivery_man?->wallet?->pending_withdraw  >=   (string) $disbursement['disbursement_amount']){
-
-            //     $disbursement->delivery_man?->wallet?->decrement('pending_withdraw', $disbursement['disbursement_amount']);
-            //     } else{
-            //         Toastr::error(translate('messages.Balance_mismatched_for').' '.$disbursement->delivery_man?->f_name);
-            //         return back();
-            //     }
-
-
-
-        }elseif ($status == 'pending'){
-            if($disbursement->status == 'completed'){
-                $withdraw = ProvideDMEarning::where('ref',$id)->where('delivery_man_id', $disbursement->delivery_man_id)->first();
-                if ($withdraw){
-                    $withdraw->delete();
-                }
-            }
-            $disbursement->delivery_man?->wallet?->decrement('total_withdrawn', $disbursement['disbursement_amount']);
-            $disbursement->delivery_man?->wallet?->increment('pending_withdraw', $disbursement['disbursement_amount']);
+        $disbursement = DisbursementDetails::whereNotNull('delivery_man_id')->findOrFail($id);
+        [$result, $whose] = Payouts::mark([$disbursement->id], (string) $status);
+        if ($result !== Payouts::DONE) {
+            Toastr::error(self::why($result, $whose));
+            return back();
         }
-
-        $disbursement->status = $status;
-        $disbursement->save();
-
         self::check_status($disbursement->disbursement_id);
 
         Toastr::success(translate('messages.status_updated'));
         return back();
+    }
+
+    private static function why(string $result, ?string $whose): string
+    {
+        return match ($result) {
+            Payouts::DECIDED => translate('messages.can_not_cancel_completed_disbursement_,_uncheck_completed_disbursements'),
+            Payouts::SHORT => translate('messages.payout_over_earnings') . ' ' . $whose,
+            default => translate('messages.not_found'),
+        };
     }
     public function generate_disbursement()
     {

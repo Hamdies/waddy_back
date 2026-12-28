@@ -255,6 +255,7 @@
 
                     <!-- Attributes -->
                     {{-- @if (\App\CentralLogics\Helpers::module_permission_check('attribute')) --}}
+                    @if (\App\Support\AdminAccess::can('admin.flash-sale.add-new'))
                     <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/flash-sale*') ? 'active' : '' }}">
                         <a class="js-navbar-vertical-aside-menu-link nav-link" href="{{ route('admin.flash-sale.add-new') }}" title="{{ translate('messages.flash_sales') }}">
                             <i class="tio-apps nav-icon"></i>
@@ -263,6 +264,7 @@
                             </span>
                         </a>
                     </li>
+                    @endif
                     {{-- @endif --}}
                     <!-- End Attributes -->
                     @endif
@@ -426,12 +428,14 @@
                 <!-- Store types — what a store IS (Supermarkets, Roasteries), not
                      the aisles inside it. Same cuisines table as food, scoped by
                      module_id; the page lists both modules' rows with a Module column. -->
+                @if (\App\Support\AdminAccess::can('admin.cuisine.index'))
                 <li class="nav-item {{ Request::is('admin/cuisine*') ? 'active' : '' }}">
                     <a class="js-navbar-vertical-aside-menu-link nav-link" href="{{ route('admin.cuisine.index') }}" title="{{ translate('messages.store_types') }}">
                         <i class="tio-shop nav-icon"></i>
                         <span class="text-truncate">{{ translate('messages.store_types') }}</span>
                     </a>
                 </li>
+                @endif
                 <!-- End Store types -->
 
                 <!-- Attributes -->
@@ -543,6 +547,7 @@
                     <small class="nav-subtitle">{{ translate('messages.pets') }}</small>
                     <small class="tio-more-horizontal nav-subtitle-replacer"></small>
                 </li>
+                @if (\App\Support\AdminAccess::can('admin.vet-clinic.index'))
                 <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/vet-clinics*') ? 'active' : '' }}">
                     <a class="js-navbar-vertical-aside-menu-link nav-link" href="{{ route('admin.vet-clinic.index') }}" title="{{ translate('messages.vet_clinics') }}">
                         <i class="tio-hospital nav-icon"></i>
@@ -555,6 +560,7 @@
                         </span>
                     </a>
                 </li>
+                @endif
                 @endif
 
                 <!-- Store Store -->

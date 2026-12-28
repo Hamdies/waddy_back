@@ -5,6 +5,7 @@ namespace App\Services\AdminPanel\Resources;
 use App\Models\Admin;
 use App\Services\AdminPanel\Images;
 use App\Services\AdminPanel\Resource;
+use App\Support\AdminAccess;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -113,6 +114,11 @@ class AdminsResource extends Resource
         ]);
         if ($v->fails() || !$current) {
             return self::fail($v->errors()->first() ?: translate('messages.not_found'));
+        }
+        // Only owners edit an owner; nobody else gives out more than they may do themselves.
+        $me = auth('admin')->user();
+        if ($me->role_id != 1 && (!AdminAccess::mayGiveRole($current['role_id']) || !AdminAccess::mayGiveRole($data['role_id']))) {
+            return self::fail(translate('messages.role_has_more_rights'));
         }
         // The owner keeps the owner role, and nobody is promoted to it here.
         $role = $current['role_id'] == 1 ? 1 : ((int) $data['role_id'] === 1 ? $current['role_id'] : (int) $data['role_id']);

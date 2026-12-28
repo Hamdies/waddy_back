@@ -15,6 +15,7 @@ use Modules\PlacesToVisit\Http\Controllers\Admin\PlaceSubmissionController;
 /** Hidden-gem suggestions from the app. Approving creates the place and pays the submitter's XP. */
 class SubmissionsResource extends Resource
 {
+    public ?string $permission = 'spots';
     use SpotsQueries;
 
     protected string $idColumn = 's.id';

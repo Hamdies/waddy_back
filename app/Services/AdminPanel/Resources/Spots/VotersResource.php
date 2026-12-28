@@ -12,6 +12,7 @@ use Modules\PlacesToVisit\Services\RaceClock;
 /** Everyone who has voted, ranked by weeks voted. Odds in the draw are the same for every voter. */
 class VotersResource extends Resource
 {
+    public ?string $permission = 'spots';
     protected string $idColumn = 'u.id';
     protected array $search = ['u.f_name', 'u.l_name', 'u.phone'];
     protected array $sorts = ['name' => 'u.f_name', 'weeks' => 'weeks', 'xp' => 'xp', 'prizesWon' => 'prizes_won', 'lastVote' => 'last_vote'];

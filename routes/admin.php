@@ -6,16 +6,10 @@ use Illuminate\Support\Facades\Route;
 Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
     Route::group(['middleware' => ['admin', 'current-module' ]], function () {
-        Route::get('/test', function () {
-            // return view('admin-views.test.VendorPanel-tax-report');
-            // return view('admin-views.test.surgeprice-setup.list');
-            // return view('admin-views.test.surgeprice-setup.emty');
-            return view('admin-views.test.surgeprice-setup.daily-schedule');
-        });
         Route::get('get-all-stores', 'VendorController@get_all_stores')->name('get_all_stores');
         Route::get('lang/{locale}', 'LanguageController@lang')->name('lang');
         Route::get('settings', 'SystemController@settings')->name('settings');
-        Route::post('settings', 'SystemController@settings_update');
+        Route::post('settings', 'SystemController@settings_update')->name('settings.update');
         Route::post('settings-password', 'SystemController@settings_password_update')->name('settings-password');
         Route::get('/get-store-data', 'SystemController@store_data')->name('get-store-data');
         Route::post('remove_image', 'BusinessSettingsController@remove_image')->name('remove_image');
@@ -89,7 +83,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::post('zone', 'DashboardController@zone')->name('zone');
             Route::post('user-overview', 'DashboardController@user_overview')->name('user-overview');
             Route::post('commission-overview', 'DashboardController@commission_overview')->name('commission-overview');
-            Route::post('business-overview', 'DashboardController@business_overview')->name('business-overview');
         });
 
         Route::post('item/variant-price', 'ItemController@variant_price')->name('item.variant-price');
@@ -198,8 +191,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('status/{type}/{id}/{status}', 'CampaignController@status')->name('status');
             Route::delete('delete/{campaign}', 'CampaignController@delete')->name('delete');
             Route::delete('item/delete/{campaign}', 'CampaignController@delete_item')->name('delete-item');
-            Route::post('basic-search', 'CampaignController@searchBasic')->name('searchBasic');
-            Route::post('item-search', 'CampaignController@searchItem')->name('searchItem');
             Route::get('store-confirmation/{campaign}/{id}/{status}', 'CampaignController@store_confirmation')->name('store_confirmation');
             Route::get('basic-campaign-export', 'CampaignController@basic_campaign_export')->name('basic_campaign_export');
             Route::get('item-campaign-export', 'CampaignController@item_campaign_export')->name('item_campaign_export');
@@ -255,7 +246,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::get('list', 'VendorController@list')->name('list');
                 Route::get('pending-requests', 'VendorController@pending_requests')->name('pending-requests');
                 Route::get('deny-requests', 'VendorController@deny_requests')->name('deny-requests');
-                Route::post('search', 'VendorController@search')->name('search');
                 Route::get('export', 'VendorController@export')->name('export');
                 Route::get('store-wise-reviwe-export', 'VendorController@store_wise_reviwe_export')->name('store_wise_reviwe_export');
                 Route::get('export/cash/{type}/{store_id}', 'VendorController@cash_export')->name('cash_export');
@@ -317,12 +307,9 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('dispatch-explain/{id}', 'OrderController@dispatch_explain')->name('dispatch-explain');
 
             // Route::put('status-update/{id}', 'OrderController@status')->name('status-update');
-            Route::get('view/{id}', 'OrderController@view')->name('view');
             Route::post('update-shipping/{order}', 'OrderController@update_shipping')->name('update-shipping');
-            Route::delete('delete/{id}', 'OrderController@delete')->name('delete');
 
             Route::get('add-delivery-man/{order_id}/{delivery_man_id}', 'OrderController@add_delivery_man')->name('add-delivery-man');
-            Route::get('payment-status', 'OrderController@payment_status')->name('payment-status');
 
             Route::post('add-payment-ref-code/{id}', 'OrderController@add_payment_ref_code')->name('add-payment-ref-code');
             Route::post('add-order-proof/{id}', 'OrderController@add_order_proof')->name('add-order-proof');
@@ -434,11 +421,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::post('update-fcm-messages', 'BusinessSettingsController@update_fcm_messages')->name('update-fcm-messages');
             Route::post('update-fcm-messages-rental', 'BusinessSettingsController@update_fcm_messages_rental')->name('update-fcm-messages-rental');
 
-            Route::get('currency-add', 'BusinessSettingsController@currency_index')->name('currency-add');
-            Route::post('currency-add', 'BusinessSettingsController@currency_store');
-            Route::get('currency-update/{id}', 'BusinessSettingsController@currency_edit')->name('currency-update');
-            Route::put('currency-update/{id}', 'BusinessSettingsController@currency_update');
-            Route::delete('currency-delete/{id}', 'BusinessSettingsController@currency_delete')->name('currency-delete');
 
             Route::get('pages/business-page/terms-and-conditions', 'BusinessSettingsController@terms_and_conditions')->name('terms-and-conditions');
             Route::post('pages/business-page/terms-and-conditions', 'BusinessSettingsController@terms_and_conditions_update');
@@ -618,24 +600,16 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             });
         });
 
-        Route::group(['prefix' => 'reviews', 'as' => 'reviews.', 'middleware' => ['module:customer_management']], function () {
-            Route::get('list', 'ReviewsController@list')->name('list');
-            Route::post('search', 'ReviewsController@search')->name('search');
-        });
 
         Route::group(['prefix' => 'report', 'as' => 'report.', 'middleware' => ['module:report']], function () {
-            Route::get('order', 'ReportController@order_index')->name('order');
             Route::get('transaction-report', 'ReportController@day_wise_report')->name('transaction-report');
             Route::get('item-wise-report', 'ReportController@item_wise_report')->name('item-wise-report');
             Route::get('item-wise-export', 'ReportController@item_wise_export')->name('item-wise-export');
             Route::post('item-wise-report-search', 'ReportController@item_search')->name('item-wise-report-search');
             Route::post('day-wise-report-search', 'ReportController@day_search')->name('day-wise-report-search');
             Route::get('day-wise-report-export', 'ReportController@day_wise_export')->name('day-wise-report-export');
-            Route::get('order-transactions', 'ReportController@order_transaction')->name('order-transaction');
-            Route::get('earning', 'ReportController@earning_index')->name('earning');
             Route::post('set-date', 'ReportController@set_date')->name('set-date');
             Route::get('stock-report', 'ReportController@stock_report')->name('stock-report');
-            Route::post('stock-report', 'ReportController@stock_search')->name('stock-search');
             Route::get('stock-wise-report-search', 'ReportController@stock_wise_export')->name('stock-wise-report-export');
             Route::get('order-report', 'ReportController@order_report')->name('order-report');
             Route::post('order-report-search', 'ReportController@search_order_report')->name('search_order_report');
@@ -679,9 +653,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         });
         Route::group(['prefix' => 'apple-login', 'as' => 'apple-login.'], function () {
             Route::post('update/{service}', 'BusinessSettingsController@updateAppleLogin')->name('update');
-        });
-        Route::get('store/report', function () {
-            return view('store_report');
         });
 
         Route::group(['prefix' => 'dispatch', 'as' => 'dispatch.'], function () {
@@ -729,13 +700,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                         Route::get('levels/edit/{id}', 'XpController@levelEdit')->name('levels.edit');
                         Route::post('levels/update/{id}', 'XpController@levelUpdate')->name('levels.update');
 
-                        // Prizes
-                        Route::get('prizes', 'XpController@prizes')->name('prizes');
-                        Route::post('prizes/store', 'XpController@prizeStore')->name('prizes.store');
-                        Route::get('prizes/edit/{id}', 'XpController@prizeEdit')->name('prizes.edit');
-                        Route::post('prizes/update/{id}', 'XpController@prizeUpdate')->name('prizes.update');
-                        Route::delete('prizes/delete/{id}', 'XpController@prizeDelete')->name('prizes.delete');
-
                         // Challenges
                         Route::get('challenges', 'XpController@challenges')->name('challenges');
                         Route::post('challenges/store', 'XpController@challengeStore')->name('challenges.store');
@@ -752,7 +716,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                         Route::get('users', 'XpController@users')->name('users');
                         Route::get('users/{id}', 'XpController@userDetail')->name('users.detail');
                         Route::post('users/{id}/add-xp', 'XpController@addUserXp')->name('users.add-xp');
-                        Route::get('transactions', 'XpController@transactions')->name('transactions');
 
                         // Abuse monitoring
                         Route::get('monitoring', 'XpController@monitoring')->name('monitoring');
@@ -793,7 +756,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::get('contact-view/{id}', 'ContactController@view')->name('contact-view');
                 Route::post('contact-update/{id}', 'ContactController@update')->name('contact-update');
                 Route::post('contact-send-mail/{id}', 'ContactController@send_mail')->name('contact-send-mail');
-                Route::post('contact-search', 'ContactController@search')->name('contact-search');
             });
 
 
@@ -806,18 +768,14 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('customer/view/{user_id}', 'CustomerController@view')->name('customer.view');
             Route::get('item/view/{id}', 'ItemController@view')->name('item.view');
             Route::group(['prefix' => 'report', 'as' => 'report.', 'middleware' => ['module:report']], function () {
-                Route::get('order', 'ReportController@order_index')->name('order');
                 Route::get('day-wise-report', 'ReportController@day_wise_report')->name('day-wise-report');
                 Route::get('item-wise-report', 'ReportController@item_wise_report')->name('item-wise-report');
                 Route::get('item-wise-export', 'ReportController@item_wise_export')->name('item-wise-export');
                 Route::post('item-wise-report-search', 'ReportController@item_search')->name('item-wise-report-search');
                 Route::post('day-wise-report-search', 'ReportController@day_search')->name('day-wise-report-search');
                 Route::get('day-wise-report-export', 'ReportController@day_wise_export')->name('day-wise-report-export');
-                Route::get('order-transactions', 'ReportController@order_transaction')->name('order-transaction');
-                Route::get('earning', 'ReportController@earning_index')->name('earning');
                 Route::post('set-date', 'ReportController@set_date')->name('set-date');
                 Route::get('stock-report', 'ReportController@stock_report')->name('stock-report');
-                Route::post('stock-report', 'ReportController@stock_search')->name('stock-search');
                 Route::get('stock-wise-report-search', 'ReportController@stock_wise_export')->name('stock-wise-report-export');
                 Route::get('order-report', 'ReportController@order_report')->name('order-report');
                 Route::post('order-report-search', 'ReportController@search_order_report')->name('search_order_report');
@@ -859,7 +817,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::get('list', 'AccountTransactionController@index')->name('index');
                 Route::post('store', 'AccountTransactionController@store')->name('store');
                 Route::get('details/{id}', 'AccountTransactionController@show')->name('view');
-                Route::delete('delete/{id}', 'AccountTransactionController@distroy')->name('delete');
                 Route::post('search', 'EmployeeController@search')->name('search');
                 Route::get('export', 'AccountTransactionController@export_account_transaction')->name('export');
                 Route::post('search', 'AccountTransactionController@search_account_transaction')->name('search');

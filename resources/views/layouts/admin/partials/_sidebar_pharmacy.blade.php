@@ -435,6 +435,7 @@
                 </li>
                 @endif
                 <!-- End Unit -->
+                @if (\App\Support\AdminAccess::can('admin.common-condition.add'))
                 <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/common-condition*') ? 'active' : '' }}">
                     <a class="js-navbar-vertical-aside-menu-link nav-link" href="{{ route('admin.common-condition.add') }}" title="{{ translate('messages.Common_Conditions') }}">
                         <i class="tio-ruler nav-icon"></i>
@@ -443,6 +444,7 @@
                         </span>
                     </a>
                 </li>
+                @endif
 
 
                 <!-- End AddOn -->

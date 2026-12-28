@@ -211,7 +211,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
             Route::group(['prefix' => 'subscription' ,'middleware' => ['module:subscription']], function () {
 
-                Route::resource('subscriptionackage', SubscriptionController::class);
+                Route::resource('subscriptionackage', SubscriptionController::class)->except('destroy');
                 Route::get('/status/{subscriptionackage}',  [SubscriptionController::class, 'statusChange'])->name('subscriptionackage.status');
                 Route::get('/overView/{subscriptionackage}',  [SubscriptionController::class, 'overView'])->name('subscriptionackage.overView');
                 Route::get('/transaction/{subscriptionackage}',  [SubscriptionController::class, 'transaction'])->name('subscriptionackage.transaction');
