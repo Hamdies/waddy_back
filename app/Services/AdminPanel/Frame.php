@@ -2,7 +2,6 @@
 
 namespace App\Services\AdminPanel;
 
-use App\Models\Conversation;
 use App\Models\DeliveryMan;
 use App\Models\Item;
 use App\Models\Order;
@@ -39,8 +38,8 @@ class Frame
             'applications' => $of('merchants', 'pending'),
             'papers' => $of('verification', 'pending'),
             'approvals' => $can('admin.item.approval_list', fn () => TempProduct::withoutGlobalScope(StoreScope::class)->where('is_rejected', 0)->count()),
-            'support' => $can('admin.message.list', fn () => Conversation::whereUserType('admin')->where('unread_message_count', '>', 0)
-                ->whereHas('last_message', fn ($q) => $q->whereColumn('conversations.sender_id', 'messages.sender_id'))->count()),
+            'support' => $can('admin.message.list', fn () => SupportInbox::waiting()->count()),
+            'said' => $can('admin.message.list', fn () => (int) SupportInbox::waiting()->max('last_message_id')),
             'payouts' => $of('payouts', 'pending'),
         ];
     }

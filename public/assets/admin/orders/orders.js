@@ -1,4 +1,4 @@
-// Orders in the admin (AD-2): the live board with its map, one order at the side or on its page, and the lists. Words and prices come from the server.
+// Orders in the admin (AD-2): the live board with its map, one order at the side or on its page, and the lists. Home and Support use the side and the buttons. Words and prices come from the server.
 (() => {
     'use strict';
     const $ = (id) => document.getElementById(id);
@@ -39,11 +39,20 @@
     const kept = sessionStorage.getItem(KEPT);
     if (kept) { sessionStorage.removeItem(KEPT); addEventListener('load', () => say(JSON.parse(kept))); }
 
+    let shown;
+    let busy = false;
     const again = async () => {
         const answer = await ask(location.href);
+        if (!answer.ok) return;
         const fresh = new DOMParser().parseFromString(await answer.text(), 'text/html').getElementById('ao-list');
-        if (fresh) list.replaceChildren(...fresh.childNodes);
+        if (!fresh || fresh.innerHTML === shown) return; // nothing new: what is under the mouse stays
+        shown = fresh.innerHTML;
+        const key = list.contains(document.activeElement) ? document.activeElement.closest('[data-key]')?.dataset.key : null;
+        list.replaceChildren(...fresh.childNodes);
+        if (key) list.querySelector(`[data-key="${CSS.escape(key)}"] :is(a, button)`)?.focus({ preventScroll: true });
     };
+    // Home and Support ask for it while they are seen.
+    if (list) addEventListener('ao-again', () => { if (!busy) again().catch(() => { /* the next time */ }); });
 
     // ------------------------------------------------------------- one order at the side
     const writing = () => side.querySelector('.wb-ask:not([hidden])');
@@ -107,7 +116,6 @@
         }
         return body;
     };
-    let busy = false;
     const act = async (from, body, wrong) => {
         if (busy) return;
         const order = from.closest('[data-order]');
@@ -161,7 +169,7 @@
         } else if ((button = on('a[data-open]'))) {
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) return;
             event.preventDefault();
-            open(button.dataset.open);
+            open(button.dataset.open, 'riders' in button.dataset);
         } else if ((button = on('.wb-card [data-open]'))) open(button.closest('[data-id]').dataset.id, button.dataset.open === 'riders');
     });
 
@@ -243,7 +251,9 @@
         for (const each of $('ao-kinds').children) each.setAttribute('aria-pressed', each === target);
         show();
     });
-    $('ao-help').addEventListener('click', () => { help = !help; $('ao-help').setAttribute('aria-pressed', help); show(); });
+    const onlyHelp = () => { help = !help; $('ao-help').setAttribute('aria-pressed', help); };
+    $('ao-help').addEventListener('click', () => { onlyHelp(); show(); });
+    if (location.hash === '#help') onlyHelp(); // Home leads here
     $('ao-cols').addEventListener('click', ({ target }) => {
         const button = target.closest('[data-to]');
         if (!button) return;

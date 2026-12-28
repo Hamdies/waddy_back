@@ -8,11 +8,13 @@ use App\Models\DeliveryMan;
 use App\Models\Order;
 use App\Models\OrderOffer;
 use App\Models\OrderStatusLog;
+use App\Models\Zone;
 use App\Scopes\ZoneScope;
 use App\Services\DispatchService;
 use App\Services\RiderArrivalService;
 use App\Services\StoreOrderBoard;
 use App\Services\StoreOrderStep;
+use App\Support\AppClock;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -28,8 +30,11 @@ class OrderBoard
 {
     public const RUNNING = ['pending', 'confirmed', 'accepted', 'processing', 'handover', 'picked_up'];
 
-    /** An order open for longer than this is a forgotten one: not on the board, but in a suggestion above it. */
+    /** An order open for longer than this is a forgotten one: not on the board, but in leftOpen(). */
     private const FORGOTTEN_DAYS = 2;
+
+    /** Past its time by more than this, an open order is said by itself: finish or cancel it. */
+    public const OPEN_HOURS = 6;
 
     /** Minutes in one step after which Waddy should do something. */
     public const HELP_NEW = 5;
@@ -53,9 +58,10 @@ class OrderBoard
         return self::running()->where('schedule_at', '>=', now()->subDays(self::FORGOTTEN_DAYS))->whereNot(self::isLater(...));
     }
 
-    public static function forgotten(): Builder
+    /** Open for too long: also those that the board does not show any more. */
+    public static function leftOpen(): Builder
     {
-        return self::running()->where('schedule_at', '<', now()->subDays(self::FORGOTTEN_DAYS));
+        return self::running()->where('schedule_at', '<', now()->subHours(self::OPEN_HOURS));
     }
 
     /** Accepted for a time that has not come. */
@@ -171,6 +177,14 @@ class OrderBoard
         };
     }
 
+    /** "8 minutes ago", or the day when it is long ago. */
+    public static function ago($time): string
+    {
+        $time = Carbon::parse($time);
+
+        return $time->isFuture() || $time->lt(now()->subDays(2)) ? StoreOrderBoard::day($time) : $time->setTimezone(AppClock::timezone())->locale(app()->getLocale())->diffForHumans();
+    }
+
     /** Waddy's riders bring it and nobody has it yet. */
     public static function needsRider(Order $order): bool
     {
@@ -273,23 +287,35 @@ class OrderBoard
                 'about' => $store->active ? __('admin.tip_store_about') : __('admin.store_closed')];
         }
 
-        $riders = DeliveryMan::whereNull('store_id')->where('status', 1)->where('application_status', 'approved')->where('active', 1)->get(['id', 'zone_id', 'current_orders'])->groupBy('zone_id');
-        $full = 0;
-        foreach ($orders->filter(fn ($order) => $order->order_type === 'delivery' && !$order->store->sub_self_delivery)->groupBy('zone_id')->sortByDesc(fn ($each) => $each->count()) as $zone => $each) {
-            $here = $riders[$zone] ?? collect();
-            if ($full < 2 && $each->count() >= 4 && $each->count() >= $here->count() * self::ZONE_FULL) {
-                $full++;
-                $said[] = ['key' => 'zone', 'id' => $zone, 'tone' => 'warm', 'about' => __('admin.tip_zone_about'),
-                    'title' => __('admin.tip_zone', ['zone' => $each->first()->zone?->display_name ?: $each->first()->zone?->name, 'count' => $each->count(), 'riders' => $here->count(), 'free' => $here->where('current_orders', 0)->count()])];
-            }
+        foreach (array_slice(array_filter(self::zones($orders), fn ($zone) => $zone['full']), 0, 2) as $zone) {
+            $said[] = ['key' => 'zone', 'id' => $zone['id'], 'tone' => 'warm', 'about' => __('admin.tip_zone_about'),
+                'title' => __('admin.tip_zone', ['zone' => $zone['name'], 'count' => $zone['orders'], 'riders' => $zone['riders'], 'free' => $zone['free']])];
         }
 
-        if ($old = self::forgotten()->count()) {
-            $since = Carbon::parse(self::forgotten()->min('schedule_at'));
+        if ($old = self::leftOpen()->count()) {
+            $since = Carbon::parse(self::leftOpen()->min('schedule_at'));
             $said[] = ['key' => 'old', 'tone' => 'warm', 'title' => __('admin.tip_old', ['count' => $old]), 'about' => __('admin.tip_old_about', ['day' => StoreOrderBoard::day($since)])];
         }
 
         return $said;
+    }
+
+    /**
+     * The zones with orders for Waddy's riders or with riders on shift, the busiest first.
+     *
+     * @return list<array{id: int, name: string, orders: int, riders: int, free: int, full: bool}>
+     */
+    public static function zones(Collection $orders): array
+    {
+        $riders = DeliveryMan::whereNull('store_id')->where('status', 1)->where('application_status', 'approved')->where('active', 1)->get(['id', 'zone_id', 'current_orders'])->groupBy('zone_id');
+        $open = $orders->filter(fn ($order) => $order->order_type === 'delivery' && !$order->store->sub_self_delivery)->countBy('zone_id');
+
+        return Zone::whereIn('id', $riders->keys()->merge($open->keys())->filter()->unique())->get(['id', 'name', 'display_name'])->map(function (Zone $zone) use ($riders, $open) {
+            [$here, $many] = [$riders[$zone->id] ?? collect(), $open[$zone->id] ?? 0];
+
+            return ['id' => $zone->id, 'name' => $zone->display_name ?: $zone->name, 'orders' => $many, 'riders' => $here->count(), 'free' => $here->where('current_orders', 0)->count(),
+                'full' => $many >= 4 && $many >= $here->count() * self::ZONE_FULL];
+        })->sortBy([['full', 'desc'], ['orders', 'desc'], ['id', 'asc']])->values()->all();
     }
 
     /** What stands in the way of this one order, and the button that helps. */

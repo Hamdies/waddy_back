@@ -360,11 +360,11 @@ class StoreHome
             return ['sales' => round((float) $delivered->sum('order_amount'), 2), 'orders' => $delivered->count(), 'canceled' => $health['canceled'] + $health['rejected'], 'prep' => StoreSalesReportService::prepMinutes($delivered)];
         }, StoreSalesReportService::split($orders, $from, $prevTo));
 
-        return ['now' => $totals[0], 'before' => $totals[1], 'hours' => $this->hours($orders, $from)];
+        return ['now' => $totals[0], 'before' => $totals[1], 'hours' => self::hours($orders, $from, $this->now)];
     }
 
-    /** Orders placed per hour today and all of yesterday, from the first hour with an order to the last. */
-    private function hours(Collection $orders, Carbon $from): array
+    /** Orders placed per hour today and all of yesterday, from the first hour with an order to the last. Also for the admin's Home. */
+    public static function hours(Collection $orders, Carbon $from, Carbon $now): array
     {
         $count = [array_fill(0, 24, 0), array_fill(0, 24, 0)];
         foreach ($orders as $order) {
@@ -383,7 +383,7 @@ class StoreHome
         $last = min(23, max($last, $first + 7));
         $first = max(0, min($first, $last - 7));
 
-        return array_map(fn ($hour) => ['hour' => $this->hour($hour), 'short' => $hour % 12 ?: 12, 'today' => $hour <= $this->now->hour ? $count[0][$hour] : null, 'yesterday' => $count[1][$hour]], range($first, $last));
+        return array_map(fn ($hour) => ['hour' => self::hour($hour, $now), 'short' => $hour % 12 ?: 12, 'today' => $hour <= $now->hour ? $count[0][$hour] : null, 'yesterday' => $count[1][$hour]], range($first, $last));
     }
 
     /**
@@ -427,7 +427,7 @@ class StoreHome
         }
         $busiest = $this->busiestHour();
         if ($busiest !== null && $busiest >= $this->now->hour) {
-            $rows[] = ['at' => $this->now->copy()->setTime($busiest, 0)->timestamp, 'when' => $this->hour($busiest), 'url' => null, 'text' => __($busiest === $this->now->hour ? 'panel.next_busiest_now' : 'panel.next_busiest')];
+            $rows[] = ['at' => $this->now->copy()->setTime($busiest, 0)->timestamp, 'when' => self::hour($busiest, $this->now), 'url' => null, 'text' => __($busiest === $this->now->hour ? 'panel.next_busiest_now' : 'panel.next_busiest')];
         }
         usort($rows, fn ($a, $b) => $a['at'] <=> $b['at']);
 
@@ -464,9 +464,9 @@ class StoreHome
     }
 
     /** "6 pm" */
-    private function hour(int $hour): string
+    private static function hour(int $hour, Carbon $now): string
     {
-        return $this->now->copy()->setTime($hour, 0)->locale(app()->getLocale())->translatedFormat('g a');
+        return $now->copy()->setTime($hour, 0)->locale(app()->getLocale())->translatedFormat('g a');
     }
 
     private static function minutesSince($time): int

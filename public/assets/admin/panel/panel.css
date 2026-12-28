@@ -77,32 +77,11 @@ button { font-family: inherit; }
 .rules span { font-size: 12px; padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(255,255,255,.18); color: var(--side-ink); }
 
 /* module cards */
-.modcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
-.modcard { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 1px 2px rgba(19,78,74,.04); }
-.modcard:hover { border-color: var(--teal); }
-.modcard-h { display: flex; align-items: center; gap: 12px; }
-.modcard-h .tile { width: 40px; height: 40px; border-radius: 12px; color: var(--teal); }
-.modcard-h b { flex: 1; font-size: 15px; font-weight: 600; }
-.modcard-k { display: flex; justify-content: space-between; gap: 10px; }
-.modcard-k div { display: flex; flex-direction: column; gap: 3px; }
-.modcard-k div:last-child { align-items: flex-end; }
-.modcard-k small { font-size: 11px; color: var(--muted); }
-.modcard-k b { font-size: 20px; font-weight: 600; }
-.modcard-k div:last-child b { color: #0A6B47; }
 .bar6 { height: 6px; border-radius: 6px; background: var(--line-2); overflow: hidden; }
 .bar6 div, .bar8 div { height: 100%; border-radius: inherit; }
 .bar8 { height: 8px; border-radius: 8px; background: var(--line-2); overflow: hidden; }
 
 /* KPIs */
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-.kpi { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
-.kpi-h { display: flex; align-items: center; gap: 12px; }
-.kpi-h .tile { width: 42px; height: 42px; border-radius: 13px; }
-.kpi-h span { font-size: 13px; color: var(--muted); line-height: 1.35; }
-.kpi-b { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
-.kpi-v { display: flex; flex-direction: column; gap: 8px; flex: none; }
-.kpi-v b { font-size: 28px; font-weight: 600; letter-spacing: -.02em; line-height: 1; }
-.kpi-chg { align-self: flex-start; white-space: nowrap; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 20px; }
 .spark { display: block; flex: 0 1 96px; min-width: 40px; overflow: visible; }
 
 /* daily chart */
@@ -115,17 +94,10 @@ button { font-family: inherit; }
 .bars { position: relative; height: 210px; display: flex; align-items: flex-end; gap: 5px; padding-inline-start: 40px; }
 .ytick { position: absolute; inset-inline: 0; border-top: 1px dashed var(--line-3); }
 .ytick span { position: absolute; top: -8px; inset-inline-start: 0; font-size: 10px; color: var(--faint); }
-.dbar { position: relative; flex: 1; min-width: 0; border-radius: 6px 6px 2px 2px; }
-.dbar:hover { background: var(--mint) !important; }
 .xlabels { display: flex; gap: 5px; padding-inline-start: 40px; margin-top: -8px; }
 .xlabels span { flex: 1; min-width: 0; font-size: 10px; color: var(--faint); white-space: nowrap; text-align: center; overflow: visible; }
 
 /* donut */
-.donut-card { padding: 22px 24px; gap: 20px; }
-.donut { position: relative; width: 170px; height: 170px; border-radius: 50%; margin: 0 auto; }
-.donut div { position: absolute; inset: 26px; border-radius: 50%; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-.donut b { font-size: 24px; font-weight: 600; letter-spacing: -.02em; }
-.donut small { font-size: 11px; color: var(--muted); }
 .legend { display: flex; flex-direction: column; gap: 10px; }
 .legend div { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
@@ -140,9 +112,6 @@ button { font-family: inherit; }
 .att .tile { width: 38px; height: 38px; border-radius: 12px; }
 .att > span:nth-child(2) { flex: 1; font-size: 14px; line-height: 1.35; }
 .att b { font-size: 15px; font-weight: 600; }
-.recent-h { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px 12px; }
-.recent { display: grid; grid-template-columns: minmax(0,1.8fr) 90px minmax(0,1fr) auto; gap: 14px; align-items: center; padding: 11px 24px; border-top: 1px solid var(--line-2); cursor: pointer; }
-.recent:hover { background: #F7FAF9; }
 .who { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .av { position: relative; overflow: hidden; display: grid; place-items: center; flex: none; font-weight: 600; }
 .av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
@@ -315,20 +284,11 @@ textarea.inp { resize: vertical; }
 .dfield span { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
 .lines { display: flex; flex-direction: column; gap: 12px; }
 .lines > b { font-size: 14px; font-weight: 600; }
-.thread { display: flex; flex-direction: column; gap: 10px; }
-.msg { display: flex; flex-direction: column; gap: 5px; max-width: 85%; padding: 12px 14px; border-radius: 16px; align-self: flex-start; background: #F0F4F3; color: var(--ink); }
-.msg.mine { align-self: flex-end; background: var(--teal); color: #fff; }
-.msg > div { display: flex; justify-content: space-between; gap: 12px; font-size: 11px; opacity: .75; }
-.msg > div b { font-weight: 600; }
-.msg > span { font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .plain { border-radius: 16px; background: var(--soft); padding: 6px 0; }
 .plain > div { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
 .plain > div > span:first-child { flex: 1; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
 .plain > div > span:nth-child(2) { font-size: 13px; color: var(--muted); }
 .plain > div > span:nth-child(3) { font-size: 13px; font-weight: 600; }
-.replybox { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; border: 1px solid var(--line-3); }
-.replybox textarea { all: unset; font-family: inherit; font-size: 14px; color: var(--ink); line-height: 1.5; resize: vertical; white-space: pre-wrap; }
-.replybox button { align-self: flex-end; padding: 9px 16px; border-radius: 10px; font-size: 13px; font-weight: 600; background: var(--mint); color: var(--teal); }
 .dfoot { display: flex; gap: 10px; padding: 16px 24px; border-top: 1px solid var(--line-2); flex: none; }
 .dfoot .main-btn { flex: 1; text-align: center; text-decoration: none; padding: 13px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; background: var(--teal); color: #fff; }
 .dfoot .main-btn:hover { background: var(--teal-2); color: #fff; }

@@ -7,6 +7,7 @@ use App\Models\StoreDocument;
 use App\Models\Vendor;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -103,6 +104,29 @@ class StoreDocumentService
             'note' => $rejected?->note,
             'submitted_at' => ($pending ?? $rejected)?->created_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * Stores whose valid paper has ended or ends within EXPIRING_DAYS, with no newer one sent: one entry
+     * for each store, the paper that ends first. Within the zone of the signed-in admin.
+     *
+     * @return Collection<array{store: Store, type: string, day: Carbon}>
+     */
+    public static function ending(?Carbon $today = null): Collection
+    {
+        $until = ($today ?? now())->copy()->addDays(self::EXPIRING_DAYS)->toDateString();
+        $open = fn () => Store::with('module')->where('status', 1);
+        $newer = fn ($q) => $q->from('store_documents as newer')->selectRaw('1')->whereIn('newer.status', ['verified', 'pending']);
+        $papers = StoreDocument::where('status', 'verified')->whereDate('expires_at', '<=', $until)->whereIn('store_id', $open()->select('stores.id'))
+            ->whereNotExists(fn ($q) => $newer($q)->whereColumn('newer.store_id', 'store_documents.store_id')->whereColumn('newer.type', 'store_documents.type')->whereColumn('newer.id', '>', 'store_documents.id'))
+            ->get(['store_id', 'type', 'expires_at']);
+        $stores = $open()->whereIn('id', $papers->pluck('store_id'))->get()->keyBy('id');
+        $old = $open()->whereNotNull('tin')->where('tin', '<>', '')->whereDate('tin_expire_date', '<=', $until)
+            ->whereNotExists(fn ($q) => $newer($q)->whereColumn('newer.store_id', 'stores.id')->where('newer.type', 'tax_card'))->get();
+
+        return $papers->map(fn ($paper) => ['store' => $stores[$paper->store_id], 'type' => $paper->type, 'day' => Carbon::parse($paper->expires_at)])
+            ->concat($old->map(fn ($store) => ['store' => $store, 'type' => 'tax_card', 'day' => Carbon::parse($store->tin_expire_date)]))
+            ->sortBy(fn ($each) => $each['day']->getTimestamp())->unique(fn ($each) => $each['store']->id)->values();
     }
 
     private static function legacy(Store $store, string $type): ?array

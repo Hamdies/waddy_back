@@ -1,4 +1,4 @@
-// Messages (RD-7): sends in place, and asks for answers of Waddy support while the page is seen.
+// Messages (RD-7), also in the admin's Support: sends in place, and asks for answers of Waddy support while the page is seen.
 (() => {
     'use strict';
     const list = document.getElementById('ch-messages');
@@ -68,12 +68,15 @@
         if (button.disabled || (!reply.value.trim() && !photos.length)) return reply.focus();
         button.disabled = true;
         say('');
-        const data = new FormData();
+        const data = new FormData(form); // which chat it is, in the admin
         data.set('reply', reply.value);
         data.set('after', last());
         for (const photo of photos) data.append('images[]', photo);
         try {
-            add((await ask(form.action, { method: 'POST', body: data })).html);
+            const sent = await ask(form.action, { method: 'POST', body: data });
+            if (sent.url) { reply.value = ''; return location.assign(sent.url); } // the first message made the chat
+            add(sent.html);
+            dispatchEvent(new Event('ch-sent'));
             photos = [];
             show();
             form.reset();
@@ -86,6 +89,7 @@
     });
     addEventListener('beforeunload', (event) => { if (reply.value.trim()) event.preventDefault(); });
 
+    if (!list.dataset.news) return;
     const look = async () => {
         if (!document.hidden && !button.disabled) {
             try {

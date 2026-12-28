@@ -142,7 +142,7 @@ class AdminOrdersTest extends VendorApiTestCase
         $this->assertStringContainsString('waits 21 min', $cards[1]['html']);
         $this->assertStringContainsString('Give to a rider', $cards[3]['html']);
         $this->assertStringContainsString('D1', $cards[4]['html']);
-        $this->assertStringContainsString('Orders left open for days: 1', $this->board()['tips']);
+        $this->assertStringContainsString('Orders open for more than 6 hours: 1', $this->board()['tips']);
         $this->getJson('/admin/orders/open/old')->assertOk()->assertSee('#7');
         $this->get('/admin/orders/open/other')->assertNotFound();
     }

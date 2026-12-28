@@ -68,6 +68,8 @@ class AdminAccess
 
         // Customers, riders and messages.
         'admin.message.*' => ['customer_management'],
+        'admin.home.riders' => ['order'],
+        'admin.home.papers' => ['store'],
         'admin.customer.select-list' => ['customer_management', 'report', 'order', 'coupon'],
         'admin.users.customer.select-list' => ['customer_management', 'report', 'order', 'coupon'],
         'admin.users.dashboard' => ['customer_management', 'deliveryman', 'employee'],

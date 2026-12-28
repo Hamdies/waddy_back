@@ -1,0 +1,17 @@
+/* The admin's Home (AD-3). Stands on the store dashboard's home.css. */
+.ah-one { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
+.ah-do { flex: none; display: flex; align-items: center; gap: 6px; }
+.ah .wh-skip { display: inline-flex; align-items: center; text-decoration: none; }
+.ah :is(.wh-do, .wh-skip):focus-visible { outline: 3px solid #1D706A; outline-offset: 2px; }
+.wh-needs li:first-child .wh-round:not([data-tone=bad]) ~ .ah-do .wh-do { border-color: var(--wd-teal); }
+.ah-zones { margin: 6px 0 0; padding: 0; list-style: none; }
+.ah-zones li { padding: 10px 0; display: flex; align-items: center; gap: 12px; } .ah-zones li + li { border-top: 1px solid var(--wd-line); }
+.ah-zones p { flex: 1; min-width: 0; margin: 0; overflow-wrap: anywhere; } .ah-zones :is(b, small) { display: block; } .ah-zones b { font-weight: 800; } .ah-zones small { color: var(--wd-light); font-size: 13px; }
+[dir=rtl] .ah-zones b { text-align: right; }
+.ah-zones span { flex: none; padding: 4px 10px; border-radius: 10px; background: var(--wd-soft); color: var(--wd-teal); font-weight: 700; } .ah-zones span[data-tone=bad] { background: var(--wd-red); color: #fff; } .ah-zones span[data-tone=warm] { background: #FFF3D6; color: #7A4F00; }
+@media (max-width: 1099px) { .ah .wh-side + .wh-side { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; } }
+@media (max-width: 640px) {
+    .ah .wh-side + .wh-side { grid-template-columns: minmax(0, 1fr); }
+    .ah-do { width: 100%; } .ah-do .wh-do { flex: 1; width: auto; } .ah-do .wh-skip { order: 0; flex: 1; width: auto; margin: 0; justify-content: center; border: 1.5px solid var(--wd-edge); }
+}
+.ah .wh-card { margin: 0 !important; }

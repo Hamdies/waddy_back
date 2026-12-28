@@ -13,14 +13,13 @@ use Modules\PlacesToVisit\Entities\Scopes\SurfaceScope;
 use Modules\PlacesToVisit\Services\LeaderboardService;
 use Modules\PlacesToVisit\Services\RaceClock;
 
-/** Page registry, nav badges, the two home dashboards and the Spots jobs. */
+/** Page registry, nav badges, the home of Spots and the Spots jobs. */
 class Panel
 {
     public const RESOURCES = [
         'orders' => Resources\OrdersResource::class,
         'couriers' => Resources\CouriersResource::class,
         'zones' => Resources\ZonesResource::class,
-        'tickets' => Resources\TicketsResource::class,
         'merchants' => Resources\MerchantsResource::class,
         'verification' => Resources\VerificationResource::class,
         'products' => Resources\ProductsResource::class,
@@ -85,15 +84,12 @@ class Panel
             $c['refunds'] = $count('orders', 'refundreq');
             $c['latestOrder'] = (int) self::orders($mod)->max('o.id');
         }
-        $c['tickets'] = $count('tickets', 'open', $mod === 'spots' ? 'all' : $mod);
         $c['spotVotes'] = !self::allowed('spots') ? 0 : (int) DB::table('place_votes')->where('period', RaceClock::period())->where('is_flagged', 0)->count();
         $c['spotReviews'] = $count('spotReviews', 'flagged', 'all');
         $c['spotSubmissions'] = $count('spotSubmissions', 'pending', 'all');
         $c['spotPrizes'] = $count('spotPrizes', 'active', 'all');
         return $c;
     }
-
-    // --------------------------------------------------------------- home
 
     /** Orders in a module, within the admin's zone. */
     private static function orders(string $mod): Builder
@@ -104,133 +100,6 @@ class Panel
         }
         $ids = Scope::ids($mod);
         return $ids === null ? $q : $q->whereIn('o.module_id', $ids ?: [0]);
-    }
-
-    /** Per-day values for the last $days days, oldest first, zero-filled. */
-    private static function daily(Builder $q, string $dateCol, string $agg, int $days, Carbon $from): array
-    {
-        $rows = $q->where($dateCol, '>=', $from)
-            ->selectRaw("date($dateCol) as d, $agg as v")->groupByRaw("date($dateCol)")->pluck('v', 'd');
-        $out = [];
-        for ($i = 0; $i < $days; $i++) {
-            $d = $from->copy()->addDays($i)->toDateString();
-            $out[] = ['date' => $d, 'v' => (float) ($rows[$d] ?? 0)];
-        }
-        return $out;
-    }
-
-    private static function pct(float $now, float $before): ?float
-    {
-        return $before > 0 ? round(($now - $before) / $before * 100) : null;
-    }
-
-    public static function home(string $mod): array
-    {
-        $today = now()->startOfDay();
-        $from30 = now()->subDays(29)->startOfDay();
-        $from60 = now()->subDays(59)->startOfDay();
-        $live = ['canceled', 'failed', 'refunded'];
-        $o = fn () => self::orders($mod);
-
-        $daily = self::daily($o(), 'o.created_at', 'count(*)', 30, $from30);
-        $revDaily = self::daily($o()->whereNotIn('o.order_status', $live), 'o.created_at', 'sum(o.order_amount)', 30, $from30);
-        $orders30 = array_sum(array_column($daily, 'v'));
-        $ordersPrev = $o()->whereBetween('o.created_at', [$from60, $from30])->count();
-        $rev30 = array_sum(array_column($revDaily, 'v'));
-        $revPrev = (float) $o()->whereNotIn('o.order_status', $live)->whereBetween('o.created_at', [$from60, $from30])->sum('o.order_amount');
-
-        $users = function () use ($mod) {
-            $q = DB::table('users as u');
-            $ids = Scope::ids($mod);
-            if ($ids !== null) {
-                $q->whereExists(fn ($e) => $e->selectRaw(1)->from('orders')->whereColumn('orders.user_id', 'u.id')->whereIn('orders.module_id', $ids ?: [0]));
-            }
-            return $q;
-        };
-        $custDaily = self::daily($users(), 'u.created_at', 'count(*)', 30, $from30);
-        $cust30 = array_sum(array_column($custDaily, 'v'));
-        $custPrev = $users()->whereBetween('u.created_at', [$from60, $from30])->count();
-
-        $stores = function () use ($mod) {
-            $q = DB::table('stores as s')->join('vendors as v', 'v.id', '=', 's.vendor_id');
-            if ($zone = Scope::adminZone()) {
-                $q->where('s.zone_id', $zone);
-            }
-            $ids = Scope::ids($mod);
-            return $ids === null ? $q : $q->whereIn('s.module_id', $ids ?: [0]);
-        };
-        $activeStores = $stores()->where('s.status', 1)->where('v.status', 1)->count();
-        $storeDaily = self::daily($stores(), 's.created_at', 'count(*)', 30, $from30);
-        $newStores = $stores()->where('s.created_at', '>=', now()->startOfMonth())->count();
-        $runTotal = $activeStores - array_sum(array_column($storeDaily, 'v'));
-        $storeSpark = array_map(function ($d) use (&$runTotal) {
-            $runTotal += $d['v'];
-            return ['date' => $d['date'], 'v' => $runTotal];
-        }, $storeDaily);
-
-        $couriers = DB::table('delivery_men')->whereNull('store_id')->where('application_status', 'approved')->where('status', 1)
-            ->when(Scope::adminZone(), fn ($q, $z) => $q->where('zone_id', $z));
-        $avgDelivery = $o()->whereNotNull('o.delivered')->where('o.delivered', '>=', now()->subDays(7))
-            ->selectRaw('avg(timestampdiff(minute, o.created_at, o.delivered)) as m')->value('m');
-
-        $byModule = [];
-        foreach (['food', 'grocery', 'pets'] as $m) {
-            $byModule[$m] = [
-                'orders30' => self::orders($m)->where('o.created_at', '>=', $from30)->count(),
-                'active' => self::orders($m)->whereNotIn('o.order_status', ['delivered', 'canceled', 'failed', 'refunded', 'refund_requested', 'refund_request_canceled'])->count(),
-            ];
-        }
-
-        $categories = $mod === 'all' ? [] : DB::table('order_details as od')
-            ->join('orders as o', 'o.id', '=', 'od.order_id')
-            ->join('stores as s', 's.id', '=', 'o.store_id')
-            ->leftJoin('categories as c', 'c.id', '=', 'od.category_id')
-            ->when(Scope::adminZone(), fn ($q, $z) => $q->where('s.zone_id', $z))
-            ->whereIn('o.module_id', Scope::ids($mod) ?: [0])
-            ->where('o.created_at', '>=', $from30)
-            ->selectRaw("coalesce(c.name, 'Other') as name, count(distinct od.order_id) as v")
-            ->groupBy('name')->orderByDesc('v')->get()->map(fn ($r) => ['name' => $r->name, 'v' => (int) $r->v])->all();
-        if (count($categories) > 5) {
-            $rest = array_sum(array_column(array_slice($categories, 4), 'v'));
-            $categories = array_merge(array_slice($categories, 0, 4), [['name' => 'Other', 'v' => $rest]]);
-        }
-
-        $orders = Panel::resource('orders');
-        $counts = self::counts($mod);
-        $week = RaceClock::lockTime();
-
-        return [
-            'hero' => [
-                'ordersToday' => $o()->where('o.created_at', '>=', $today)->count(),
-                'revenueToday' => (float) $o()->whereNotIn('o.order_status', $live)->where('o.created_at', '>=', $today)->sum('o.order_amount'),
-                'avgDelivery' => $avgDelivery === null ? null : (int) round($avgDelivery),
-                'couriersOnline' => (clone $couriers)->where('active', 1)->count(),
-                'couriersTotal' => $couriers->count(),
-            ],
-            'kpis' => [
-                'revenue' => ['value' => $rev30, 'change' => self::pct($rev30, $revPrev), 'spark' => array_column($revDaily, 'v')],
-                'orders' => ['value' => $orders30, 'change' => self::pct($orders30, $ordersPrev), 'spark' => array_column($daily, 'v')],
-                'customers' => ['value' => $cust30, 'change' => self::pct($cust30, $custPrev), 'spark' => array_column($custDaily, 'v')],
-                'merchants' => ['value' => $activeStores, 'new' => $newStores, 'spark' => array_column($storeSpark, 'v')],
-            ],
-            'daily' => $daily,
-            'dailyChange' => self::pct($orders30, $ordersPrev),
-            'byModule' => $byModule,
-            'categories' => $categories,
-            'spots' => [
-                'votes' => $counts['spotVotes'],
-                'places' => self::spotsPlaces()->where('p.is_active', 1)->count(),
-                'weekDone' => round(1 - min(1, max(0, now()->diffInSeconds($week, false)) / (7 * 86400)), 3),
-            ],
-            'attention' => [
-                ['key' => 'pending', 'value' => $counts['merchants'] ?? 0],
-                ['key' => 'tickets', 'value' => $counts['tickets'] ?? 0],
-                ['key' => 'refunds', 'value' => $counts['refunds'] ?? 0],
-                ['key' => 'payouts', 'value' => $counts['payouts'] ?? 0],
-                ['key' => 'stock', 'value' => $counts['products'] ?? 0],
-            ],
-            'latest' => self::allowed('orders') ? $orders->recent($mod, 6) : [],
-        ];
     }
 
     // --------------------------------------------------------- spots home

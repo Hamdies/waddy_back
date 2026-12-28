@@ -4,6 +4,10 @@
     $where = array_filter([$place['address'] ?? null, $place['road'] ?? null ? __('panel.road', ['at' => $place['road']]) : null, $place['house'] ?? null ? __('panel.house', ['at' => $place['house']]) : null, $place['floor'] ?? null ? __('panel.floor', ['at' => $place['floor']]) : null]);
     $map = !$o['pickup'] && is_numeric($place['latitude'] ?? null) && is_numeric($place['longitude'] ?? null) ? "https://maps.google.com/?q={$place['latitude']},{$place['longitude']}" : null;
 @endphp
+@php
+    // The chat with support, for those who may answer there.
+    $write = \App\Support\AdminAccess::can('admin.message.with') ? fn (string $kind, $id, ?string $name) => $id ? '<a class="wb-plain ao-write" href="' . e(route('admin.message.with', [$kind, $id])) . '" title="' . e(__('admin.chat_write', ['name' => $name])) . '" aria-label="' . e(__('admin.chat_write', ['name' => $name])) . '">' . $icon('chat') . '</a>' : '' : fn () => '';
+@endphp
 @if ($hint)
     <div class="ao-hint">
         {{ $icon('tip') }}<p><b>{{ $hint['title'] }}</b><span>{{ $hint['about'] }}</span></p>
@@ -17,6 +21,7 @@
 <ul class="ao-people">
     <li><i>{{ $icon('store') }}</i>
         <div><b dir="auto">{{ $order->store->name }}</b><small>{{ implode(' · ', array_filter([\Illuminate\Support\Facades\Lang::has("admin.kind_$card[kind]") ? __("admin.kind_$card[kind]") : null, $card['zone']])) }}</small></div>
+        {!! $write('store', $order->store->vendor_id, $order->store->name) !!}
         @if ($order->store->phone)<a class="wb-plain" href="tel:{{ $order->store->phone }}" title="{{ $order->store->phone }}" aria-label="{{ __('panel.call') }}: {{ $order->store->name }}">{{ __('panel.call') }}</a>@endif</li>
     <li><i>{{ $icon('people') }}</i>
         <div><b dir="auto">{{ $o['customer'] ?: __('panel.board_guest') }}</b><small>@if ($o['pickup']){{ __('panel.board_pickup') }}@else {!! implode(e(__('panel.comma')), array_map(fn ($part) => '<bdi>' . e($part) . '</bdi>', $where)) !!} @endif</small>
@@ -25,10 +30,12 @@
                 @if ($map)<a class="wm-a" href="{{ $map }}" target="_blank" rel="noopener">{{ __('panel.order_map') }}</a>@endif
                 @if ($may && $running)<button type="button" class="wm-a" data-show="ao-address">{{ __('admin.address_edit') }}</button>@endif
             </span></div>
+        {!! $write('customer', $order->is_guest ? null : $order->user_id, $o['customer']) !!}
         @if ($o['phone'])<a class="wb-plain" href="tel:{{ $o['phone'] }}" title="{{ $o['phone'] }}" aria-label="{{ __('panel.call') }}: {{ $o['customer'] ?: __('panel.board_guest') }}">{{ __('panel.call') }}</a>@endif</li>
     @if (!$o['pickup'])
         <li><i @class(['ao-miss' => $card['needs_rider']])>{{ $icon('rider') }}</i>
             <div><b dir="auto">{{ $o['rider']['name'] ?? __($order->store->sub_self_delivery ? 'admin.own_riders' : 'admin.no_rider') }}</b>@if ($riderNews)<small>{{ $riderNews }}</small>@endif</div>
+            {!! $write('rider', $order->delivery_man_id, $o['rider']['name'] ?? '') !!}
             @if ($o['rider']['phone'] ?? null)<a class="wb-plain" href="tel:{{ $o['rider']['phone'] }}" title="{{ $o['rider']['phone'] }}" aria-label="{{ __('panel.call') }}: {{ $o['rider']['name'] }}">{{ __('panel.call') }}</a>@endif
             @if ($riders !== null)<button type="button" class="wb-plain" data-show="ao-riders">{{ __($o['rider'] ? 'admin.change' : 'admin.choose') }}</button>@endif</li>
     @endif

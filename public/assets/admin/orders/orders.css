@@ -82,3 +82,5 @@
 @media (max-width: 1099px) { body:has(.wb-side[open]) .wd-toast { bottom: 100px; } }
 .ao-table .wb-time { overflow-wrap: normal; }
 [dir=ltr] :is(.ao, .ao-board, .ao-table) [dir=auto] { text-align: left; }
+
+.ao-write { width: 44px; padding: 0 !important; }

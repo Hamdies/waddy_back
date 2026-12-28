@@ -378,35 +378,6 @@ $countryCode= strtolower($country?$country->value:'auto');
 
 
 
-    const mayReadMessages = {{ \App\Support\AdminAccess::can('admin.message.list') ? 'true' : 'false' }};
-    function conversationList() {
-        if (!mayReadMessages) return;
-        $.ajax({
-                url: "{{ route('admin.message.list') }}",
-                success: function(data) {
-                    $('#conversation-list').empty();
-                    $("#conversation-list").append(data.html);
-                    let user_id = getUrlParameter('user');
-                $('.customer-list').removeClass('conv-active');
-                $('#customer-' + user_id).addClass('conv-active');
-                }
-            })
-    }
-
-    function conversationView() {
-        let conversation_id = getUrlParameter('conversation');
-        let user_id = getUrlParameter('user');
-        let url= '{{url('/')}}/admin/message/view/'+conversation_id+'/' + user_id;
-        $.ajax({
-            url: url,
-            success: function(data) {
-                $('#view-conversation').html(data.view);
-            }
-        })
-    }
-
-
-
     function vendorConversationView() {
         let conversation_id = getUrlParameter('conversation');
         let user_id = getUrlParameter('user');
@@ -431,37 +402,11 @@ $countryCode= strtolower($country?$country->value:'auto');
         })
     }
 
-    messaging.onMessage(function(payload) {
-        if (payload.data.order_id) {
-            window.dispatchEvent(new Event('wd-counts')); // the frame looks at once
-        }else{
-            if (window.location.href.includes('message/list?conversation')) {
-                let conversation_id = getUrlParameter('conversation');
-                let user_id = getUrlParameter('user');
-                let url = '{{url('/')}}/admin/message/view/' + conversation_id + '/' + user_id;
-                console.log(url);
-                $.ajax({
-                    url: url,
-                    success: function (data) {
-                        $('#view-conversation').html(data.view);
-                    }
-                })
-            }
-            window.dispatchEvent(new Event('wd-counts'));
-            toastr.success(@json(__('admin.new_message')), {
-                CloseButton: true,
-                ProgressBar: true
-            });
-            if($('#conversation-list').scrollTop() === 0){
-                conversationList();
-            }
-        }
-    });
+    // The frame looks at once, and says what is new.
+    messaging.onMessage(() => window.dispatchEvent(new Event('wd-counts')));
 
     startFCM();
-    conversationList();
     if(getUrlParameter('conversation')){
-        conversationView();
         vendorConversationView();
         dmConversationView();
     }

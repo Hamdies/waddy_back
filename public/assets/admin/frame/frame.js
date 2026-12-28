@@ -1,4 +1,4 @@
-// The admin's frame (AD-1): the counts in the menu, live orders and new-order news. Menus, search and messages are in vendor/shell.js.
+// The admin's frame (AD-1): the counts in the menu, live orders, and news of orders and messages. Menus, search and messages are in vendor/shell.js.
 (() => {
     'use strict';
     const $ = (id) => document.getElementById(id);
@@ -26,21 +26,47 @@
         } else $('wd-chat')?.classList.remove('wd-unread');
     };
 
-    // A new order: a sound once, and a note on every page until someone opens or closes it.
+    // A new order or message: its sound once, and a note on every page until someone opens or closes it.
+    const quiet = 'wd-admin-quiet'; // this browser only
+    const mute = $('wd-mute');
+    const muted = () => { try { return localStorage.getItem(quiet) === '1'; } catch { return false; } };
+    const NEWS = [
+        { note: $('wd-new'), latest: 'latest', seen: 'seen', may: config.orders, here: config.live, sound: config.sound },
+        { note: $('wd-said'), latest: 'said', seen: 'heard', may: !!$('wd-chat'), here: config.inbox, sound: config.soundChat },
+    ].filter(({ note }) => note);
     const news = (before, now) => {
-        if (!config.orders || !now.latest) return now;
-        const seen = config.live ? now.latest : before.seen ?? now.latest;
-        $('wd-new').hidden = now.latest <= seen;
-        if (now.latest > seen && now.latest > before.latest && config.sound) new Audio(config.sound).play().catch(() => { /* the browser wants a click first */ });
-        return { ...now, seen };
+        const sounds = [];
+        for (const { note, latest, seen, may, here, sound } of NEWS) {
+            if (!may) continue;
+            const newest = now[latest] || 0; // of the messages: 0 or an older one when the last was answered
+            now[latest] = Math.max(newest, before[latest] || 0);
+            now[seen] = here ? now[latest] : before[seen] ?? now[latest];
+            note.hidden = newest <= now[seen];
+            if (before[latest] === undefined || newest <= before[latest]) continue;
+            window.dispatchEvent(new Event('wd-news'));
+            if (sound) sounds.push(sound);
+        }
+        if (sounds.length && !muted()) new Audio(sounds[0]).play().catch(() => { /* the browser wants a click first */ });
+        return now;
     };
     const keep = (now) => { try { sessionStorage.setItem(key, JSON.stringify(now)); } catch { /* private window */ } };
-    $('wd-new').addEventListener('click', (event) => {
-        if (!event.target.closest('a, button')) return;
-        const now = kept();
-        keep({ ...now, seen: now.latest });
-        $('wd-new').hidden = true;
-    });
+    for (const { note, latest, seen } of NEWS) {
+        note.addEventListener('click', (event) => {
+            if (!event.target.closest('a, button')) return;
+            const now = kept();
+            keep({ ...now, [seen]: now[latest] });
+            note.hidden = true;
+        });
+    }
+    if (mute) {
+        const say = () => mute.setAttribute('aria-checked', !muted());
+        say();
+        mute.addEventListener('click', () => {
+            try { localStorage.setItem(quiet, muted() ? '0' : '1'); } catch { /* stays as it is */ }
+            say();
+            if (!muted()) new Audio(config.sound || config.soundChat).play().catch(() => {});
+        });
+    }
 
     const ask = async () => {
         if (document.hidden) return;
@@ -53,9 +79,9 @@
         } catch { /* the next round asks again */ }
     };
     show(kept());
-    if (kept().latest > kept().seen) $('wd-new').hidden = false;
+    for (const { note, latest, seen, here } of NEWS) if (!here && kept()[latest] > kept()[seen]) note.hidden = false;
     ask();
-    setInterval(ask, 20000);
+    setInterval(ask, 10000);
     document.addEventListener('visibilitychange', ask);
     matchMedia('(max-width: 640px)').addEventListener('change', () => show(kept())); // the short live label when a tablet is turned
     window.addEventListener('wd-counts', ask); // a page has just changed something

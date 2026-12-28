@@ -44,3 +44,8 @@ body.wd .bsr-toggle input[type=checkbox][type=checkbox]:not(.toggle-switch-input
 body.wd .bsr-toggle input[type=checkbox][type=checkbox]:not(.toggle-switch-input, .custom-control-input, [hidden], .d-none, .custom-checkbox-switch-input):checked { background: var(--wd-teal); }
 body.wd .bsr-toggle input[type=checkbox]::after { width: 22px; height: 22px; top: 3px; left: auto; inset-inline-start: 3px; transition: inset-inline-start .2s; }
 body.wd .bsr-toggle input[type=checkbox]:checked::after { left: auto; inset-inline-start: 23px; }
+
+/* A switch in a small menu */
+.wd-pop .wd-switch { width: 100%; min-height: 48px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; } .wd-pop .wd-switch:hover { background: var(--wd-raised); }
+.wd-switch i { position: relative; flex: none; width: 46px; height: 28px; border-radius: 14px; background: #B9C8C3; } .wd-switch i::after { content: ""; position: absolute; top: 3px; inset-inline-start: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: inset-inline-start .2s; }
+.wd-switch[aria-checked=true] i { background: var(--wd-teal); } .wd-switch[aria-checked=true] i::after { inset-inline-start: 21px; }

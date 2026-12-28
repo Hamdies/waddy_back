@@ -23,7 +23,8 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
         // Redesigned admin panel: one page per section, JSON endpoints, and live ops.
         Route::group(['prefix' => 'panel', 'as' => 'panel.'], function () {
-            Route::get('/', 'PanelController@index')->name('index');
+            Route::get('/', 'HomeController@index')->name('index');
+            Route::get('tickets', 'PanelController@tickets')->name('tickets');
             Route::get('live', 'PanelController@live')->name('live');
             Route::get('{section}', 'PanelController@index')->name('section')->whereIn('section', \App\Support\AdminMenu::sections());
             Route::group(['prefix' => 'api'], function () {
@@ -36,7 +37,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::post('jobs', 'PanelController@runJob')->name('jobs');
                 Route::get('live', 'PanelController@liveData')->name('live.data');
                 Route::post('live', 'PanelController@liveAction')->name('live.action');
-                Route::post('tickets/{id}/reply', 'PanelController@reply')->name('reply')->whereNumber('id');
                 Route::get('document-file/{id}', 'PanelController@documentFile')->name('document-file')->whereNumber('id');
                 Route::get('res/{res}', 'PanelController@list')->name('list');
                 Route::get('res/{res}/export', 'PanelController@export')->name('export');
@@ -48,6 +48,10 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::post('res/{res}/{id}/{action}', 'PanelController@action')->name('action');
             });
         });
+
+        // Home's own buttons (AD-3).
+        Route::post('home/riders/{zone}', 'HomeController@riders')->name('home.riders');
+        Route::post('home/papers', 'HomeController@papers')->name('home.papers');
 
         // Pets module: vet clinics, their own records apart from Spots.
         Route::group(['prefix' => 'vet-clinics', 'as' => 'vet-clinic.'], function () {
@@ -217,9 +221,11 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
         Route::group(['prefix' => 'message', 'as' => 'message.'], function () {
             Route::get('list', 'ConversationController@list')->name('list');
-            Route::post('store/{user_id}', 'ConversationController@store')->name('store');
-            Route::post('store-vendor/{vendor_id}', 'ConversationController@storeVendor')->name('store-vendor');
-            Route::post('store-delivery-man/{delivery_man_id}', 'ConversationController@storeDeliveryMan')->name('store-delivery-man');
+            Route::get('with/{kind}/{id}', 'ConversationController@with')->name('with');
+            Route::get('news/{id}', 'ConversationController@news')->name('news');
+            Route::post('send', 'ConversationController@send')->name('send');
+            Route::post('set/{id}', 'ConversationController@set')->name('set');
+            Route::post('close-old', 'ConversationController@closeOld')->name('close-old');
             Route::get('view/{conversation_id}/{user_id}', 'ConversationController@view')->name('view');
         });
 

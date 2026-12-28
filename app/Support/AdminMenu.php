@@ -30,6 +30,7 @@ class AdminMenu
     /** What else a page is searched by, in both languages: the settings that are on it. */
     public const WORDS = [
         'board' => 'live preparing ready on the way dispatch late no rider مباشر توزيع متأخر بدون مندوب',
+        'chats' => 'support inbox chat tickets messages دعم رسائل محادثات شكوى',
         'refunds' => 'complaint money back شكوى شكاوى استرجاع',
         'business' => 'commission currency logo company country address time zone maintenance ramadan free delivery extra charge tax عمولة العمولة عملة العملة شعار الشركة العنوان التوقيت صيانة رمضان توصيل مجاني',
         'set_order' => 'cancel cancellation reasons scheduled handover code prescription إلغاء أسباب الإلغاء مجدول كود التسليم',
@@ -145,7 +146,6 @@ class AdminMenu
             ],
             'support' => [
                 ['chats', 'admin.message.list'],
-                ['tickets', 'panel:tickets'],
                 ['contact', 'admin.users.contact.contact-list'],
             ],
             'wallets' => [
@@ -296,7 +296,7 @@ class AdminMenu
 
     /** Pages that are on no list above, such as one order or an edit page: route => entry.tab. The first that fits counts. */
     private const PLACES = [
-        'admin.dashboard' => 'home.today',
+        'admin.dashboard' => 'home.today', 'admin.home.*' => 'home.today',
         'admin.panel.live' => 'orders.live', 'admin.dispatch.*' => 'orders.live',
         'admin.orders.*' => 'orders.live', 'admin.refund.*' => 'orders.refunds', 'admin.order.offline*' => 'orders.transfers', 'admin.pos.*' => 'orders.order_add',
         'admin.order.*' => 'orders.history', 'admin.transactions.order.*' => 'orders.history',
@@ -394,7 +394,7 @@ class AdminMenu
     /** The panel's sections with an address of their own. */
     public static function sections(): array
     {
-        return ['home', 'spots', 'settings', 'spotTools', ...array_keys(Panel::RESOURCES)];
+        return ['spots', 'settings', 'spotTools', ...array_keys(Panel::RESOURCES)];
     }
 
     /** The kind of store the person works in now, when the page has it, else the first one the page has. */

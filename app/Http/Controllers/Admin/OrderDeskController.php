@@ -23,10 +23,8 @@ use App\Services\StoreFind;
 use App\Services\StoreMenuService;
 use App\Services\StoreOrderBoard;
 use App\Support\AdminAccess;
-use App\Support\AppClock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /** Orders in the admin (AD-2): the live board, one order, refunds and complaints, bank transfers. */
@@ -297,7 +295,7 @@ class OrderDeskController extends Controller
     public function open(Request $request, string $which)
     {
         abort_unless(in_array($which, ['later', 'old'], true), 404);
-        $orders = self::ofKind($request, $which === 'later' ? OrderBoard::later() : OrderBoard::forgotten())->with(self::inList())->orderBy('schedule_at')->paginate(self::PER_PAGE)->withQueryString();
+        $orders = self::ofKind($request, $which === 'later' ? OrderBoard::later() : OrderBoard::leftOpen())->with(self::inList())->orderBy('schedule_at')->paginate(self::PER_PAGE)->withQueryString();
 
         return self::list($request, $which, $orders, fn (Order $order) => [
             'when' => $order->schedule_at, 'amount' => $order->order_amount, 'tone' => $which === 'later' ? '' : 'late',
@@ -314,7 +312,7 @@ class OrderDeskController extends Controller
                 $address = json_decode($order->delivery_address ?? '', true) ?: [];
 
                 return ['id' => $order->id, 'store' => $order->store?->name ?? '—', 'customer' => trim("{$order->customer?->f_name} {$order->customer?->l_name}") ?: ($address['contact_person_name'] ?? __('panel.board_guest')),
-                    'when' => $row['when'] ? self::ago($row['when']) : '—', 'day' => $row['when'] ? StoreOrderBoard::day($row['when']) : '', 'amount' => StoreOrderBoard::money((float) $row['amount'])] + $row;
+                    'when' => $row['when'] ? OrderBoard::ago($row['when']) : '—', 'day' => $row['when'] ? StoreOrderBoard::day($row['when']) : '', 'amount' => StoreOrderBoard::money((float) $row['amount'])] + $row;
             }),
         ]);
     }
@@ -337,13 +335,6 @@ class OrderDeskController extends Controller
         $kinds = array_values(array_intersect(['food', 'grocery', 'pets'], Scope::map()));
 
         return count($kinds) > 1 ? ['all', ...$kinds] : [];
-    }
-
-    private static function ago($time): string
-    {
-        $time = Carbon::parse($time);
-
-        return $time->isFuture() || $time->lt(now()->subDays(2)) ? StoreOrderBoard::day($time) : $time->setTimezone(AppClock::timezone())->locale(app()->getLocale())->diffForHumans();
     }
 
     // -------------------------------------------------------- old addresses

@@ -3,340 +3,119 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\CentralLogics\Helpers;
 use App\Models\Conversation;
-use App\Models\UserInfo;
-use App\Models\Message;
-use App\Models\User;
-use App\Models\Admin;
-use App\Models\DeliveryMan;
-use App\Models\Vendor;
-use App\Services\StoreNews;
-use App\Services\StorePushService;
-use Carbon\Carbon;
+use App\Services\AdminPanel\SupportInbox;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
+/** Support (AD-3): what customers, stores and riders write to Waddy, in one inbox. */
 class ConversationController extends Controller
 {
+    private const PER_PAGE = 30;
+
     public function list(Request $request)
     {
-        $conversations = Conversation::with(['sender', 'receiver', 'last_message'])->WhereUserType('admin');
-        if($request->query('key')) {
-            $key = explode(' ', $request->get('key'));
-            $conversations = $conversations->where(function($qu)use($key){
-                    $qu->whereHas('sender',function($query)use($key){
-                    foreach ($key as $value) {
-                        $query->where('f_name', 'like', "%{$value}%")->orWhere('l_name', 'like', "%{$value}%")->orWhere('phone', 'like', "%{$value}%");
-                    }
-                })
-                ->orWhereHas('receiver',function($query1)use($key){
-                    foreach ($key as $value) {
-                        $query1->where('f_name', 'like', "%{$value}%")->orWhere('l_name', 'like', "%{$value}%")->orWhere('phone', 'like', "%{$value}%");
-                    }
-                });
-            });
-        }
-        $conversations = $conversations->orderBy('last_message_time', 'DESC')
-        ->paginate(8);
+        $chat = $request->integer('chat') ?: $request->integer('conversation'); // links from before AD-3 say conversation
 
-        if ($request->ajax()) {
-            $view = view('admin-views.messages.data',compact('conversations'))->render();
-            return response()->json(['html'=>$view]);
-        }
-
-        return view('admin-views.messages.index', compact('conversations'));
+        return $this->inbox($request, $chat ? $this->chat($chat) : null);
     }
 
-    public function view($conversation_id,$user_id)
+    /** From an order or a person's page: the chat with them, also when they never wrote. */
+    public function with(Request $request, $kind, $id)
     {
-        $conversation = Conversation::find($conversation_id);
-        $lastmessage = $conversation->last_message;
-        if($lastmessage && $lastmessage->sender_id == $user_id ) {
-            $conversation->unread_message_count = 0;
-            $conversation->save();
+        abort_unless(in_array($kind, SupportInbox::KINDS, true), 404);
+        if ($chat = SupportInbox::with($kind, (int) $id)) {
+            return to_route('admin.message.list', ['chat' => $chat->id, 'show' => 'all']);
         }
-        Message::where(['conversation_id' => $conversation->id])->where('sender_id',$user_id)->update(['is_seen' => 1]);
-        $convs = Message::where(['conversation_id' => $conversation_id])->get();
-        $receiver = UserInfo::find($user_id);
-        // $user = User::find($receiver->user_id);
-        $user = $receiver;
-        return response()->json([
-            'view' => view('admin-views.messages.partials._conversations', compact('convs', 'user', 'receiver'))->render()
+
+        return $this->inbox($request, null, SupportInbox::about($kind, (int) $id) ?? abort(404));
+    }
+
+    private function inbox(Request $request, ?Conversation $chat, ?array $about = null)
+    {
+        $filter = ['show' => in_array($request->query('show'), ['mine', 'all'], true) ? $request->query('show') : 'waiting',
+            'who' => in_array($request->query('who'), SupportInbox::KINDS, true) ? $request->query('who') : null, 'q' => mb_substr(is_string($request->query('q')) ? $request->query('q') : '', 0, 80)];
+        $chats = SupportInbox::find($filter)->paginate(self::PER_PAGE)->withQueryString();
+        $before = $request->integer('before') ?: null;
+        $messages = $chat ? SupportInbox::messages($chat, $before) : collect();
+        if ($chat && !$request->ajax()) {
+            SupportInbox::read($chat);
+        }
+
+        return view('admin-views.messages.index', [
+            'filter' => $filter, 'chats' => $chats, 'rows' => collect($chats->items())->map(SupportInbox::present(...)),
+            'waiting' => SupportInbox::waiting()->count(), 'old' => $filter['show'] === 'waiting' ? SupportInbox::old()->count() : 0,
+            'chat' => $chat, 'one' => $chat ? SupportInbox::present($chat) : null, 'about' => $about ?? ($chat ? SupportInbox::about(...SupportInbox::whose($chat)) : null),
+            'messages' => $messages, 'before' => $before, 'older' => $messages->count() === SupportInbox::SHOWN ? $messages->first()->id : null,
+            'team' => $chat ? SupportInbox::team() : [],
         ]);
     }
 
-    public function store(Request $request, $user_id)
+    /** What was written after the last message that the page shows. */
+    public function news(Request $request, $id): JsonResponse
     {
+        $chat = $this->chat($id);
+        $messages = SupportInbox::messages($chat, null, $request->integer('after'));
+        SupportInbox::read($chat);
 
-        if ($request->has('images')) {
-            $image_name=[];
-            foreach($request->images as $key=>$img)
-            {
-                $name = Helpers::upload('conversation/', 'png', $img);
-                array_push($image_name,['img'=>$name, 'storage'=> Helpers::getDisk()]);
-            }
-        } else {
-            $image_name = null;
-            $validator = Validator::make($request->all(), [
-                'reply' => 'required',
-            ]);
-
-            if ($validator->fails()) {
-                return response()->json(['errors' => Helpers::error_processor($validator)]);
-            }
-        }
-
-        $admin = Admin::find(auth('admin')->id());
-        $sender = UserInfo::where('admin_id',$admin->id)->first();
-        if(!$sender){
-            $sender = new UserInfo();
-            $sender->admin_id = $admin->id;
-            $sender->f_name = $admin->f_name;
-            $sender->l_name = $admin->l_name;
-            $sender->phone = $admin->phone;
-            $sender->email = $admin->email;
-            $sender->image = $admin->image;
-            $sender->save();
-        }
-
-        $user = User::find($user_id);
-        $fcm_token=$user->cm_firebase_token;
-        $receiver = UserInfo::where('user_id', $user->id)->first();
-        $user = $receiver;
-        if(!$receiver){
-            $receiver = new UserInfo();
-            $receiver->user_id = $user->id;
-            $receiver->f_name = $user->f_name;
-            $receiver->l_name = $user->l_name;
-            $receiver->phone = $user->phone;
-            $receiver->email = $user->email;
-            $receiver->image = $user->image;
-            $receiver->save();
-        }
-
-        $conversation = Conversation::whereConversation($receiver->id,0)->first();
-
-
-        if(!$conversation){
-            $conversation = new Conversation;
-            $conversation->sender_id = 0;
-            $conversation->sender_type = 'admin';
-            $conversation->receiver_id = $receiver->id;
-            $conversation->receiver_type = 'user';
-            $conversation->last_message_time = Carbon::now()->toDateTimeString();
-            $conversation->save();
-
-            $conversation= Conversation::find($conversation->id);
-        }
-
-        $message = new Message();
-        $message->conversation_id = $conversation->id;
-        $message->sender_id = $sender->id;
-        $message->message = $request->reply;
-        if($image_name && count($image_name)>0){
-            $message->file = json_encode($image_name, JSON_UNESCAPED_SLASHES);
-        }
-        try {
-            if($message->save())
-            $conversation->unread_message_count = $conversation->unread_message_count? $conversation->unread_message_count+1:1;
-            $conversation->last_message_id=$message->id;
-            $conversation->last_message_time = Carbon::now()->toDateTimeString();
-            $conversation->save();
-            {
-                $data = [
-                    'title' =>translate('messages.message_from_admin'),
-                    'description' => $message->message ?? translate('attachment'),
-                    'order_id' => '',
-                    'image' => '',
-                    'message' => json_encode($message),
-                    'type'=> 'message',
-                    'conversation_id'=> $conversation->id,
-                    'sender_type'=> 'admin'
-                ];
-                Helpers::send_push_notif_to_device($fcm_token, $data);
-            }
-
-        } catch (\Exception $e) {
-            info($e->getMessage());
-        }
-
-        $convs = Message::where(['conversation_id' => $conversation->id])->get();
-        return response()->json([
-            'view' => view('admin-views.messages.partials._conversations', compact('convs', 'user', 'receiver'))->render()
-        ]);
+        return self::written($messages);
     }
 
-    /**
-     * MA-6: support answers a store. Same thread as the store app's
-     * "Chat with support" (the store's user_info and 0), pushed to every
-     * phone of the store.
-     */
-    public function storeVendor(Request $request, $vendor_id)
+    public function send(Request $request): JsonResponse
     {
-        $validator = Validator::make($request->all(), ['reply' => 'required']);
-        if ($validator->fails()) {
-            return response()->json(['errors' => Helpers::error_processor($validator)]);
+        $in = $request->validate(['chat' => 'nullable|integer', 'kind' => ['required_without:chat', 'nullable', Rule::in(SupportInbox::KINDS)], 'id' => 'required_without:chat|nullable|integer',
+            'reply' => 'required_without:images|nullable|string|max:2000', 'images' => 'nullable|array|max:' . SupportInbox::PHOTOS, 'images.*' => 'image|mimes:jpg,jpeg,png,webp,gif|max:10240', 'after' => 'nullable|integer'],
+            ['reply.*' => __('panel.chat_wrong'), 'images.max' => __('panel.chat_photos_many', ['max' => SupportInbox::PHOTOS]), 'images.*' => __('admin.chat_photo_wrong')]);
+        $chat = !empty($in['chat']) ? $this->chat($in['chat']) : null;
+        [$kind, $id] = $chat ? SupportInbox::whose($chat) : [$in['kind'], (int) $in['id']];
+        $message = SupportInbox::send($kind, $id, $chat, filled($in['reply'] ?? null) ? trim($in['reply']) : null, $request->file('images', []));
+        if (!$chat) {
+            return response()->json(['url' => route('admin.message.list', ['chat' => $message->conversation_id, 'show' => 'all'])]);
         }
 
-        $admin = Admin::find(auth('admin')->id());
-        $sender = UserInfo::where('admin_id', $admin->id)->first();
-        if (!$sender) {
-            $sender = new UserInfo();
-            $sender->admin_id = $admin->id;
-            $sender->f_name = $admin->f_name;
-            $sender->l_name = $admin->l_name;
-            $sender->phone = $admin->phone;
-            $sender->email = $admin->email;
-            $sender->image = $admin->image;
-            $sender->save();
-        }
-
-        $vendor = Vendor::with('stores')->findOrFail($vendor_id);
-        $store = $vendor->stores[0] ?? null;
-        $receiver = UserInfo::where('vendor_id', $vendor->id)->first();
-        if (!$receiver) {
-            $receiver = new UserInfo();
-            $receiver->vendor_id = $vendor->id;
-            $receiver->f_name = $store?->name ?? $vendor->f_name;
-            $receiver->l_name = '';
-            $receiver->phone = $vendor->phone;
-            $receiver->email = $vendor->email;
-            $receiver->image = $store?->logo;
-            $receiver->save();
-        }
-
-        $conversation = Conversation::whereConversation($receiver->id, 0)->first();
-        if (!$conversation) {
-            $conversation = Conversation::create([
-                'sender_id' => 0, 'sender_type' => 'admin',
-                'receiver_id' => $receiver->id, 'receiver_type' => 'vendor',
-                'unread_message_count' => 0, 'last_message_time' => now(),
-            ]);
-        }
-
-        $message = new Message();
-        $message->conversation_id = $conversation->id;
-        $message->sender_id = $sender->id;
-        $message->message = $request->reply;
-        $message->save();
-
-        $conversation->unread_message_count = ($conversation->unread_message_count ?? 0) + 1;
-        $conversation->last_message_id = $message->id;
-        $conversation->last_message_time = now();
-        $conversation->save();
-
-        if ($store) {
-            StoreNews::say($store, 'message', filled($message->message) ? 'message' : 'message_photo', ['text' => (string) $message->message], $conversation->id);
-            try {
-                StorePushService::send($store, [
-                    'title' => translate('messages.message_from_admin'),
-                    'description' => $message->message,
-                    'order_id' => '',
-                    'image' => '',
-                    'type' => 'message',
-                    'conversation_id' => $conversation->id,
-                    'sender_type' => 'admin',
-                ]);
-            } catch (\Exception $e) {
-                info($e->getMessage());
-            }
-        }
-
-        $convs = Message::where(['conversation_id' => $conversation->id])->get();
-        $user = $receiver;
-        return response()->json([
-            'view' => view('admin-views.messages.partials._conversations', compact('convs', 'user', 'receiver'))->render()
-        ]);
+        return self::written(SupportInbox::messages($chat, null, (int) ($in['after'] ?? 0)));
     }
 
-    /**
-     * Support answers a rider. Same thread as the rider app's "Waddy
-     * support" chat (the rider's user_info and 0), pushed to the rider's phone.
-     */
-    public function storeDeliveryMan(Request $request, $delivery_man_id)
+    /** Done, important, or who answers. */
+    public function set(Request $request, $id): JsonResponse
     {
-        if ($request->has('images')) {
-            $image_name = [];
-            foreach ($request->images as $img) {
-                $image_name[] = ['img' => Helpers::upload('conversation/', 'png', $img), 'storage' => Helpers::getDisk()];
-            }
-        } else {
-            $image_name = null;
-            $validator = Validator::make($request->all(), ['reply' => 'required']);
-            if ($validator->fails()) {
-                return response()->json(['errors' => Helpers::error_processor($validator)]);
-            }
+        $in = $request->validate(['done' => 'sometimes|boolean', 'important' => 'sometimes|boolean', 'assignee' => 'sometimes|nullable|integer']);
+        $chat = $this->chat($id);
+        if (array_key_exists('done', $in)) {
+            SupportInbox::done($chat, (bool) $in['done']);
+
+            return response()->json(['message' => __($in['done'] ? 'admin.chat_done_said' : 'admin.chat_open_said'), 'undo' => $in['done'] ? ['url' => route('admin.message.set', $chat->id), 'body' => ['done' => 0]] : null]);
         }
+        if (array_key_exists('important', $in)) {
+            $chat->forceFill(['priority' => $in['important'] ? 'high' : 'normal'])->save();
 
-        $admin = Admin::find(auth('admin')->id());
-        $sender = UserInfo::where('admin_id', $admin->id)->first();
-        if (!$sender) {
-            $sender = new UserInfo();
-            $sender->admin_id = $admin->id;
-            $sender->f_name = $admin->f_name;
-            $sender->l_name = $admin->l_name;
-            $sender->phone = $admin->phone;
-            $sender->email = $admin->email;
-            $sender->image = $admin->image;
-            $sender->save();
+            return response()->json(['message' => __($in['important'] ? 'admin.chat_important_said' : 'admin.chat_normal_said')]);
         }
+        $name = ($in['assignee'] ?? null) ? (SupportInbox::team()[$in['assignee']] ?? abort(422)) : null;
+        $chat->forceFill(['assignee_admin_id' => $in['assignee'] ?? null])->save();
 
-        $dm = DeliveryMan::findOrFail($delivery_man_id);
-        $receiver = UserInfo::where('deliveryman_id', $dm->id)->first();
-        if (!$receiver) {
-            $receiver = new UserInfo();
-            $receiver->deliveryman_id = $dm->id;
-            $receiver->f_name = $dm->f_name;
-            $receiver->l_name = $dm->l_name;
-            $receiver->phone = $dm->phone;
-            $receiver->email = $dm->email;
-            $receiver->image = $dm->image;
-            $receiver->save();
-        }
+        return response()->json(['message' => $name ? __('admin.chat_given', ['name' => $name]) : __('admin.chat_given_none')]);
+    }
 
-        $conversation = Conversation::whereConversation($receiver->id, 0)->first();
-        if (!$conversation) {
-            $conversation = Conversation::create([
-                'sender_id' => 0, 'sender_type' => 'admin',
-                'receiver_id' => $receiver->id, 'receiver_type' => 'delivery_man',
-                'unread_message_count' => 0, 'last_message_time' => now(),
-            ]);
-        }
+    public function closeOld(): JsonResponse
+    {
+        return response()->json(['message' => __('admin.chat_old_done', ['count' => SupportInbox::closeOld()])]);
+    }
 
-        $message = new Message();
-        $message->conversation_id = $conversation->id;
-        $message->sender_id = $sender->id;
-        $message->message = $request->reply;
-        if ($image_name) {
-            $message->file = json_encode($image_name, JSON_UNESCAPED_SLASHES);
-        }
-        $message->save();
+    /** The address of a chat before AD-3. */
+    public function view($conversation_id, $user_id)
+    {
+        return to_route('admin.message.list', ['chat' => $conversation_id, 'show' => 'all']);
+    }
 
-        $conversation->unread_message_count = ($conversation->unread_message_count ?? 0) + 1;
-        $conversation->last_message_id = $message->id;
-        $conversation->last_message_time = now();
-        $conversation->save();
+    private function chat($id): Conversation
+    {
+        return SupportInbox::all()->with(SupportInbox::WITH)->findOrFail($id);
+    }
 
-        try {
-            Helpers::send_push_notif_to_device($dm->fcm_token, [
-                'title' => translate('messages.message_from_admin'),
-                'description' => $message->message ?? translate('attachment'),
-                'order_id' => '',
-                'image' => '',
-                'message' => json_encode($message),
-                'type' => 'message',
-                'conversation_id' => $conversation->id,
-                'sender_type' => 'admin',
-            ]);
-        } catch (\Exception $e) {
-            info($e->getMessage());
-        }
-
-        $convs = Message::where(['conversation_id' => $conversation->id])->get();
-        $user = $receiver;
-        return response()->json([
-            'view' => view('admin-views.messages.partials._conversations', compact('convs', 'user', 'receiver'))->render()
-        ]);
+    private static function written($messages): JsonResponse
+    {
+        return response()->json(['html' => view('admin-views.messages._messages', compact('messages'))->render()]);
     }
 }

@@ -7,7 +7,6 @@ use App\Models\StoreDocument;
 use App\Services\AdminPanel\LiveOps;
 use App\Services\AdminPanel\Panel;
 use App\Services\AdminPanel\Resource;
-use App\Services\AdminPanel\Resources\TicketsResource;
 use App\Services\AdminPanel\Scope;
 use App\Services\AdminPanel\Settings;
 use App\Services\StoreDocumentService;
@@ -23,9 +22,15 @@ use Illuminate\Support\Facades\Storage;
  */
 class PanelController extends Controller
 {
-    public function index(string $section = 'home'): View
+    /** Support is one inbox since AD-3. */
+    public function tickets()
     {
-        abort_unless($section === 'home' || Panel::allowed(in_array($section, ['spots', 'spotTools'], true) ? 'spots' : $section), 403);
+        return to_route('admin.message.list');
+    }
+
+    public function index(string $section): View
+    {
+        abort_unless(Panel::allowed(in_array($section, ['spots', 'spotTools'], true) ? 'spots' : $section), 403);
 
         return view('admin-views.panel.index', [
             'title' => AdminMenu::title(),
@@ -50,11 +55,10 @@ class PanelController extends Controller
         return response()->json(Panel::counts(Scope::normalize($request->query('mod'))));
     }
 
-    public function home(Request $request): JsonResponse
+    public function home(): JsonResponse
     {
-        $mod = Scope::normalize($request->query('mod'));
-        abort_if($mod === 'spots' && !Panel::allowed('spots'), 403);
-        return response()->json($mod === 'spots' ? Panel::spotsHome() : Panel::home($mod));
+        abort_unless(Panel::allowed('spots'), 403);
+        return response()->json(Panel::spotsHome());
     }
 
     // ----------------------------------------------------------- resources
@@ -113,15 +117,6 @@ class PanelController extends Controller
     public function action(Request $request, string $res, string $id, string $action): JsonResponse
     {
         $result = $this->resource($res, $request)->act($id, $action, $request);
-        return response()->json($result, $result['ok'] ? 200 : 422);
-    }
-
-    public function reply(Request $request, string $id): JsonResponse
-    {
-        $request->validate(['text' => 'required|string|max:2000']);
-        /** @var TicketsResource $tickets */
-        $tickets = $this->resource('tickets', $request);
-        $result = $tickets->reply((int) $id, $request->input('text'));
         return response()->json($result, $result['ok'] ? 200 : 422);
     }
 

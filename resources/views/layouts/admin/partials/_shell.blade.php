@@ -32,6 +32,8 @@
         'orders' => $wdOrders,
         'live' => request()->routeIs('admin.orders.board', 'admin.panel.live'),
         'sound' => $wdOrders && \App\CentralLogics\Helpers::get_business_settings('admin_order_notification', false) ? VendorDesign::asset('sounds/bell.mp3') : null,
+        'inbox' => request()->routeIs('admin.message.*'),
+        'soundChat' => $wdMay('admin.message.list') ? VendorDesign::asset('sounds/chime.mp3') : null,
         'text' => ['failed' => __('panel.failed'), 'noFile' => __('panel.no_file'), 'liveOne' => __('admin.live_orders_one'), 'live' => __('admin.live_orders'), 'waiting' => __('admin.waiting')],
     ];
 @endphp
@@ -80,6 +82,9 @@
                 <div class="wd-pop wd-end" id="wd-account" hidden>
                     <p><b>{{ trim("$wdUser->f_name $wdUser->l_name") }}</b><span>{{ $wdUser->email }}</span></p>
                     <a href="{{ route('admin.settings') }}">{{ __('admin.profile') }}</a>
+                    @if ($wdConfig['sound'] || $wdConfig['soundChat'])
+                        <button type="button" class="wd-switch" id="wd-mute" role="switch" aria-checked="true">{{ __('admin.sounds') }}<i aria-hidden="true"></i></button>
+                    @endif
                     @if ($wdLanguages->count() > 1)
                         @foreach ($wdLanguages as $wdLanguage)
                             <a href="{{ route('admin.lang', $wdLanguage['code']) }}">{{ __('panel.language', ['name' => $wdLanguage['name']]) }}</a>
@@ -117,7 +122,8 @@
     </div>
 @endif
 
-<div class="wd-corner"><div class="wd-new" id="wd-new" role="alert" hidden>{{ $wdIcon('bag') }}<b>{{ __('admin.new_order') }}</b><a href="{{ route('admin.orders.board') }}">{{ __('panel.new_order_open') }}</a><button type="button" aria-label="{{ __('panel.close') }}">{{ $wdIcon('close') }}</button></div></div>
+<div class="wd-corner"><div class="wd-new" id="wd-new" role="alert" hidden>{{ $wdIcon('bag') }}<b>{{ __('admin.new_order') }}</b><a href="{{ route('admin.orders.board') }}">{{ __('panel.new_order_open') }}</a><button type="button" aria-label="{{ __('panel.close') }}">{{ $wdIcon('close') }}</button></div>
+    @if ($wdMay('admin.message.list'))<div class="wd-new" id="wd-said" role="alert" hidden>{{ $wdIcon('chat') }}<b>{{ __('admin.new_message') }}</b><a href="{{ route('admin.message.list') }}">{{ __('admin.need_answer') }}</a><button type="button" aria-label="{{ __('panel.close') }}">{{ $wdIcon('close') }}</button></div>@endif</div>
 <div class="wd-toast" id="wd-toast" role="status" popover="manual" hidden></div>
 
 <dialog class="wd-dialog" id="wd-search" aria-label="{{ __('panel.search') }}">
