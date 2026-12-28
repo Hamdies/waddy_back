@@ -15,10 +15,6 @@
     <!-- Favicon -->
     <link rel="shortcut icon" href="{{asset('public/favicon.ico')}}">
 
-    @php($storeLook = in_array($role ?? null, ['vendor', 'vendor_employee'], true))
-    @if ($storeLook)
-        @include('layouts.vendor.partials._look')
-    @else
     <!-- Font -->
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
     <!-- CSS Implementing Plugins -->
@@ -29,10 +25,9 @@
     <link rel="stylesheet" href="{{asset('public/assets/admin/css/theme.minc619.css?v=1.0')}}">
     <link rel="stylesheet" href="{{asset('public/assets/admin/css/style.css')}}">
     <link rel="stylesheet" href="{{asset('public/assets/admin')}}/css/toastr.css">
-    @endif
 </head>
 
-<body class="{{ $storeLook ? 'wd wd-auth' : '' }}">
+<body>
 <!-- ========== MAIN CONTENT ========== -->
 <main id="content" role="main" class="main">
     <div class="auth-wrapper">
@@ -45,9 +40,6 @@
             </div>
         </div>
         <div class="auth-wrapper-right">
-            @if ($storeLook)
-                <img class="wd-auth-logo" src="{{ \App\Support\VendorDesign::asset($locale === 'ar' ? 'logo-ar.png' : 'logo-en.png') }}" alt="Waddy" width="96" height="96">
-            @endif
             <label class="badge badge-soft-success __login-badge">
                 {{translate('messages.software_version')}} : {{env('SOFTWARE_VERSION')}}
             </label>
@@ -122,12 +114,6 @@
                             </div>
                         </div>
                         <!-- End forget password -->
-                        <div class="form-group" id="forget-password1" style="display: {{ $role == 'vendor' ? '' : 'none' }};">
-                            <div class="custom-control">
-                                <span type="button" data-toggle="modal" class="text-primary" data-target="#forgetPassModal1">{{ translate('messages.Forget Password') }}?</span>
-                            </div>
-                        </div>
-                        <!-- End forget password -->
                     </div>
 
                     <button type="submit" class="btn btn-lg btn-block btn--primary mt-xxl-3" id="signInBtn">{{translate('messages.login')}}</button>
@@ -143,20 +129,6 @@
                         </div>
                         <div>
                             <button class="btn action-btn btn--primary m-0 copy_cred"><i class="tio-copy"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                @endif
-                @if (isset($role) && $role == 'vendor')
-                <div class="auto-fill-data-copy">
-                    <div class="d-flex flex-wrap align-items-center justify-content-between">
-                        <div>
-                            <span class="d-block"><strong>Email</strong> : test.restaurant@gmail.com</span>
-                            <span class="d-block"><strong>Password</strong> : 12345678</span>
-                        </div>
-                        <div>
-                            <button class="btn action-btn btn--primary m-0 copy_cred2"><i class="tio-copy"></i>
                             </button>
                         </div>
                     </div>
@@ -191,33 +163,6 @@
             <a class="btn btn-lg btn-block btn--primary mt-3" href="{{route('reset-password')}}">
                 {{ translate('Send Mail') }}
             </a>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-<div class="modal fade" id="forgetPassModal1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header justify-content-end">
-        <span type="button" class="close-modal-icon" data-dismiss="modal">
-            <i class="tio-clear"></i>
-        </span>
-      </div>
-      <div class="modal-body">
-        <div class="forget-pass-content">
-            <img src="{{asset('/public/assets/admin/img/send-mail.svg')}}" alt="">
-            <!-- After Succeed -->
-            <!-- <img src="{{asset('/public/assets/admin/img/sent-mail.svg')}}" alt=""> -->
-            <h4>
-                {{ translate('messages.Send_Mail_to_Your_Email') }} ?
-            </h4>
-            <form class="" action="{{ route('vendor-reset-password') }}" method="post">
-                @csrf
-
-                <input type="email" name="email" id="" class="form-control" placeholder="{{ translate('messages.plesae_enter_your_registerd_email') }}" required>
-                <button type="submit" class="btn btn-lg btn-block btn--primary mt-3">{{ translate('messages.Send Mail') }}</button>
-            </form>
         </div>
       </div>
     </div>
@@ -278,22 +223,6 @@
 
 <script>
     "use strict";
-    // $("#forget-password").hide();
-        $("#role-select").change(function() {
-            var selectValue = $(this).val();
-            if (selectValue == "admin") {
-            $("#forget-password").show();
-            $("#forget-password1").hide();
-            } else if(selectValue == "vendor") {
-            $("#forget-password").hide();
-            $("#forget-password1").show();
-            }
-            else {
-            $("#forget-password").hide();
-            $("#forget-password1").hide();
-            }
-        });
-
     $(document).on('ready', function () {
         // INITIALIZATION OF SHOW PASSWORD
         // =======================================================
@@ -321,14 +250,6 @@
         "use strict";
         $('.copy_cred').on('click', function () {
             $('#signinSrEmail').val('admin@admin.com');
-            $('#signupSrPassword').val('12345678');
-            toastr.success('Copied successfully!', 'Success!', {
-                CloseButton: true,
-                ProgressBar: true
-            });
-        })
-        $('.copy_cred2').on('click', function () {
-            $('#signinSrEmail').val('test.restaurant@gmail.com');
             $('#signupSrPassword').val('12345678');
             toastr.success('Copied successfully!', 'Success!', {
                 CloseButton: true,

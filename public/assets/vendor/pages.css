@@ -131,25 +131,8 @@ body.wd .card--bg-4 { background: var(--wd-soft) !important; }
 body.wd .main :is(.card--bg-3, .card--bg-4) .title { color: var(--wd-teal); }
 body.wd .cus-warning-clr { color: #8A5A00 !important; }
 
-/* Signing in */
-body.wd.wd-auth { padding: 0; background: linear-gradient(var(--wd-mint), #8CF8CE 45%, var(--wd-page) 78%) fixed; }
-.wd-auth .main { width: 100%; margin: 0 !important; padding: 0 !important; }
-.wd-auth .auth-wrapper { display: grid; grid-template-columns: minmax(0, 460px); place-content: center; min-height: 100vh; padding: 24px 16px; }
-.wd-auth .auth-wrapper * { font-family: var(--wd-font); }
-.wd-auth .auth-wrapper i { font-family: The-Icon-of !important; }
-.wd-auth :is(.auth-wrapper-left, .__login-badge) { display: none; }
-.wd-auth .auth-wrapper-right { display: block; width: 100%; max-width: 460px; min-height: 0; padding: 0; background: none; }
-.wd-auth-logo { display: block; margin: 0 auto 20px; }
-.wd-auth :is(.auth-wrapper-form, .reset-password) { max-width: none !important; width: 100%; padding: 28px !important; transform: none !important; border-radius: 24px; background: #fff; box-shadow: 0 10px 24px rgba(19, 78, 74, .14); }
-.wd-auth .auth-wrapper-right .auth-header { margin: 0 0 22px; color: var(--wd-light); font-size: 14px; font-weight: 400; text-align: center; }
-.wd-auth .auth-header .mb-5 { margin: 0 !important; }
-.wd-auth .auth-wrapper-right .auth-header .title { margin: 0 0 4px; color: var(--wd-teal); font-size: 26px; font-weight: 800; }
-.wd-auth .btn--primary { min-height: 50px; font-size: 16px; }
-.wd-auth .reset-password img[src*="lock.svg"] { display: none; }
-.wd-auth .mt-5 { margin-top: 18px !important; }
-@media (max-width: 480px) { .wd-auth :is(.auth-wrapper-form, .reset-password) { padding: 22px 18px !important; } }
-
 /* A page that is missing or broke */
+body.wd.wd-auth { padding: 0; background: linear-gradient(var(--wd-mint), #8CF8CE 45%, var(--wd-page) 78%) fixed; }
 .wd-auth img[src*="think.svg"] { width: 132px !important; height: 132px; content: url(w-pale.png); padding: 34px 30px; object-fit: contain; border-radius: 50%; background: #fff; }
 .wd-auth .display-1 { color: var(--wd-teal); font-weight: 800; }
 .wd-auth .footer { background: none; }

@@ -331,7 +331,7 @@ class VendorStorePagesTest extends VendorApiTestCase
         $this->send("employee/status/$id", ['status' => 0])->assertOk();
         $this->assertNull(DB::table('vendor_employees')->where('id', $id)->value('auth_token'));
         $this->signInAs($id);
-        $this->get('/vendor-panel/profile/view')->assertRedirect(route('home'));
+        $this->get('/vendor-panel/profile/view')->assertRedirect(url('/login'))->assertSessionHas('panel_said', __('panel.sign_no_person'));
         $this->assertFalse(auth('vendor_employee')->check());
     }
 

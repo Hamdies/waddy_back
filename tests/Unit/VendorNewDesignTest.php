@@ -62,15 +62,11 @@ class VendorNewDesignTest extends VendorApiTestCase
         $this->actingAs(Vendor::find(1), 'vendor')->get('/vendor-panel/section/store')->assertRedirect(route('vendor.dashboard'));
     }
 
-    public function test_the_store_sign_in_pages_have_the_look_and_the_admin_ones_do_not(): void
+    public function test_the_admin_sign_in_pages_do_not_have_the_look(): void
     {
         $page = fn (string $view, array $data) => view($view, $data + ['site_direction' => 'ltr', 'locale' => 'en', 'email' => '', 'password' => '', 'errors' => new \Illuminate\Support\ViewErrorBag])->render();
-        $look = 'assets/vendor/theme.css';
-        $this->assertStringContainsString($look, $page('auth.login', ['role' => 'vendor']));
-        $this->assertStringContainsString($look, $page('auth.login', ['role' => 'vendor_employee']));
-        $this->assertStringNotContainsString($look, $page('auth.login', ['role' => 'admin_employee']));
-        $this->assertStringContainsString($look, $page('auth.reset-password', ['token' => 'x']));
-        $this->assertStringNotContainsString($look, $page('auth.reset-password', ['token' => 'x', 'admin' => new \App\Models\Admin]));
+        $this->assertStringNotContainsString('assets/vendor/', $page('auth.login', ['role' => 'admin_employee']));
+        $this->assertStringNotContainsString('assets/vendor/', $page('auth.reset-password', ['token' => 'x', 'admin' => new \App\Models\Admin]));
     }
 
     public function test_flash_sales_belong_to_grow_only(): void

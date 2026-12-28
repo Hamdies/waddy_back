@@ -2,10 +2,12 @@
 
 namespace App\Http\Middleware;
 
+use App\CentralLogics\Helpers;
+use App\Services\StoreSignIn;
+use App\Support\VendorLanguage;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\CentralLogics\Helpers;
 
 class VendorMiddleware
 {
@@ -18,44 +20,47 @@ class VendorMiddleware
      */
     public function handle(Request $request, Closure $next)
     {
-        if (Auth::guard('vendor')->check()) {
-            if (!auth('vendor')->user()->status) {
-                auth()->guard('vendor')->logout();
-                return redirect()->route('home');
+        foreach (['vendor', 'vendor_employee'] as $guard) {
+            if (!Auth::guard($guard)->check()) {
+                continue;
             }
-
-            if (session('login_remember_token') !== auth('vendor')->user()?->login_remember_token) {
-                auth()->guard('vendor')->logout();
-                session()->invalidate();
-                session()->regenerateToken();
-                $user_link = Helpers::get_login_url('store_login_url');
-                return redirect()->route('login', [$user_link])
-                    ->withErrors(['Your session has expired. Please log in again.']);
+            $me = Auth::guard($guard)->user();
+            if ($guard === 'vendor' && !$me->status) {
+                return $this->out($guard, 'sign_no_account');
             }
-
-            return $next($request);
-        } else if (Auth::guard('vendor_employee')->check()) {
-            $me = Auth::guard('vendor_employee')->user();
             // Access switched off on the team page counts here too, not only in the app.
-            if ($me->is_logged_in == 0 || (isset($me->status) && !$me->status)) {
-                auth()->guard('vendor_employee')->logout();
-                return redirect()->route('home');
+            if ($guard === 'vendor_employee' && (isset($me->status) && !$me->status)) {
+                return $this->out($guard, 'sign_no_person');
             }
-            if (!auth('vendor_employee')->user()->store->status) {
-                auth()->guard('vendor_employee')->logout();
-                return redirect()->route('home');
+            if ($guard === 'vendor_employee' && !$me->store?->status) {
+                return $this->out($guard, 'sign_no_open');
+            }
+            StoreSignIn::returned($guard);
+            // Changed with the password, which ends every other sign-in.
+            if (session('login_remember_token') !== $me->login_remember_token || ($guard === 'vendor_employee' && $me->is_logged_in == 0)) {
+                return $this->out($guard, 'sign_ended');
             }
 
-            if (session('login_remember_token') !== Auth::guard('vendor_employee')->user()?->login_remember_token) {
-                auth()->guard('vendor_employee')->logout();
-                session()->invalidate();
-                session()->regenerateToken();
-                $user_link = Helpers::get_login_url('store_employee_login_url');
-                return redirect()->route('login', [$user_link])
-                    ->withErrors(['Your session has expired. Please log in again.']);
-            }
             return $next($request);
         }
-        return redirect()->route('home');
+
+        // Only a browser a store has used before is shown where to sign in.
+        return VendorLanguage::known() ? redirect()->guest($this->door())->with('panel_said', __('panel.sign_ended')) : redirect()->route('home');
+    }
+
+    private function out(string $guard, string $words)
+    {
+        $words = __("panel.$words");
+        VendorLanguage::keep();
+        Auth::guard($guard)->logout();
+        session()->invalidate();
+        session()->regenerateToken();
+
+        return redirect($this->door())->with('panel_said', $words);
+    }
+
+    private function door(): string
+    {
+        return route('login', [Helpers::get_login_url('store_login_url')]);
     }
 }

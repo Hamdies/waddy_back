@@ -70,9 +70,7 @@
     .wd-unread::after { animation: wd-bump .35s; }
     #wd-line { animation: wd-load 1.1s linear infinite; }
 
-    /* Signing in */
-    .wd-auth-logo { animation: wd-spring .5s cubic-bezier(.2, .8, .2, 1); }
-    .wd-auth :is(.auth-wrapper-form, .reset-password) { animation: wd-rise .45s .08s cubic-bezier(.2, .8, .2, 1) backwards; }
+    /* A page that is missing or broke */
     .wd-auth img[src*="think.svg"] { animation: wd-float 3.2s ease-in-out infinite; }
 }
 /* A page or a save is on its way */

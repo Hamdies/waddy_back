@@ -6,6 +6,16 @@ use App\Http\Controllers\Vendor\SubscriptionController;
 
 Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
 
+    // Before the dashboard (RD-9). The page itself has the address the admin chose: login/{tab}.
+    Route::group(['prefix' => 'sign-in', 'as' => 'sign-in.'], function () {
+        Route::post('/', 'SignInController@password')->name('password');
+        Route::post('send-code', 'SignInController@sendCode')->name('send-code');
+        Route::post('code', 'SignInController@code')->name('code');
+        Route::post('forgot', 'SignInController@forgot')->name('forgot');
+        Route::post('new-password', 'SignInController@saveNewPassword')->name('new-password');
+        Route::get('plan', 'SignInController@plan')->name('plan');
+    });
+
     Route::group(['middleware' => ['vendor']], function () {
 
         Route::post('search-routing', 'SearchRoutingController@index')->name('search.routing');

@@ -14,10 +14,6 @@
     <!-- Favicon -->
     <link rel="shortcut icon" href="{{asset('public/favicon.ico')}}">
 
-    @php($storeLook = empty($admin))
-    @if ($storeLook)
-        @include('layouts.vendor.partials._look')
-    @else
     <!-- Font -->
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
     <!-- CSS Implementing Plugins -->
@@ -28,10 +24,9 @@
     <link rel="stylesheet" href="{{asset('public/assets/admin/css/theme.minc619.css?v=1.0')}}">
     <link rel="stylesheet" href="{{asset('public/assets/admin/css/style.css')}}">
     <link rel="stylesheet" href="{{asset('public/assets/admin')}}/css/toastr.css">
-    @endif
 </head>
 
-<body class="{{ $storeLook ? 'wd wd-auth' : '' }}">
+<body>
 <!-- ========== MAIN CONTENT ========== -->
 <main id="content" role="main" class="main">
     <div class="auth-wrapper">
@@ -44,9 +39,6 @@
             </div>
         </div>
         <div class="auth-wrapper-right">
-            @if ($storeLook)
-                <img class="wd-auth-logo" src="{{ \App\Support\VendorDesign::asset($locale === 'ar' ? 'logo-ar.png' : 'logo-en.png') }}" alt="Waddy" width="96" height="96">
-            @endif
             <label class="badge badge-soft-success __login-badge">
                 {{translate('messages.software_version')}} : {{env('SOFTWARE_VERSION')}}
             </label>

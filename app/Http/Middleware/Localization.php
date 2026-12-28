@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\BusinessSetting;
+use App\Support\VendorLanguage;
 use Closure;
 use Illuminate\Support\Facades\App;
 
@@ -34,6 +35,7 @@ class Localization
             info($exception->getMessage());
         }
         if ($request->is('vendor-panel*')) {
+            VendorLanguage::restore();
             if (session()->has('vendor_local')) {
                 App::setLocale(session()->get('vendor_local'));
             }

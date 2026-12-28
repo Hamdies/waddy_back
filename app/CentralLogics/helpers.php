@@ -2649,7 +2649,7 @@ class Helpers
             }
             return true;
         } else if (auth('vendor_employee')->check()) {
-            $permission = auth('vendor_employee')->user()->role->modules;
+            $permission = auth('vendor_employee')->user()->role?->modules;
             if (isset($permission) && in_array($mod_name, (array)json_decode($permission)) == true) {
                 if ($mod_name == 'reviews') {
                     return auth('vendor_employee')->user()->store->reviews_section;

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Vendor;
 use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
 use App\Models\BusinessSetting;
+use App\Support\VendorLanguage;
 use Illuminate\Support\Facades\DB;
 
 class LanguageController extends Controller
@@ -23,6 +24,7 @@ class LanguageController extends Controller
         Helpers::vendor_language_load();
         session()->put('vendor_site_direction', $direction);
         session()->put('vendor_local', $local);
+        VendorLanguage::keep();
         return redirect()->back();
     }
 }
