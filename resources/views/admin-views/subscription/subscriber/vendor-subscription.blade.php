@@ -61,7 +61,7 @@ active
                             <div class="card-body">
                                 <div class="resturant--info-address">
                                     <div class="logo">
-                                        <a href="{{route('admin.store.view', $store->id)}}">
+                                        <a href="{{route('admin.stores.show', $store->id)}}">
 
                                             <img class="onerror-image"
                                             src="{{ $store->logo_full_url ?? asset('public/assets/admin/img/100x100/1.png') }}">

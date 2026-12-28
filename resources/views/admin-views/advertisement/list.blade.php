@@ -112,7 +112,7 @@ active
                             <td> <a href="{{ route('admin.advertisement.show',$add->id) }}"> {{ $add->id }}</a></td>
                             <td>{{ Str::limit($add->title, 20) }}</td>
                             <td>
-                                <a class="media align-items-center text-body" href="{{route('admin.store.view', $add?->store_id)}}">
+                                <a class="media align-items-center text-body" href="{{route('admin.stores.show', $add?->store_id)}}">
                                     <img class="avatar avatar-lg mr-3" src="{{ $add->store['logo_full_url'] ?? asset('public/assets/admin/img/100x100/food-default-image.png') }}" alt="">
                                     <div class="media-body">
                                         <h5 class="mb-0">{{ $add?->store?->name }}</h5>

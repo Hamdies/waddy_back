@@ -179,7 +179,7 @@ active
                             <tr>
                                 <td class="px-4 text-center">{{ $k + $subscribers->firstItem() }}</td>
                                 <td class="px-4">
-                                    <a href="{{route('admin.store.view', $subscriber->id)}}" alt="view restaurant" class="table-rest-info min--200">
+                                    <a href="{{route('admin.stores.show', $subscriber->id)}}" alt="view restaurant" class="table-rest-info min--200">
                                         <img src="{{ $subscriber->logo_full_url ?? asset('public/assets/admin/img/100x100/1.png') }}" >
                                         <div class="info">
                                             <span class="d-block text-title">

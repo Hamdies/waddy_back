@@ -12,7 +12,7 @@
     @else
         @php($zone_name = translate('messages.all'))
     @endif
-    <a href="{{ route('admin.store.list') }}" class="fz-12px font-medium text-006AE5">{{ translate('view_all') }}</a>
+    <a href="{{ route('admin.stores.index') }}" class="fz-12px font-medium text-006AE5">{{ translate('view_all') }}</a>
 
 </div>
 
@@ -21,7 +21,7 @@
     @if (count($popular) > 0)
         <ul class="most-popular">
             @foreach ($popular as $key => $item)
-                <li class="cursor-pointer redirect-url" data-url="{{ route('admin.store.view', $item->store_id) }}">
+                <li class="cursor-pointer redirect-url" data-url="{{ route('admin.stores.show', $item->store_id) }}">
                     <div class="img-container">
                         <img class="onerror-image"
                             data-onerror-image="{{ asset('public/assets/admin/img/100x100/1.png') }}"

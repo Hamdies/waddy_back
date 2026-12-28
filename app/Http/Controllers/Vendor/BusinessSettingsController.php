@@ -33,12 +33,22 @@ class BusinessSettingsController extends Controller
         $store = Helpers::get_store_data();
 
         return view('vendor-views.store.settings', [
+            'links' => $this->links($store),
             'store' => $store,
             'config' => $store->storeConfig,
             'switches' => StoreSettings::switches($store),
             'parts' => StoreSettings::shown($store),
             'holidays' => StoreHours::has($store) ? null : StoreHolidayService::coming($store->id),
         ]);
+    }
+
+    /** Where the forms of these pages are sent; the admin has its own. */
+    private function links(Store $store): array
+    {
+        return [
+            'setup' => route('vendor.business-settings.update-setup', $store->id), 'switch' => fn ($switch) => route('vendor.business-settings.switch', [$store->id, $switch]),
+            'hours' => route('vendor.business-settings.hours.save'), 'holiday' => route('vendor.business-settings.holiday.add'), 'holiday_gone' => fn ($id) => route('vendor.business-settings.holiday.delete', $id),
+        ];
     }
 
     public function store_setup(Store $store, Request $request): JsonResponse
@@ -77,7 +87,7 @@ class BusinessSettingsController extends Controller
         }
 
         return view('vendor-views.store.hours', [
-            'store' => $store,
+            'links' => $this->links($store),
             'week' => StoreHours::week($store->id),
             'today' => AppClock::now()->dayOfWeek,
             'holidays' => StoreHolidayService::coming($store->id),
@@ -89,31 +99,8 @@ class BusinessSettingsController extends Controller
     {
         $store = Helpers::get_store_data();
         abort_unless(StoreHours::has($store), 404);
-        $validator = Validator::make($request->all(), [
-            'day' => 'required|integer|between:0,6',
-            'kind' => 'required|in:hours,all,closed',
-            'from' => 'exclude_unless:kind,hours|required|array|min:1',
-            'to' => 'exclude_unless:kind,hours|required|array',
-            'from.*' => 'required|date_format:H:i',
-            'to.*' => 'required|date_format:H:i',
-            'copy' => 'nullable|array',
-            'copy.*' => 'integer|between:0,6',
-        ]);
-        if ($validator->fails() || count($request->input('from', [])) !== count($request->input('to', []))) {
-            return $this->wrong('hours_wrong_time');
-        }
-        $data = $validator->validated();
-        $ranges = match ($data['kind']) {
-            'all' => [StoreHours::ALL_DAY],
-            'closed' => [],
-            default => array_map(fn ($from, $to) => compact('from', 'to'), array_values($data['from']), array_values($data['to'])),
-        };
-        $week = StoreHours::week($store->id);
-        foreach ([$data['day'], ...($data['copy'] ?? [])] as $day) {
-            $week[(int) $day] = $ranges;
-        }
-        if ($wrong = StoreHours::save($store->id, $week)) {
-            return $this->wrong($wrong[0], ['day' => StoreWords::day($wrong[1])]);
+        if ($wrong = StoreHours::change($store->id, $request->all())) {
+            return $this->wrong(...$wrong);
         }
 
         return $this->saved(__('panel.hours_saved'));

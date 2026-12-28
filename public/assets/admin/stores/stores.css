@@ -1,0 +1,47 @@
+/* Stores in the admin (AD-5). Stands on the store dashboard's money.css, grow.css, store.css and the admin's orders.css, money.css. */
+.as-new { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.as-logo { position: relative; overflow: hidden; font-style: normal; } .as-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.as-table td > a > span { min-width: 0; } .as-table td small { font-weight: 500; } .as-table small.ao-red, .as-table small.ao-warm { font-weight: 600; } .as-count { color: var(--wd-light); font-size: 13px; }
+.as .mo-side .mo-list i.as-logo { flex: none; }
+
+/* One store's page */
+.as-head { margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; } .as-head .as-logo { width: 60px; height: 60px; border-radius: 18px; font-size: 24px; }
+.as-head > div:not(.as-do) { flex: 1 1 260px; min-width: 0; } .as-head h1 { margin: 0; color: var(--wd-teal); font-size: 24px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; } .as-head p { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--wd-mid); }
+.as-do { display: flex; align-items: center; gap: 8px; } .as-do form { margin: 0; } .as-do .wb-plain { min-height: 48px; padding: 0 18px; } .as-do .wb-square { background: #fff; }
+.as-tabs { width: fit-content; margin-bottom: 18px; }
+.as .ws-card { margin: 0 !important; } .as .ws-card + .ws-two, .as .ws-card + .ws-card { margin-top: 18px !important; } .as :is(.ws-grid, .ws-two, .ws-side) > .ws-card { margin-top: 0 !important; } .as-deal { margin-top: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); align-items: start; } .as .wm-tiles strong { font-size: 23px; } .as .wm-tiles { margin-bottom: 18px; }
+.as-two { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; align-items: start; } .as-two .wh-card { margin: 0 !important; } .as-side { display: grid; gap: 18px; }
+.as-links { margin-top: 6px; display: grid; } .as-links a { min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--wd-line); color: var(--wd-ink); font-weight: 700; text-decoration: none; } .as-links a:first-child { border-top: 0; } .as-links a:hover { color: var(--wd-teal); }
+.as-links .wd-i { width: 18px; height: 18px; color: var(--wd-teal); transform: rotate(-90deg); } [dir=rtl] .as-links .wd-i { transform: rotate(90deg); }
+.as-side .ws-row .wb-plain { min-height: 44px; padding: 0 16px; } .as-stack { margin: 0; display: grid; gap: 12px; } .as-stack .wp-go { justify-self: start; min-width: 120px; } .as-off > form:last-child:not(.as-stack) { margin: 0; }
+.as-row { flex-wrap: wrap; } .as-row p { flex: 1 1 220px; } .as-row .wh-do { flex: none; }
+
+/* Papers: the file beside its fields */
+.as-paper { margin-top: 14px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(240px, 1fr); gap: 18px; align-items: start; } .as-alone { grid-template-columns: minmax(0, 520px); }
+.as-file { display: grid; place-items: center; overflow: hidden; border-radius: 18px; background: var(--wd-raised); } .as-file img { max-width: 100%; max-height: 62vh; display: block; object-fit: contain; } .as-doc { min-height: 160px; grid-auto-flow: row; gap: 8px; color: var(--wd-teal); font-weight: 700; } .as-doc .wd-i { width: 34px; height: 34px; }
+.as-read { margin: 0; display: grid; gap: 12px; } .as-read .mo-do { margin: 0; } .as-read .ao-last .wb-go { flex-basis: 100px; } .as-read [readonly] { background: var(--wd-raised); } .as-look { margin-top: 14px; } .as .wb-ask input, .as .wb-ask select { max-width: 100%; } [dir=rtl] .as .wb-ask input[dir=ltr], [dir=rtl] .as-password input, [dir=rtl] .as-place input { text-align: right; }
+
+/* The pin */
+.as-place { display: grid; gap: 10px; } .as-map { height: 300px; overflow: hidden; border-radius: 18px; background: #E4ECE9; z-index: 0; } .as-map .leaflet-control-attribution { font-size: 10px; } .as-map .leaflet-control-zoom a { color: var(--wd-teal); }
+.as-pin::before { content: ""; position: absolute; width: 26px; height: 26px; margin: -34px 0 0 -13px; border: 3px solid #fff; border-radius: 50% 50% 50% 0; background: var(--wd-teal); box-shadow: 0 3px 10px rgba(12, 40, 38, .35); transform: rotate(-45deg); } .as-pin::after { content: ""; position: absolute; width: 8px; height: 8px; margin: -25px 0 0 -4px; border-radius: 50%; background: var(--wd-mint); }
+.as-zone { margin: 0; padding: 10px 14px; border-radius: 14px; background: var(--wd-fresh); color: var(--wd-teal); font-weight: 700; } .as-zone[data-out] { background: var(--wd-red-soft); color: var(--wd-red-ink); }
+.as-password { display: flex; flex-wrap: wrap; gap: 8px; } .as-password input { flex: 1 1 170px; width: auto !important; min-width: 0; } .as-password .wb-plain { min-height: 50px; padding: 0 16px; }
+
+/* A new store */
+.as-narrow { max-width: 780px; margin-inline: auto; } .as-steps { margin: 0 0 14px; padding: 0; display: flex; gap: 8px; list-style: none; } .as-steps li { flex: 1; }
+.as-steps button { width: 100%; min-height: 52px; padding: 6px 12px; display: flex; align-items: center; gap: 10px; border: 1.5px solid transparent; border-radius: 16px; background: rgba(255, 255, 255, .62); color: var(--wd-teal); font-weight: 700 !important; text-align: start; cursor: pointer; } .as-steps button:disabled { color: var(--wd-mid); cursor: default; }
+.as-steps i { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--wd-soft); font-style: normal; font-weight: 800; } .as-steps [aria-current] { border-color: var(--wd-teal); background: #fff; } .as-steps :is([aria-current], [data-done]) i { background: var(--wd-teal); color: var(--wd-mint); }
+#as-new [data-page] { min-width: 0; margin: 0; padding: 0; display: grid; gap: 14px; border: 0; } #as-new [hidden] { display: none !important; } .as-next { display: flex; gap: 8px; } .as-next .wp-go { flex: 1; } .as-next .wb-plain { min-height: 50px; padding: 0 22px; }
+.as :is(a, button, summary):focus-visible { outline: 3px solid #1D706A; outline-offset: 2px; }
+
+@media (max-width: 1099px) { .as .mo-filter .wp-search { flex-basis: 100%; max-width: none; } .as .mo-filter select { flex: 1 1 130px; max-width: none; } .as-two { grid-template-columns: minmax(0, 1fr); } .as-paper:not(.as-alone) { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) {
+    .as .wm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .as .wm-tiles > :first-child { grid-column: 1 / -1; } .as .wm-tiles strong { font-size: 20px; } .as-deal { grid-template-columns: minmax(0, 1fr); } .as .mo-filter .mo-chip { flex: 1; justify-content: center; }
+    .as-head h1 { font-size: 21px; } .as-do { width: 100%; } .as-do form { flex: 1; } .as-do form button { width: 100%; } .as-tabs { width: auto; }
+    .as-steps button { justify-content: center; padding: 6px; font-size: 14px !important; } .as-steps i { display: none; } .as .wg-pair { grid-template-columns: minmax(0, 1fr); } .as-map { height: 250px; } .as-new { flex: 1; justify-content: center; }
+}
+.as-table .wb-time { white-space: nowrap; }
+.as .ch-none { display: grid; justify-items: center; gap: 12px; padding: 36px 20px; margin: 0; text-align: center; color: var(--wd-light); font-weight: 600; }
+.as-table th:first-child { width: 42%; } .as-table td:not(:first-child) { overflow-wrap: break-word; }
+@media (max-width: 1099px) { .as-table :is(th, td) { padding-inline: 10px; } .as-table th:first-child { width: 48%; } }
+@media (max-width: 640px) { .as-table th:first-child { width: 100%; } }

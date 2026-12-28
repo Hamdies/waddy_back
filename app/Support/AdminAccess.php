@@ -59,11 +59,7 @@ class AdminAccess
 
         // Stores.
         'admin.get_all_stores' => ['store'],
-        'admin.store.store-filter' => ['store'],
-        'admin.store.message-*' => ['store', 'customer_management'],
-        'admin.store.get-stores-data' => ['store'],
-        'admin.store.get-providers' => ['provider'],
-        'admin.store.get-account-data' => ['collect_cash', 'store'],
+        'admin.stores.*' => ['store'],
         'admin.store.get-store-ratings' => ['advertisement', 'store'],
 
         // Customers, riders and messages.
@@ -89,7 +85,6 @@ class AdminAccess
         'admin.transactions.parcel.order.details' => ['parcel', 'order', 'report'],
         'admin.transactions.customer.view' => ['customer_management', 'report'],
         'admin.transactions.item.view' => ['item', 'report'],
-        'admin.transactions.store.view' => ['store'],
         'admin.money.payouts.give' => ['provide_dm_earning'],
         'admin.money.payouts.sent' => ['account', 'disbursement'],
         'admin.money.payouts.decide' => ['withdraw_list', 'account', 'disbursement'],
@@ -118,7 +113,7 @@ class AdminAccess
         'admin.maintenance-mode', 'admin.ramadan-mode', 'admin.landing-page',
         'admin.item.remove-image', 'admin.item.approved', 'admin.item.deny',
         'admin.campaign.remove-store', 'admin.campaign.store_confirmation', 'admin.flash-sale.publish',
-        'admin.store.recommended_store_add', 'admin.store.shuffle_recommended_store', 'admin.store.remove-schedule',
+        'admin.store.recommended_store_add', 'admin.store.shuffle_recommended_store',
         'admin.order.offline_payment', 'admin.order.add-delivery-man', 'admin.order.remove-proof-image', 'admin.order.update',
         'admin.refund.refund_mode', 'admin.business-settings.language.delete', 'admin.business-settings.language.auto*translate*',
         'admin.advertisement.paidStatus', 'admin.advertisement.updateDate', 'admin.business-settings.subscriptionackage.trialStatus',

@@ -10,7 +10,6 @@ use App\Mail\UserOfflinePaymentMail;
 use App\Models\Item;
 use App\Models\Zone;
 use App\Models\Order;
-use App\Models\Store;
 use App\Models\Coupon;
 use App\Models\Refund;
 use App\Models\Category;
@@ -40,10 +39,8 @@ use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Support\Facades\Mail;
 use Maatwebsite\Excel\Facades\Excel;
 use Rap2hpoutre\FastExcel\FastExcel;
-use App\Exports\StoreOrderlistExport;
 use App\Models\OrderPayment;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\Storage;
 use MatanYadaev\EloquentSpatial\Objects\Point;
 
 class OrderController extends Controller
@@ -360,7 +357,6 @@ class OrderController extends Controller
 
             try {
 
-
                 if(Helpers::getNotificationStatusData('customer','customer_refund_request_approval','push_notification_status') && $order?->customer?->cm_firebase_token){
                     $data = [
                         'title' => translate('messages.order_refunded'),
@@ -378,8 +374,6 @@ class OrderController extends Controller
                         'updated_at' => now()
                     ]);
                 }
-
-
 
                 if(config('mail.status') && $order?->customer?->email && Helpers::get_mail_status('refund_order_mail_status_user') == '1'  &&  Helpers::getNotificationStatusData('customer','customer_refund_request_approval','mail_status') ){
                     Mail::to($order->customer->email)->send(new \App\Mail\RefundedOrderMail($order->id));
@@ -1155,7 +1149,6 @@ class OrderController extends Controller
                 ]);
             }
 
-
         if (data_get($order_details, 'status_code') === 403) {
             DB::rollBack();
             return response()->json([
@@ -1175,7 +1168,6 @@ class OrderController extends Controller
         $total_price = $product_price + $total_addon_price - $store_discount_amount - $flash_sale_admin_discount_amount - $flash_sale_vendor_discount_amount - $coupon_discount_amount;
         $totalDiscount = $store_discount_amount + $flash_sale_admin_discount_amount + $flash_sale_vendor_discount_amount  + $coupon_discount_amount +  $order->ref_bonus_amount;
 
-
         $finalCalculatedTax =  Helpers::getFinalCalculatedTax($order_details, $additionalCharges, $totalDiscount, $total_price, $store->id);
         $tax_amount = $finalCalculatedTax['tax_amount'];
         $tax_included = $finalCalculatedTax['tax_included'];
@@ -1190,8 +1182,6 @@ class OrderController extends Controller
 
         $total_tax_amount = $order->tax_status == 'included' ? 0 : $total_tax_amount;
 
-
-
         if ($store->minimum_order > $product_price + $total_addon_price) {
             Toastr::error(translate('messages.you_need_to_order_at_least', ['amount' => $store->minimum_order . ' ' . Helpers::currency_code()]));
             return back();
@@ -1203,7 +1193,6 @@ class OrderController extends Controller
                 $order->delivery_charge = 0;
             }
         }
-
 
         $total_order_ammount = $total_price + $total_tax_amount + $order->delivery_charge + $order->additional_charge;
         $adjustment = $order->order_amount - $total_order_ammount;
@@ -1410,55 +1399,6 @@ class OrderController extends Controller
         return (new FastExcel(OrderLogic::format_export_data($orders, $type)))->download('Orders.xlsx');
     }
 
-    public function store_order_search(Request $request)
-    {
-        $key = explode(' ', $request['search']);
-        $orders = Order::where(function ($q) use ($key) {
-            foreach ($key as $value) {
-                $q->orWhere('id', 'like', "%{$value}%");
-            }
-        })->limit(50)->get();
-
-        return response()->json([
-            'view' => view('admin-views.vendor.view.partials._order', compact('orders'))->render()
-        ]);
-    }
-    public function store_order_export(Request $request)
-    {
-        $key = explode(' ', $request['search']);
-        $orders = Order::where('store_id', $request->store_id)->Notpos()
-            ->when(isset($key ), function ($q) use ($key){
-                $q->where(function ($q) use ($key) {
-                    foreach ($key as $value) {
-                        $q->orWhere('id', 'like', "%{$value}%");
-                    }
-                });
-            })
-            ->get();
-        $store= Store::where('id', $request->store_id)->select(['id','zone_id'])->first();
-        $data = [
-            'data'=>$orders,
-            'search'=>request()->search ?? null,
-            'zone'=>Helpers::get_zones_name($store->zone_id) ,
-            'store'=>  Helpers::get_stores_name($store->id),
-        ];
-
-        if($request->type == 'csv'){
-            return Excel::download(new StoreOrderlistExport($data), 'OrderList.csv');
-        }
-        return Excel::download(new StoreOrderlistExport($data), 'OrderList.xlsx');
-
-
-
-        // if ($type == 'excel') {
-        //     return (new FastExcel(OrderLogic::format_export_data($orders, $type)))->download('Orders.xlsx');
-        // } else if ($type == 'csv') {
-        //     return (new FastExcel(OrderLogic::format_export_data($orders, $type)))->download('Orders.csv');
-        // }
-        // return (new FastExcel(OrderLogic::format_export_data($orders, $type)))->download('Orders.xlsx');
-    }
-
-
     public function refund_settings()
     {
         $refund_active_status = BusinessSetting::where(['key' => 'refund_active_status'])->first();
@@ -1549,7 +1489,6 @@ class OrderController extends Controller
             }
         }
 
-
         Toastr::success(translate('Refund Reason Updated Successfully'));
         return back();
     }
@@ -1592,7 +1531,6 @@ class OrderController extends Controller
         }
         try {
 
-
             if(Helpers::getNotificationStatusData('customer','customer_refund_request_rejaction','push_notification_status')  && isset($order?->customer?->cm_firebase_token))
             {
                 $data = [
@@ -1624,7 +1562,6 @@ class OrderController extends Controller
         Helpers::send_order_notification($order);
         return back();
     }
-
 
     public function refund_mode()
     {
@@ -1683,7 +1620,6 @@ class OrderController extends Controller
 
                 $fcm= $order->is_guest == 0 ? $order?->customer?->cm_firebase_token : $order?->guest?->fcm_token;
 
-
                 if($fcm  && Helpers::getNotificationStatusData('customer','customer_offline_payment_approve','push_notification_status') ){
                     Helpers::send_push_notif_to_device($fcm, $data);
                     DB::table('user_notifications')->insert([
@@ -1693,7 +1629,6 @@ class OrderController extends Controller
                         'updated_at' => now()
                     ]);
                 }
-
 
                 $order->payment_method = $payment_method_name;
                     if($order->is_guest == 0){
@@ -1731,7 +1666,6 @@ class OrderController extends Controller
                     'note'=> $request->note ?? null
                 ]);
 
-
                 $value = Helpers::text_variable_data_format(value:Helpers::order_status_update_message('offline_denied',$order->module->module_type),store_name:$order->store?->name,order_id:$order->id,user_name:"{$order?->customer?->f_name} {$order?->customer?->l_name}",delivery_man_name:"{$order?->delivery_man?->f_name} {$order?->delivery_man?->l_name}");
 
                     $data = [
@@ -1760,7 +1694,6 @@ class OrderController extends Controller
             Toastr::success(translate('Payment_status_updated'));
             return back();
     }
-
 
     private function sent_mail_on_offline_payment($status, $name ,$email ,$otp=null ,$order_id = null){
         try

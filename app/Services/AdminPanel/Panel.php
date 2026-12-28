@@ -20,8 +20,6 @@ class Panel
         'orders' => Resources\OrdersResource::class,
         'couriers' => Resources\CouriersResource::class,
         'zones' => Resources\ZonesResource::class,
-        'merchants' => Resources\MerchantsResource::class,
-        'verification' => Resources\VerificationResource::class,
         'products' => Resources\ProductsResource::class,
         'reviews' => Resources\ReviewsResource::class,
         'promotions' => Resources\PromotionsResource::class,
@@ -76,9 +74,7 @@ class Panel
         if ($mod !== 'spots') {
             $c['orders'] = $count('orders', 'new') + $count('orders', 'preparing') + $count('orders', 'onway');
             $c['newOrders'] = $count('orders', 'new');
-            $c['merchants'] = $count('merchants', 'pending');
             $c['products'] = $count('products', 'out');
-            $c['verification'] = $count('verification', 'pending');
             $c['refunds'] = $count('orders', 'refundreq');
             $c['latestOrder'] = (int) self::orders($mod)->max('o.id');
         }

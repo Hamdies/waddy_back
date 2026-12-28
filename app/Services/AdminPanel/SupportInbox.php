@@ -177,7 +177,7 @@ class SupportInbox
     {
         $orders = Order::StoreOrder()->with(['store' => fn ($q) => $q->withoutGlobalScopes()->with('translations')])->orderByDesc('id')->limit(4);
         [$found, $orders, $page] = match ($kind) {
-            'store' => [$store = self::store($id), $store ? $orders->where('store_id', $store->id)->NotDigitalOrder() : null, $store ? ['admin.store.view', $store->id] : null],
+            'store' => [$store = self::store($id), $store ? $orders->where('store_id', $store->id)->NotDigitalOrder() : null, $store ? ['admin.stores.show', $store->id] : null],
             'rider' => [$rider = DeliveryMan::withoutGlobalScopes()->find($id), $orders->where('delivery_man_id', $id), ['admin.users.delivery-man.preview', $id]],
             default => [User::withoutGlobalScopes()->find($id), $orders->where('user_id', $id)->where('is_guest', 0), ['admin.users.customer.view', $id]],
         };

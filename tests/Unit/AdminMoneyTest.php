@@ -360,16 +360,6 @@ class AdminMoneyTest extends VendorApiTestCase
         $this->assertSame(['count' => 2, 'sum' => 400.0], \App\Services\AdminPanel\CashDesk::total('rider'));
     }
 
-    public function test_the_old_store_page_still_takes_cash_in(): void
-    {
-        DB::table('store_wallets')->where('vendor_id', 1)->update(['collected_cash' => 90]);
-        $send = fn ($amount) => $this->postJson('/admin/transactions/account-transaction/store', ['type' => 'store', 'store_id' => 1, 'method' => 'cash', 'amount' => $amount]);
-        $this->assertArrayHasKey('errors', $send(91)->assertOk()->json());
-        $this->assertArrayHasKey('errors', $send(-91)->assertOk()->json());
-        $this->assertSame(200, $send(90)->assertOk()->json());
-        $this->assertSame(0.0, $this->wallet()[2]);
-    }
-
     // ----------------------------------------------------------------- methods
 
     public function test_ways_to_receive_money(): void

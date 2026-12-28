@@ -34,7 +34,7 @@
         @if ($parcel_order)
             <div>{{Str::limit($order->parcel_category?$order->parcel_category->name:translate('messages.not_found'),20,'...')}}</div>
         @elseif ($order->store)
-            <div><a  class="text--title" href="{{route('admin.store.view', [$order->store_id,'module_id'=>$order['module_id']])}}" alt="view store">{{Str::limit($order->store?$order->store->name:translate('messages.store deleted!'),20,'...')}}</a></div>
+            <div><a  class="text--title" href="{{route('admin.stores.show', [$order->store_id,'module_id'=>$order['module_id']])}}" alt="view store">{{Str::limit($order->store?$order->store->name:translate('messages.store deleted!'),20,'...')}}</a></div>
         @else
             <div>{{Str::limit(translate('messages.not_found'),20,'...')}}</div>
         @endif

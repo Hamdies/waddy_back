@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-
 use Carbon\Carbon;
 use App\Models\Tag;
 use App\Models\Item;
@@ -25,7 +24,6 @@ use App\Services\StoreNews;
 use App\Exports\ItemListExport;
 use App\Models\CommonCondition;
 use Illuminate\Validation\Rule;
-use App\Exports\StoreItemExport;
 use App\Exports\ItemReviewExport;
 use Illuminate\Support\Facades\DB;
 use App\CentralLogics\ProductLogic;
@@ -265,7 +263,6 @@ class ItemController extends Controller
                 $temp['type'] = $str;
                 $temp['price'] = abs($request['price_' . str_replace('.', '_', $str)]);
 
-
                 if ($request->discount_type == 'amount' &&  $temp['price']  <   $request->discount) {
                     $validator->getMessageBag()->add('unit_price', translate("Variation price must be greater than discount amount"));
                     return response()->json(['errors' => Helpers::error_processor($validator)]);
@@ -429,7 +426,6 @@ class ItemController extends Controller
         $taxVats = $taxData['taxVats'];
         $taxVatIds = $productWiseTax ? $product->taxVats()->pluck('tax_id')->toArray() : [];
 
-
         return view('admin-views.product.edit', compact('product', 'sub_category', 'category', 'temp_product', 'productWiseTax', 'taxVats', 'taxVatIds'));
     }
 
@@ -549,7 +545,6 @@ class ItemController extends Controller
             ]);
         }
 
-
         $images = $item['images'];
         if (!$request?->temp_product) {
             foreach ($item->images as $key => $value) {
@@ -567,7 +562,6 @@ class ItemController extends Controller
                 }
             }
         }
-
 
         $item->category_id = $request->sub_category_id ? $request->sub_category_id : $request->category_id;
         $item->category_ids = json_encode($category);
@@ -622,8 +616,6 @@ class ItemController extends Controller
             }
         }
         //combinations end
-
-
 
         $food_variations = [];
         if (isset($request->options)) {
@@ -688,7 +680,6 @@ class ItemController extends Controller
         }
         if (Helpers::get_mail_status('product_approval') && $request?->temp_product) {
 
-
             $images = $item->temp_product?->images ?? [];
 
             if ($request->removedImageKeys) {
@@ -730,7 +721,6 @@ class ItemController extends Controller
                     array_push($images, ['img' => $image, 'storage' => Helpers::getDisk()]);
                 }
             }
-
 
             $item->images = $images;
 
@@ -801,7 +791,6 @@ class ItemController extends Controller
                 );
         }
 
-
         if (addon_published_status('TaxModule')) {
             $taxVatIds = $item->taxVats()->pluck('tax_id')->toArray() ?? [];
             $newTaxVatIds =  array_map('intval', $request['tax_ids'] ?? []);
@@ -824,7 +813,6 @@ class ItemController extends Controller
                 }
             }
         }
-
 
         Helpers::add_or_update_translations(request: $request, key_data: 'name', name_field: 'name', model_name: 'Item', data_id: $item->id, data_value: $item->name);
         Helpers::add_or_update_translations(request: $request, key_data: 'description', name_field: 'description', model_name: 'Item', data_id: $item->id, data_value: $item->description);
@@ -1172,7 +1160,6 @@ class ItemController extends Controller
                 }
             }
         }
-
 
         if ($request?->temp_product) {
             TempProduct::withoutGlobalScope(StoreScope::class)->where('id', $request['id'])->update([
@@ -1598,7 +1585,6 @@ class ItemController extends Controller
             }
         }
 
-
         $product = Item::withoutGlobalScope(StoreScope::class)->find($request['product_id']);
 
         $product->stock = $stock_count ?? 0;
@@ -1606,96 +1592,6 @@ class ItemController extends Controller
         $product->save();
         Toastr::success(translate("messages.Stock_updated_successfully"));
         return back();
-    }
-
-    public function search_vendor(Request $request)
-    {
-        $key = explode(' ', $request['search']);
-        if ($request->has('store_id')) {
-
-            $foods = Item::withoutGlobalScope(StoreScope::class)
-                ->where('store_id', $request->store_id)
-                ->where(function ($q) use ($key) {
-                    foreach ($key as $value) {
-                        $q->where('name', 'like', "%{$value}%");
-                    }
-                })->limit(50)->get();
-            return response()->json([
-                'count' => count($foods),
-                'view' => view('admin-views.vendor.view.partials._product', compact('foods'))->render()
-            ]);
-        }
-        $foods = Item::withoutGlobalScope(StoreScope::class)->where(function ($q) use ($key) {
-            foreach ($key as $value) {
-                $q->where('name', 'like', "%{$value}%");
-            }
-        })->limit(50)->get();
-        return response()->json([
-            'count' => count($foods),
-            'view' => view('admin-views.vendor.view.partials._product', compact('foods'))->render()
-        ]);
-    }
-
-    public function store_item_export(Request $request)
-    {
-        $key = explode(' ', request()->search);
-        $model = app("\\App\\Models\\Item");
-        if ($request?->table && $request?->table == 'TempProduct') {
-            $model = app("\\App\\Models\\TempProduct");
-        }
-
-        $foods = $model->withoutGlobalScope(StoreScope::class)->where('store_id', $request->store_id)
-            ->when(isset($key), function ($q) use ($key) {
-                $q->where(function ($q) use ($key) {
-                    foreach ($key as $value) {
-                        $q->where('name', 'like', "%{$value}%");
-                    }
-                });
-            })
-            ->when($request?->sub_tab == 'active-items', function ($q) {
-                $q->where('status', 1);
-            })
-            ->when($request?->sub_tab == 'inactive-items', function ($q) {
-                $q->where('status', 0);
-            })
-            ->when($request?->sub_tab == 'pending-items', function ($q) {
-                $q->where('is_rejected', 0);
-            })
-            ->when($request?->sub_tab == 'rejected-items', function ($q) {
-                $q->where('is_rejected', 1);
-            })
-            ->latest()->get();
-
-        // dd($request?->sub_tab,$foods,);
-
-        $store = Store::where('id', $request->store_id)->select(['name', 'zone_id'])->first();
-        $typ = 'Item';
-        if (Config::get('module.current_module_type') == 'food') {
-            $typ = 'Food';
-        }
-
-
-
-        $taxData = Helpers::getTaxSystemType();
-        $productWiseTax = $taxData['productWiseTax'];
-        $data = [
-            'sub_tab' => $request?->sub_tab,
-            'data' => $foods,
-            'search' => $request['search'] ?? null,
-            'zone' => Helpers::get_zones_name($store->zone_id),
-            'store_name' => $store->name,
-            'productWiseTax' => $productWiseTax
-        ];
-        if ($request->type == 'csv') {
-            return Excel::download(new StoreItemExport($data), $typ . 'List.csv');
-        }
-        return Excel::download(new StoreItemExport($data), $typ . 'List.xlsx');
-
-        // if ($request->type == 'excel') {
-        //     return (new FastExcel(Helpers::export_store_item($item)))->download('Items.xlsx');
-        // } elseif ($request->type == 'csv') {
-        //     return (new FastExcel(Helpers::export_store_item($item)))->download('Items.csv');
-        // }
     }
 
     public function export(Request $request)
@@ -1745,8 +1641,6 @@ class ItemController extends Controller
             ->with('category', 'store')
             ->type($type)->latest()->get();
 
-
-
         $format_type = 'Item';
         if (Config::get('module.current_module_type') == 'food') {
             $format_type = 'Food';
@@ -1769,31 +1663,12 @@ class ItemController extends Controller
         }
         return Excel::download(new ItemListExport($data), $format_type . 'List.xlsx');
 
-
         // if ($types == 'excel') {
         //     return (new FastExcel(Helpers::export_items(Helpers::Export_generator($item),$module_type)))->download('Items.xlsx');
         // } elseif ($types == 'csv') {
         //     return (new FastExcel(Helpers::export_items(Helpers::Export_generator($item),$module_type)))->download('Items.csv');
         // }
 
-
-
-    }
-
-    public function search_store(Request $request, $store_id)
-    {
-        $key = explode(' ', $request['search']);
-        $foods = Item::withoutGlobalScope(StoreScope::class)
-            ->where('store_id', $store_id)
-            ->where(function ($q) use ($key) {
-                foreach ($key as $value) {
-                    $q->where('name', 'like', "%{$value}%");
-                }
-            })->limit(50)->get();
-        return response()->json([
-            'count' => count($foods),
-            'view' => view('admin-views.vendor.view.partials._product', compact('foods'))->render()
-        ]);
     }
 
     public function food_variation_generator(Request $request)
@@ -1899,7 +1774,6 @@ class ItemController extends Controller
         ]);
     }
 
-
     public function approval_list(Request $request)
     {
         abort_if(Helpers::get_mail_status('product_approval') != 1, 404);
@@ -1962,7 +1836,6 @@ class ItemController extends Controller
         return view('admin-views.product.approv_list', compact('items', 'store', 'category', 'type', 'sub_categories', 'filter'));
     }
 
-
     public function requested_item_view($id)
     {
         $product = TempProduct::withoutGlobalScope(StoreScope::class)->withoutGlobalScope('translate')->with(['translations', 'store', 'unit'])->findOrFail($id);
@@ -2000,7 +1873,6 @@ class ItemController extends Controller
                 ]);
             }
 
-
             if (config('mail.status') && Helpers::get_mail_status('product_deny_mail_status_store')  == '1' &&  Helpers::getNotificationStatusData('store', 'store_product_reject', 'mail_status', $data?->store?->id)) {
                 Mail::to($data?->store?->vendor?->email)->send(new \App\Mail\VendorProductMail($data?->store?->name, 'denied'));
             }
@@ -2017,7 +1889,6 @@ class ItemController extends Controller
 
         $item->name = $data->name;
         $item->description =  $data->description;
-
 
         if ($item->image) {
             Helpers::deleteProductImageIfUnreferenced($item['image'], $item->id);
@@ -2121,7 +1992,6 @@ class ItemController extends Controller
                     'updated_at' => now()
                 ]);
             }
-
 
             if (config('mail.status') && Helpers::get_mail_status('product_approve_mail_status_store') == '1' &&  Helpers::getNotificationStatusData('store', 'store_product_approve', 'mail_status', $item?->store?->id)) {
                 Mail::to($item?->store?->vendor?->email)->send(new \App\Mail\VendorProductMail($item?->store?->name, 'approved'));

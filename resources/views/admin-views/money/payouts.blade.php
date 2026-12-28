@@ -68,7 +68,7 @@
                             <i class="ao-letter" aria-hidden="true">{{ $letter($one['name']) }}</i>
                             <div><h2 id="mo-name" dir="auto">{{ $one['name'] }}</h2><small>{{ $one['kind'] === 'balance' ? __('admin.pay_balance') : StoreOrderBoard::day($one['at']) }}@if ($one['list']) · {{ __('admin.pay_auto') }} <bdi>#{{ $one['list'] }}</bdi>@endif</small></div>
                             @if ($one['phone'])<a class="wb-square" href="tel:{{ $one['phone'] }}" aria-label="{{ __('panel.call') }}">{{ $icon('call') }}</a>@endif
-                            @php($page = $who === 'rider' ? 'admin.users.delivery-man.preview' : 'admin.store.view')
+                            @php($page = $who === 'rider' ? 'admin.users.delivery-man.preview' : 'admin.stores.show')
                             @if ($one['person'] && AdminAccess::can($page))<a class="wb-plain" href="{{ route($page, $one['person']->id) }}">{{ __($who === 'rider' ? 'admin.pay_open_rider' : 'admin.open_store') }}</a>@endif
                         </header>
                         <p class="mo-asks">{{ __(['request' => 'admin.pay_asks', 'line' => 'admin.pay_auto_for', 'balance' => 'admin.pay_can', 'given' => 'admin.pay_got'][$one['kind']]) }}<strong>{{ $cash($one['amount']) }}</strong></p>

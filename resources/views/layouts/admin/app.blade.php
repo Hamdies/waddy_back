@@ -378,18 +378,6 @@ $countryCode= strtolower($country?$country->value:'auto');
 
 
 
-    function vendorConversationView() {
-        let conversation_id = getUrlParameter('conversation');
-        let user_id = getUrlParameter('user');
-        let url= '{{url('/')}}/admin/store/message/'+conversation_id+'/' + user_id;
-        $.ajax({
-            url: url,
-            success: function(data) {
-                $('#vendor-view-conversation').html(data.view);
-            }
-        })
-    }
-
     function dmConversationView() {
         let conversation_id = getUrlParameter('conversation');
         let user_id = getUrlParameter('user');
@@ -407,7 +395,6 @@ $countryCode= strtolower($country?$country->value:'auto');
 
     startFCM();
     if(getUrlParameter('conversation')){
-        vendorConversationView();
         dmConversationView();
     }
 

@@ -48,7 +48,8 @@ class AdminMenu
         'cash' => 'collect cash in hand تحصيل نقدية',
         'push' => 'notification إشعار إشعارات',
         'riders_all' => 'courier driver delivery man سائق',
-        'stores_all' => 'restaurant vendor merchant مطعم مطاعم',
+        'stores_all' => 'restaurant vendor merchant commission hours owner password مطعم مطاعم عمولة مواعيد كلمة السر',
+        'papers' => 'licence tax card register expiry verification bank رخصة بطاقة ضريبية سجل تجاري انتهاء',
         'products_all' => 'item menu meal صنف أصناف',
     ];
 
@@ -75,19 +76,18 @@ class AdminMenu
         ],
         'stores' => [
             'stores' => [
-                ['stores_all', 'panel:merchants'],
-                ['stores_kind', 'admin.store.list', [], self::BOTH],
-                ['store_add', 'admin.store.add', [], self::BOTH],
+                ['stores_all', 'admin.stores.index'],
+                ['store_add', 'admin.stores.new'],
                 ['recommended', 'admin.store.recommended_store', [], self::BOTH],
                 ['vets', 'admin.vet-clinic.index'],
                 ['stores_upload', 'admin.store.bulk-import', [], self::BOTH],
                 ['stores_download', 'admin.store.bulk-export-index', [], self::BOTH],
             ],
             'applications' => [
-                ['applications_new', 'admin.store.pending-requests', [], self::BOTH],
-                ['applications_refused', 'admin.store.deny-requests', [], self::BOTH],
+                ['applications_new', 'admin.stores.applications'],
+                ['~applications_refused', 'admin.stores.applications', ['show' => 'refused']],
             ],
-            'papers' => [['papers', 'panel:verification']],
+            'papers' => [['papers', 'admin.stores.papers']],
             'plans' => [
                 ['plans', 'admin.business-settings.subscriptionackage.index'],
                 ['subscribers', 'admin.business-settings.subscriptionackage.subscriberList'],
@@ -296,9 +296,8 @@ class AdminMenu
         'admin.panel.live' => 'orders.live', 'admin.dispatch.*' => 'orders.live',
         'admin.orders.*' => 'orders.live', 'admin.refund.*' => 'orders.refunds', 'admin.order.offline*' => 'orders.transfers', 'admin.pos.*' => 'orders.order_add',
         'admin.order.*' => 'orders.history', 'admin.transactions.order.*' => 'orders.history',
-        'admin.store.pending-requests' => 'stores.applications', 'admin.store.deny-requests' => 'stores.applications',
-        'admin.store.*' => 'stores.stores', 'admin.vet-clinic.*' => 'stores.stores',
-        'admin.transactions.store.view' => 'stores.stores', 'admin.business-settings.subscriptionackage.*' => 'stores.plans',
+        'admin.stores.papers*' => 'stores.papers', 'admin.stores.*' => 'stores.stores', 'admin.store.*' => 'stores.stores', 'admin.vet-clinic.*' => 'stores.stores',
+        'admin.business-settings.subscriptionackage.*' => 'stores.plans',
         'admin.item.catalog.*' => 'products.catalogue', 'admin.item.feeds.*' => 'products.files', 'admin.*.bulk-*' => 'products.files', 'admin.item.reviews*' => 'products.reviews',
         'admin.item.approval_list' => 'products.approvals', 'admin.item.requested_item_view' => 'products.approvals',
         'admin.item.*' => 'products.products', 'admin.transactions.item.*' => 'products.products', 'admin.report.stock-report' => 'products.products',

@@ -3,18 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\StoreDocument;
 use App\Services\AdminPanel\LiveOps;
 use App\Services\AdminPanel\Panel;
 use App\Services\AdminPanel\Resource;
 use App\Services\AdminPanel\Scope;
 use App\Services\AdminPanel\Settings;
-use App\Services\StoreDocumentService;
 use App\Support\AdminMenu;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * The panel's sections: one page each that talks to this controller's JSON
@@ -38,6 +35,7 @@ class PanelController extends Controller
                 'section' => $section,
                 'title' => AdminMenu::title(),
                 'status' => is_string(request('status')) ? request('status') : null,
+                'merchant' => is_string(request('store')) && ctype_digit(request('store')) ? request('store') : null,
                 'resources' => Panel::config(),
                 'settings' => Panel::allowed('settings') ? ['groups' => Settings::groups()] : null,
                 'race' => Panel::allowed('spots') ? ['groups' => Settings::raceGroups()] : null,
@@ -118,17 +116,6 @@ class PanelController extends Controller
     {
         $result = $this->resource($res, $request)->act($id, $action, $request);
         return response()->json($result, $result['ok'] ? 200 : 422);
-    }
-
-    /** MA-4: a store document's file. Kept off the public disk (ID cards). */
-    public function documentFile(int $id)
-    {
-        abort_unless(Panel::allowed('verification'), 403);
-        $doc = StoreDocument::findOrFail($id);
-        $path = StoreDocumentService::DIR . '/' . $doc->file;
-        $disk = Storage::disk($doc->file_disk ?: StoreDocumentService::DISK);
-        abort_unless($doc->file && $disk->exists($path), 404);
-        return $disk->response($path, null, ['Cache-Control' => 'private, no-store']);
     }
 
     // ------------------------------------------------------------ settings

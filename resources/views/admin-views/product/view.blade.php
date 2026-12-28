@@ -156,7 +156,7 @@
                     <div class="card-body d-flex flex-column justify-content-center">
                         @if ($product->store)
                             <a class="resturant--information-single"
-                                href="{{ route('admin.store.view', $product->store_id) }}">
+                                href="{{ route('admin.stores.show', $product->store_id) }}">
                                 <img class="img--120 rounded mx-auto mb-3 onerror-image"
                                     data-onerror-image="{{ asset('public/assets/admin/img/160x160/img1.jpg') }}"
                                     src="{{ $product->store->logo_full_url ?? asset('public/assets/admin/img/160x160/img1.jpg') }}"

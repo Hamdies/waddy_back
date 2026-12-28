@@ -15,7 +15,7 @@
         const answer = await fetch(url, { ...options, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': config.csrf, ...options.headers } });
         const body = await answer.json().catch(() => ({}));
         if (body.errors?.[0]?.message) throw new Error(body.errors[0].message);
-        if (!answer.ok || answer.redirected) throw new Error(answer.status === 422 && body.message ? body.message : config.text.failed);
+        if (!answer.ok || answer.redirected) throw Object.assign(new Error(answer.status === 422 && body.message ? body.message : config.text.failed), { field: body.field });
         return body;
     };
 
@@ -55,6 +55,7 @@
             }
             delete form.dataset.busy;
             button.disabled = false;
+            form.dispatchEvent(new CustomEvent('wm-wrong', { detail: error.field }));
         }
     });
 

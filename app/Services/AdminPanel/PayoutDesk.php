@@ -38,8 +38,6 @@ class PayoutDesk
     private const BEFORE = 5;
     private const LARGE = 1.5;
 
-    /** From how many complaints in a week the store is worth a look first. */
-    private const COMPLAINTS = 3;
 
     /** What a person may see and decide here: kind => the permissions of which one is enough. */
     private const RIGHTS = [
@@ -301,8 +299,7 @@ class PayoutDesk
             ? ProvideDMEarning::withoutGlobalScopes()->whereIn('delivery_man_id', $rows->map($of))->latest('created_at')->latest('id')->toBase()->get(['delivery_man_id AS of', 'amount'])->groupBy('of')
             : WithdrawRequest::withoutGlobalScopes()->whereIn('vendor_id', $rows->map($of))->where('approved', 1)->where('type', '!=', 'adjustment')->latest('created_at')->latest('id')->toBase()->get(['vendor_id AS of', 'amount', 'withdrawal_method_fields AS fields'])->groupBy('of');
         $wallets = ($rider ? DeliveryManWallet::whereIn('delivery_man_id', $rows->map($of)) : StoreWallet::whereIn('vendor_id', $rows->map($of)))->get()->keyBy($rider ? 'delivery_man_id' : 'vendor_id');
-        $angry = $rider ? collect() : Refund::query()->join('orders', 'orders.id', '=', 'refunds.order_id')->whereIn('orders.store_id', $rows->map(fn ($row) => $row['person']?->id)->filter())
-            ->where('refunds.created_at', '>=', now()->subWeek())->toBase()->groupBy('orders.store_id')->selectRaw('orders.store_id AS store, COUNT(*) AS many')->pluck('many', 'store');
+        $angry = $rider ? collect() : StoreDesk::complaints($rows->map(fn ($row) => $row['person']?->id)->filter());
 
         return $rows->mapWithKeys(function (array $row) use ($paid, $angry, $of, $rider, $wallets) {
             $before = $paid[$of($row)] ?? collect();
@@ -316,7 +313,7 @@ class PayoutDesk
                 ($wallet = $wallets[$of($row)] ?? null) && Payouts::over($wallet) ? $say('bad', 'pay_short_tag', __('admin.pay_short'), __('admin.pay_short_about')) : null,
                 !$rider && $row['kind'] === 'request' && self::moved($row['id'], $before->first()?->fields) ? $say('warm', 'pay_moved_tag', __('admin.pay_moved'), __('admin.pay_moved_about')) : null,
                 $large ? $say('warm', 'pay_large_tag', __('admin.pay_large'), $about) : null,
-                $many >= self::COMPLAINTS ? $say('warm', 'pay_angry_tag', __('admin.pay_angry', ['count' => $many]), __('admin.pay_angry_about')) : null,
+                $many >= StoreDesk::COMPLAINTS ? $say('warm', 'pay_angry_tag', __('admin.pay_angry', ['count' => $many]), __('admin.pay_angry_about')) : null,
                 $before->isEmpty() ? $say('', null, __($rider ? 'admin.pay_first_rider' : 'admin.pay_first'), __('admin.pay_first_about')) : null,
                 $before->isNotEmpty() && !$large ? $say('', null, __('admin.pay_same'), $about) : null,
             ]))];

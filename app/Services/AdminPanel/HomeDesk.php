@@ -59,9 +59,10 @@ class HomeDesk
             ...($order ? $this->money() : []),
             AdminAccess::can('admin.message.list') ? $this->messages() : null,
             AdminAccess::can('admin.users.contact.contact-list') ? $this->contacts() : null,
-            Panel::allowed('merchants') ? $this->applications() : null,
+            AdminAccess::can('admin.stores.applications') ? $this->applications() : null,
             AdminAccess::can('admin.users.delivery-man.new') ? $this->riders() : null,
-            ...(Panel::allowed('verification') ? $this->papers() : []),
+            ...(AdminAccess::can('admin.stores.papers') ? $this->papers() : []),
+            AdminAccess::can('admin.stores.show') ? $this->angry() : null,
             AdminAccess::can('admin.item.approval_list') ? $this->approvals() : null,
             AdminAccess::can('admin.money.payouts') ? $this->payouts() : null,
         ]));
@@ -198,11 +199,11 @@ class HomeDesk
 
     private function applications(): ?array
     {
-        $new = Store::withoutGlobalScope('translate')->whereHas('vendor', fn ($q) => $q->whereNull('status'))->orderBy('id');
+        $new = StoreDesk::applications('waiting');
         $count = (clone $new)->count();
 
-        return $count ? self::line('stores', 'store', '', __('admin.need_stores', ['count' => $count]), self::names($new->limit(self::NAMED)->pluck('name'), $count),
-            ['text' => __('admin.need_decide'), 'url' => route('admin.panel.section', ['section' => 'merchants', 'status' => 'pending'])]) : null;
+        return $count ? self::line('stores', 'store', '', __('admin.need_stores', ['count' => $count]), self::names($new->limit(self::NAMED)->get()->pluck('name'), $count),
+            ['text' => __('admin.need_decide'), 'url' => route('admin.stores.applications')]) : null;
     }
 
     private function riders(): ?array
@@ -217,8 +218,8 @@ class HomeDesk
     private function papers(): array
     {
         $lines = [];
-        if ($count = Panel::resource('verification')->statusCount('all', 'pending')) {
-            $lines[] = self::line('papers', 'doc', '', __('admin.need_papers', ['count' => $count]), __('admin.need_papers_about'), ['text' => __('admin.need_check'), 'url' => route('admin.panel.section', ['section' => 'verification', 'status' => 'pending'])]);
+        if ($count = PaperDesk::waiting()->count()) {
+            $lines[] = self::line('papers', 'doc', '', __('admin.need_papers', ['count' => $count]), __('admin.need_papers_about'), ['text' => __('admin.need_check'), 'url' => route('admin.stores.papers')]);
         }
         $ending = self::endingToAsk();
         if ($ending->isNotEmpty()) {
@@ -227,6 +228,24 @@ class HomeDesk
         }
 
         return $lines;
+    }
+
+    /** S5: stores that many customers complained about this week. */
+    private function angry(): ?array
+    {
+        $angry = StoreDesk::angry();
+        $stores = Store::whereIn('id', $angry->keys())->get()->sortByDesc(fn ($store) => $angry[$store->id])->values(); // within the person's zone
+        if ($stores->isEmpty()) {
+            return null;
+        }
+        $first = $stores->first();
+        if ($stores->count() > 1) {
+            return self::line('angry', 'warn', 'warm', __('admin.need_angry', ['count' => $stores->count()]), self::names($stores->take(self::NAMED)->pluck('name'), $stores->count()), ['text' => __('admin.tip_show'), 'url' => route('admin.stores.index', ['show' => 'angry'])]);
+        }
+        $call = $first->phone ? ['text' => __('admin.call_store'), 'call' => $first->phone] : null;
+
+        return self::line("angry-$first->id", 'warn', 'warm', trans_choice('admin.need_angry_one', $angry[$first->id], ['count' => $angry[$first->id], 'store' => "\u{2068}$first->name\u{2069}"]), __('admin.need_angry_about'),
+            ['text' => __('admin.pay_open_store'), 'url' => route('admin.stores.show', $first->id)], $call);
     }
 
     /** Stores with a paper that has ended or ends soon, and that were not asked for a new one lately. */
@@ -245,7 +264,7 @@ class HomeDesk
         $new = TempProduct::withoutGlobalScope(StoreScope::class)->where('is_rejected', 0)->orderBy('id');
         $count = (clone $new)->count();
 
-        return $count ? self::line('approvals', 'products', '', __('admin.need_approvals', ['count' => $count]), self::names($new->limit(self::NAMED)->pluck('name'), $count),
+        return $count ? self::line('approvals', 'products', '', __('admin.need_approvals', ['count' => $count]), self::names($new->limit(self::NAMED)->get()->pluck('name'), $count),
             ['text' => __('admin.need_check'), 'url' => route('admin.item.approval_list')]) : null;
     }
 

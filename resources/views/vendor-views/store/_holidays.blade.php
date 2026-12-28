@@ -1,4 +1,4 @@
-{{-- Days the store is closed. Needs holidays. --}}
+{{-- Days the store is closed. Needs holidays and links (holiday, holiday_gone). --}}
 @php
     use App\Services\StoreHolidayService;
     use App\Support\AppClock;
@@ -13,14 +13,14 @@
         <div class="ws-row">
             <p><b>{{ StoreWords::holiday($holiday) }}</b></p>
             @if ($now)<span class="wm-state" data-state="refused">{{ __('panel.holiday_now') }}</span>@endif
-            <form action="{{ route('vendor.business-settings.holiday.delete', $holiday->id) }}" data-send data-ask="{{ __($now ? 'panel.holiday_ask_now' : 'panel.holiday_ask') }}">@csrf @method('DELETE')<button class="wp-link @if (!$now) wp-bad @endif">{{ __($now ? 'panel.holiday_end' : 'panel.delete') }}</button></form>
+            <form action="{{ $links['holiday_gone']($holiday->id) }}" data-send data-ask="{{ __($now ? 'panel.holiday_ask_now' : 'panel.holiday_ask') }}">@csrf @method('DELETE')<button class="wp-link @if (!$now) wp-bad @endif">{{ __($now ? 'panel.holiday_end' : 'panel.delete') }}</button></form>
         </div>
     @empty
         <p class="wg-small">{{ __('panel.holiday_none') }}</p>
     @endforelse
 </section>
 <dialog class="wd-dialog wp-dialog wg-dialog" id="ws-holiday" aria-labelledby="ws-holiday-title">
-    <form action="{{ route('vendor.business-settings.holiday.add') }}" data-send novalidate>
+    <form action="{{ $links['holiday'] }}" data-send novalidate>
         @csrf
         <header><h2 id="ws-holiday-title">{{ __('panel.holiday_add') }}</h2><button type="button" class="wp-x" data-close aria-label="{{ __('panel.close') }}">{{ \App\Support\VendorDesign::icon('close') }}</button></header>
         <p class="wp-about">{{ __('panel.holidays_about') }}</p>

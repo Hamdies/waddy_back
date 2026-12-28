@@ -50,7 +50,7 @@ class OrdersResource extends Resource
             'fields' => [
                 ['key' => 'customer', 'label' => self::L('Customer', 'العميل'), 'readonly' => true, 'link' => ['customers', 'customer_id']],
                 ['key' => 'phone', 'label' => self::L('Phone', 'الهاتف'), 'readonly' => true, 'tel' => true],
-                ['key' => 'merchant', 'label' => self::L('Store', 'المتجر'), 'readonly' => true, 'link' => ['merchants', 'merchant_id']],
+                ['key' => 'merchant', 'label' => self::L('Store', 'المتجر'), 'readonly' => true],
                 ['key' => 'module', 'label' => self::L('Kind', 'النوع'), 'readonly' => true, 'mod' => true],
                 ['key' => 'zone', 'label' => self::L('Zone', 'المنطقة'), 'readonly' => true],
                 ['key' => 'courier_id', 'label' => self::L('Rider', 'المندوب'), 'type' => 'select', 'show' => 'courier'],

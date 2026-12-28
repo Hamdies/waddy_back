@@ -8,7 +8,7 @@
     @else
         @php($zone_name = translate('messages.all'))
     @endif
-    <a href="{{ route('admin.store.list') }}" class="fz-12px font-medium text-006AE5">{{ translate('view_all') }}</a>
+    <a href="{{ route('admin.stores.index') }}" class="fz-12px font-medium text-006AE5">{{ translate('view_all') }}</a>
 </div>
 
 <div class="card-body __top-resturant-card">
@@ -16,7 +16,7 @@
     @if (count($top_restaurants) > 0)
         <div class="__top-resturant">
             @foreach ($top_restaurants as $key => $item)
-                <a href="{{ route('admin.store.view', $item->id) }}">
+                <a href="{{ route('admin.stores.show', $item->id) }}">
                     <div class="position-relative overflow-hidden">
                         <img class="onerror-image"
                             data-onerror-image="{{ asset('public/assets/admin/img/100x100/1.png') }}"

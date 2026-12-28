@@ -381,7 +381,7 @@ active
                             </span>
                             <span>{{ translate('Store info') }}</span>
                         </h5>
-                        <a href="{{route('admin.store.view', $advertisement->store_id)}}" class="media align-items-start deco-none resturant--information-single">
+                        <a href="{{route('admin.stores.show', $advertisement->store_id)}}" class="media align-items-start deco-none resturant--information-single">
                             <div class="avatar avatar-circle">
                                 <img class="avatar-img w-75px" src="{{ $advertisement->store['logo_full_url'] ?? asset('public/assets/admin/img/100x100/food-default-image.png') }}" alt="image">
 

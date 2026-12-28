@@ -92,7 +92,7 @@
                                 >
                             </td>
                             <td>
-                                <a href="{{route('admin.store.view', $store->id)}}" title="{{$store->name}}" class="d-block font-size-sm text-body">
+                                <a href="{{route('admin.stores.show', $store->id)}}" title="{{$store->name}}" class="d-block font-size-sm text-body">
                                     {{$store->name}}
                                 </a>
                             </td>

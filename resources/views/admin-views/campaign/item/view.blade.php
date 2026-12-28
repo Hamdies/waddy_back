@@ -65,7 +65,7 @@
                             <span class="mb-3">{{translate('messages.store_info')}}</span>
                             @if($campaign->store)
                             <div class="w-100 my-2">
-                                <a href="{{route('admin.store.view', $campaign->store_id)}}" title="{{$campaign->store['name']}}">
+                                <a href="{{route('admin.stores.show', $campaign->store_id)}}" title="{{$campaign->store['name']}}">
                                     <img
                                         class="img--100 rounded-circle onerror-image"
                                         data-onerror-image="{{asset('public/assets/admin/img/160x160/img1.jpg')}}"

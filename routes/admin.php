@@ -37,7 +37,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::post('jobs', 'PanelController@runJob')->name('jobs');
                 Route::get('live', 'PanelController@liveData')->name('live.data');
                 Route::post('live', 'PanelController@liveAction')->name('live.action');
-                Route::get('document-file/{id}', 'PanelController@documentFile')->name('document-file')->whereNumber('id');
                 Route::get('res/{res}', 'PanelController@list')->name('list');
                 Route::get('res/{res}/export', 'PanelController@export')->name('export');
                 Route::get('res/{res}/new', 'PanelController@blank')->name('blank');
@@ -52,6 +51,47 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         // Home's own buttons (AD-3).
         Route::post('home/riders/{zone}', 'HomeController@riders')->name('home.riders');
         Route::post('home/papers', 'HomeController@papers')->name('home.papers');
+
+        // Where the old store pages are now.
+        foreach ([
+            'store/list' => '', 'store/add' => 'new', 'store/pending-requests' => 'applications', 'store/deny-requests' => 'applications?show=refused',
+            'store/edit/{store}' => '{store}/page', 'store/view/{store}/{tab?}/{sub_tab?}' => '{store}', 'transactions/store/view/{store}/{tab?}/{sub_tab?}' => '{store}',
+            'panel/merchants' => '', 'panel/verification' => 'papers',
+        ] as $before => $now) {
+            Route::redirect($before, rtrim("/admin/stores/$now", '/'))->name('moved.' . md5($before));
+        }
+
+        // Stores (AD-5): the list, applications, papers, a new store and one store's page.
+        Route::group(['prefix' => 'stores', 'as' => 'stores.', 'controller' => 'StoreDeskController'], function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('file', 'file')->name('file');
+            Route::get('new', 'create')->name('new');
+            Route::post('new', 'store')->name('store');
+            Route::get('zone', 'zone')->name('zone');
+            Route::get('applications', 'applications')->name('applications');
+            Route::get('papers', 'papers')->name('papers');
+            Route::post('papers/{paper}', 'paper')->name('paper')->whereNumber('paper');
+            Route::get('papers/{paper}/file', 'paperFile')->name('papers.file')->whereNumber('paper');
+            Route::group(['prefix' => '{store}', 'where' => ['store' => '[0-9]+']], function () {
+                Route::post('decide', 'decide')->name('decide');
+                Route::post('status', 'turn')->name('status');
+                Route::post('open', 'open')->name('open');
+                Route::post('page', 'page')->name('page');
+                Route::post('link', 'link')->name('link');
+                Route::post('place', 'place')->name('place');
+                Route::post('owner', 'owner')->name('owner');
+                Route::post('hours', 'hours')->name('hours');
+                Route::post('holiday', 'holiday')->name('holiday');
+                Route::delete('holiday/{holiday}', 'holidayGone')->name('holiday.gone');
+                Route::post('setup', 'setup')->name('setup');
+                Route::post('switch/{switch}', 'flick')->name('switch');
+                Route::post('commission', 'commission')->name('commission');
+                Route::post('discount', 'discount')->name('discount');
+                Route::delete('discount', 'discountGone')->name('discount.gone');
+                Route::delete('/', 'destroy')->name('delete');
+                Route::get('{tab?}', 'show')->name('show');
+            });
+        });
 
         // Money (AD-4). Who may see which payouts is asked in PayoutDesk.
         Route::group(['prefix' => 'money', 'as' => 'money.'], function () {
@@ -147,12 +187,10 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('status/{id}/{status}', 'ItemController@status')->name('status');
             Route::get('review-status/{id}/{status}', 'ItemController@reviews_status')->name('reviews.status');
             Route::post('search', 'ItemController@search')->name('search');
-            Route::post('store/{store_id}/search', 'ItemController@search_store')->name('store-search');
             Route::get('reviews', 'ItemController@review_list')->name('reviews');
             // Route::post('reviews/search', 'ItemController@review_search')->name('reviews.search');
             Route::get('remove-image', 'ItemController@remove_image')->name('remove-image');
             Route::get('view/{id}', 'ItemController@view')->name('view');
-            Route::get('store-item-export', 'ItemController@store_item_export')->name('store-item-export');
             Route::get('reviews-export', 'ItemController@reviews_export')->name('reviews_export');
             Route::get('item-wise-reviews-export', 'ItemController@item_wise_reviews_export')->name('item_wise_reviews_export');
 
@@ -274,39 +312,9 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
 
         Route::group(['prefix' => 'store', 'as' => 'store.'], function () {
-            Route::get('get-stores-data/{store}', 'VendorController@get_store_data')->name('get-stores-data');
-            Route::get('store-filter/{id}', 'VendorController@store_filter')->name('store-filter');
-            Route::get('get-account-data/{store}', 'VendorController@get_account_data')->name('get-account-data');
             Route::get('get-stores', 'VendorController@get_stores')->name('get-stores');
-            Route::get('get-providers', 'VendorController@get_providers')->name('get-providers');
             Route::get('get-addons', 'VendorController@get_addons')->name('get_addons');
             Route::group(['middleware' => ['module:store']], function () {
-                Route::get('update-application/{id}/{status}', 'VendorController@update_application')->name('application');
-                Route::get('add', 'VendorController@index')->name('add');
-                Route::post('store', 'VendorController@store')->name('store');
-                Route::get('edit/{id}', 'VendorController@edit')->name('edit');
-                Route::post('update/{store}', 'VendorController@update')->name('update');
-                Route::post('discount/{store}', 'VendorController@discountSetup')->name('discount');
-                Route::post('update-settings/{store}', 'VendorController@updateStoreSettings')->name('update-settings');
-                Route::post('update-meta-data/{store}', 'VendorController@updateStoreMetaData')->name('update-meta-data');
-                Route::delete('delete/{store}', 'VendorController@destroy')->name('delete');
-                Route::delete('clear-discount/{store}', 'VendorController@cleardiscount')->name('clear-discount');
-                // Route::get('view/{store}', 'VendorController@view')->name('view_tab');
-                Route::get('disbursement-export/{id}/{type}', 'VendorController@disbursement_export')->name('disbursement-export');
-                Route::get('view/{store}/{tab?}/{sub_tab?}', 'VendorController@view')->name('view');
-                Route::get('list', 'VendorController@list')->name('list');
-                Route::get('pending-requests', 'VendorController@pending_requests')->name('pending-requests');
-                Route::get('deny-requests', 'VendorController@deny_requests')->name('deny-requests');
-                Route::get('export', 'VendorController@export')->name('export');
-                Route::get('store-wise-reviwe-export', 'VendorController@store_wise_reviwe_export')->name('store_wise_reviwe_export');
-                Route::get('export/cash/{type}/{store_id}', 'VendorController@cash_export')->name('cash_export');
-                Route::get('export/order/{type}/{store_id}', 'VendorController@order_export')->name('order_export');
-                Route::get('export/withdraw/{type}/{store_id}', 'VendorController@withdraw_trans_export')->name('withdraw_trans_export');
-                Route::get('status/{store}/{status}', 'VendorController@status')->name('status');
-                Route::get('featured/{store}/{status}', 'VendorController@featured')->name('featured');
-                Route::post('featured-order/{store}', 'VendorController@featured_order')->name('featured_order');
-                Route::get('toggle-settings-status/{store}/{status}/{menu}', 'VendorController@store_status')->name('toggle-settings');
-                Route::post('status-filter', 'VendorController@status_filter')->name('status-filter');
 
 
 
@@ -324,16 +332,9 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::post('bulk-import', 'VendorController@bulk_import_data');
                 Route::get('bulk-export', 'VendorController@bulk_export_index')->name('bulk-export-index');
                 Route::post('bulk-export', 'VendorController@bulk_export_data')->name('bulk-export');
-                //Store shcedule
-                Route::post('add-schedule', 'VendorController@add_schedule')->name('add-schedule');
-                Route::get('remove-schedule/{store_schedule}', 'VendorController@remove_schedule')->name('remove-schedule');
             });
 
-            // message
-            Route::get('message/{conversation_id}/{user_id}', 'VendorController@conversation_view')->name('message-view');
-            Route::get('message/list', 'VendorController@conversation_list')->name('message-list');
         });
-
 
         Route::get('order/generate-invoice/{id}', 'OrderController@generate_invoice')->name('order.generate-invoice');
         Route::get('order/print-invoice/{id}', 'OrderController@print_invoice')->name('order.print-invoice');
@@ -383,8 +384,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('filter/reset', 'OrderController@filter_reset');
             Route::post('filter', 'OrderController@filter')->name('filter');
             Route::get('search', 'OrderController@search')->name('search');
-            Route::post('store/search', 'OrderController@store_order_search')->name('store-search');
-            Route::get('store/export', 'OrderController@store_order_export')->name('store-export');
             //order update
             Route::post('add-to-cart', 'OrderController@add_to_cart')->name('add-to-cart');
             Route::post('remove-from-cart', 'OrderController@remove_from_cart')->name('remove-from-cart');
@@ -821,8 +820,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             });
 
             // The store page before AD-5 still takes cash in here.
-            Route::post('account-transaction/store', 'AccountTransactionController@store')->name('account-transaction.store')->middleware('module:collect_cash');
-            Route::get('store/view/{store}/{tab?}/{sub_tab?}', 'VendorController@view')->name('store.view');
         });
     });
 });

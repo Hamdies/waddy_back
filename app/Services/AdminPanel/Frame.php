@@ -35,8 +35,8 @@ class Frame
             'latest' => $orders ? (int) Order::StoreOrder()->max('id') : 0,
             'refunds' => $of('orders', 'refundreq'),
             'transfers' => $can('admin.orders.transfers', fn () => Order::StoreOrder()->whereHas('offline_payments', fn ($q) => $q->where('status', 'pending'))->count()),
-            'applications' => $of('merchants', 'pending'),
-            'papers' => $of('verification', 'pending'),
+            'applications' => $can('admin.stores.applications', fn () => StoreDesk::applications('waiting')->count()),
+            'papers' => $can('admin.stores.papers', fn () => PaperDesk::waiting()->count()),
             'approvals' => $can('admin.item.approval_list', fn () => TempProduct::withoutGlobalScope(StoreScope::class)->where('is_rejected', 0)->count()),
             'support' => $can('admin.message.list', fn () => SupportInbox::waiting()->count()),
             'said' => $can('admin.message.list', fn () => (int) SupportInbox::waiting()->max('last_message_id')),
@@ -58,7 +58,7 @@ class Frame
 
         return [
             ...self::orders($number, $phone, $words),
-            ...self::people('admin.store.view', Store::withoutGlobalScope('translate')->with('module'), 'store', $phone, $words, ['name'], fn ($store) => [$store->name, $store->module?->module_name]),
+            ...self::people('admin.stores.show', Store::withoutGlobalScope('translate')->with('module'), 'store', $phone, $words, ['name'], fn ($store) => [$store->name, $store->module?->module_name]),
             ...self::people('admin.users.customer.view', User::query(), 'customer', $phone, $words, ['f_name', 'l_name'], fn ($user) => [trim("$user->f_name $user->l_name"), $user->phone]),
             ...self::people('admin.users.delivery-man.preview', DeliveryMan::query()->where('type', 'zone_wise'), 'rider', $phone, $words, ['f_name', 'l_name'], fn ($rider) => [trim("$rider->f_name $rider->l_name"), $rider->phone]),
             ...($words ? self::people('admin.item.view', Item::withoutGlobalScope(StoreScope::class)->withoutGlobalScope('translate')->with(['store' => fn ($q) => $q->withoutGlobalScopes()]), 'product', null, $words, ['name'], fn ($item) => [$item->name, $item->store?->name]) : []),

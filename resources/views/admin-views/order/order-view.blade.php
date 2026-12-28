@@ -1691,7 +1691,7 @@
                                 <span>{{ translate('messages.store_information') }}</span>
                             </h5>
                             <a class="media align-items-center deco-none resturant--information-single"
-                               href="{{ route('admin.store.view', [$order->store['id'],'module_id' => $order->module_id]) }}">
+                               href="{{ route('admin.stores.show', [$order->store['id'],'module_id' => $order->module_id]) }}">
                                 <div class="avatar avatar-circle">
                                     <img class="avatar-img w-75px onerror-image"
                                          data-onerror-image="{{ asset('public/assets/admin/img/100x100/1.png') }}"

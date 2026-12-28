@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\Store;
 use App\Models\StoreSchedule;
+use App\Support\StoreWords;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 /**
  * RD-6: a store's opening hours as a week. The table holds rows that begin and
@@ -84,6 +86,41 @@ class StoreHours
         });
 
         return null;
+    }
+
+    /**
+     * The form of one day, with the other days that are ticked.
+     *
+     * @return array{0: string, 1?: array}|null what is wrong (a key of lang/panel.php and its words)
+     */
+    public static function change(int $storeId, array $form): ?array
+    {
+        $validator = Validator::make($form, [
+            'day' => 'required|integer|between:0,6',
+            'kind' => 'required|in:hours,all,closed',
+            'from' => 'exclude_unless:kind,hours|required|array|min:1',
+            'to' => 'exclude_unless:kind,hours|required|array',
+            'from.*' => 'required|date_format:H:i',
+            'to.*' => 'required|date_format:H:i',
+            'copy' => 'nullable|array',
+            'copy.*' => 'integer|between:0,6',
+        ]);
+        if ($validator->fails() || count($form['from'] ?? []) !== count($form['to'] ?? [])) {
+            return ['hours_wrong_time'];
+        }
+        $data = $validator->validated();
+        $ranges = match ($data['kind']) {
+            'all' => [self::ALL_DAY],
+            'closed' => [],
+            default => array_map(fn ($from, $to) => compact('from', 'to'), array_values($data['from']), array_values($data['to'])),
+        };
+        $week = self::week($storeId);
+        foreach ([$data['day'], ...($data['copy'] ?? [])] as $day) {
+            $week[(int) $day] = $ranges;
+        }
+        $wrong = self::save($storeId, $week);
+
+        return $wrong ? [$wrong[0], ['day' => StoreWords::day($wrong[1])]] : null;
     }
 
     /** Some kinds of stores have no hours: they are always open. */
