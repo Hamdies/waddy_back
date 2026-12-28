@@ -1,5 +1,5 @@
 {{-- One product: what customers see, its numbers and its reviews (RD-7). --}}
-@extends('layouts.vendor.next')
+@extends(\App\Support\ActingStore::layout())
 
 @php
     use App\Services\StoreOrderBoard;
@@ -33,12 +33,13 @@
 @endpush
 
 @section('content')
+    @includeWhen(\App\Support\ActingStore::on(), 'admin-views.products._for')
     <div class="wp-head">
         <h1 dir="auto">{{ $product->name }}</h1>
-        <a class="wp-plain" href="{{ route('vendor.item.list', ['search' => $product->name]) }}">{{ __('panel.product_in_list') }}</a>
-        <a class="wp-go" href="{{ route('vendor.item.edit', $product->id) }}">{{ $icon('edit') }}{{ __('panel.edit') }}</a>
+        <a class="wp-plain" href="{{ \App\Support\ActingStore::route('list', ['search' => $product->name]) }}">{{ __('panel.product_in_list') }}</a>
+        <a class="wp-go" href="{{ \App\Support\ActingStore::route('edit', $product->id) }}">{{ $icon('edit') }}{{ __('panel.edit') }}</a>
     </div>
-    @if ($waiting)<p class="pf-note"><b>{{ __($product->is_approved ? 'panel.approval_change' : 'panel.approval_new') }}</b><a class="wm-a" href="{{ route('vendor.item.pending_item_list') }}">{{ __('panel.items_pending') }}</a></p>@endif
+    @if ($waiting)<p class="pf-note"><b>{{ __($product->is_approved ? 'panel.approval_change' : 'panel.approval_new') }}</b><a class="wm-a" href="{{ \App\Support\ActingStore::route('pending_item_list') }}">{{ __('panel.items_pending') }}</a></p>@endif
 
     <div class="pv">
         <section class="wh-card ws-card pv-look">

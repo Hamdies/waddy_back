@@ -33,7 +33,7 @@
                     <option value="">{{ __('panel.add_choose') }}</option>
                     @foreach ([true => 'add_yours', false => 'add_others'] as $used => $label)
                         @if (($group = $categories->where('used', (bool) $used))->isNotEmpty())
-                            <optgroup label="{{ __("panel.$label") }}">
+                            <optgroup label="{{ __($used && \App\Support\ActingStore::on() ? 'admin.items_categories' : "panel.$label") }}">
                                 @foreach ($group as $category)
                                     <option value="{{ $category['id'] }}">{{ $category['name'] }}</option>
                                     @foreach ($category['subs'] as $sub)
@@ -94,7 +94,7 @@
                         @endforeach
                     </fieldset>
                 @endif
-                <a class="wp-link" href="{{ route('vendor.item.add-new') }}">{{ __('panel.add_long') }}</a>
+                <a class="wp-link" href="{{ \App\Support\ActingStore::route('add-new') }}">{{ __('panel.add_long') }}</a>
             </div>
         </details>
 

@@ -13,7 +13,7 @@
     @else
         @php($zone_name = translate('messages.all'))
     @endif
-    <a href="{{ route('admin.item.list') }}" class="fz-12px font-medium text-006AE5">{{ translate('view_all') }}</a>
+    <a href="{{ route('admin.products.index') }}" class="fz-12px font-medium text-006AE5">{{ translate('view_all') }}</a>
 </div>
 
 <div class="card-body">
@@ -21,7 +21,7 @@
     @if (count($top_sell) > 0)
         <div class="top--selling">
             @foreach ($top_sell as $key => $item)
-                <a class="grid--card" href="{{ route('admin.item.view', [$item['id']]) }}">
+                <a class="grid--card" href="{{ route('admin.products.open', [$item['id']]) }}">
                     <img class="initial--28 onerror-image"
                         src="{{ $item['image_full_url'] ?? asset('public/assets/admin/img/placeholder-2.png') }}"
                         data-onerror-image="{{ asset('public/assets/admin/img/placeholder-2.png') }}"

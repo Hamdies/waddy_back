@@ -16,6 +16,8 @@ use App\Scopes\StoreScope;
 use App\Models\GenericName;
 use App\Models\TempProduct;
 use Illuminate\Support\Str;
+use App\Support\ActingStore;
+use App\Support\StoreOwned;
 use Illuminate\Http\Request;
 use App\Models\FlashSale;
 use App\Models\FlashSaleItem;
@@ -42,7 +44,7 @@ class ItemController extends Controller
     {
         $store = Helpers::get_store_data();
         $productWiseTax = Helpers::getTaxSystemType(false)['productWiseTax'];
-        $product = Item::withoutGlobalScope('translate')->with(['translations', 'category.parent', 'unit', ...($productWiseTax ? ['taxVats.tax'] : [])])->findOrFail($id);
+        $product = StoreOwned::inPanel(Item::withoutGlobalScope('translate')->with(['translations', 'category.parent', 'unit', ...($productWiseTax ? ['taxVats.tax'] : [])]), $id);
         $form = new StoreProductForm($store);
         $start = $form->start($product);
         $reviews = Review::with('customer')->where('item_id', $product->id)->latest()->paginate(10);
@@ -61,7 +63,7 @@ class ItemController extends Controller
 
     public function store(Request $request)
     {
-        if (!Helpers::get_store_data()->item_section) {
+        if (!Helpers::get_store_data()->item_section && !ActingStore::on()) {
             return response()->json([
                 'errors' => [
                     ['code' => 'unauthorized', 'message' => translate('messages.permission_denied')]
@@ -423,7 +425,7 @@ class ItemController extends Controller
 
         $product_approval_datas = \App\Models\BusinessSetting::where('key', 'product_approval_datas')->first()?->value ?? '';
         $product_approval_datas = json_decode($product_approval_datas, true);
-        if (Helpers::get_mail_status('product_approval') && data_get($product_approval_datas, 'Add_new_product', null) == 1) {
+        if (!ActingStore::on() && Helpers::get_mail_status('product_approval') && data_get($product_approval_datas, 'Add_new_product', null) == 1) {
             $this->store_temp_data(data: $food, request: $request, tag_ids: $tag_ids,  nutrition_ids: $nutrition_ids, allergy_ids: $allergy_ids, generic_ids: $generic_ids, taxIds: $request['tax_ids']);
             $food->is_approved = 0;
             $food->save();
@@ -436,7 +438,7 @@ class ItemController extends Controller
 
     public function update(Request $request, $id)
     {
-        if (!Helpers::get_store_data()->item_section && Helpers::get_store_data()->product_uploaad_check == 'commission') {
+        if (!Helpers::get_store_data()->item_section && Helpers::get_store_data()->product_uploaad_check == 'commission' && !ActingStore::on()) {
             return response()->json([
                 'errors' => [
                     ['code' => 'unauthorized', 'message' => translate('messages.permission_denied')]
@@ -664,7 +666,7 @@ class ItemController extends Controller
         $product_approval_datas = \App\Models\BusinessSetting::where('key', 'product_approval_datas')->first()?->value ?? '';
         $product_approval_datas = json_decode($product_approval_datas, true);
 
-        if (Helpers::get_mail_status('product_approval') && (!$p->is_approved || (data_get($product_approval_datas, 'Update_anything_in_product_details', null) == 1) || (data_get($product_approval_datas, 'Update_product_price', null) == 1 && $old_price !=  $request->price) || (data_get($product_approval_datas, 'Update_product_variation', null) == 1 &&  $variation_changed))) {
+        if (!ActingStore::on() && Helpers::get_mail_status('product_approval') && (!$p->is_approved || (data_get($product_approval_datas, 'Update_anything_in_product_details', null) == 1) || (data_get($product_approval_datas, 'Update_product_price', null) == 1 && $old_price !=  $request->price) || (data_get($product_approval_datas, 'Update_product_variation', null) == 1 &&  $variation_changed))) {
 
             $this->store_temp_data(data: $p, request: $request, tag_ids: $tag_ids, nutrition_ids: $nutrition_ids, allergy_ids: $allergy_ids, generic_ids: $generic_ids, update: true, taxIds: $request['tax_ids']);
             if ($p->catalog_product_id) {
@@ -758,15 +760,15 @@ class ItemController extends Controller
 
     public function delete(Request $request)
     {
-        if (!Helpers::get_store_data()->item_section) {
+        if (!Helpers::get_store_data()->item_section && !ActingStore::on()) {
             Toastr::warning(translate('messages.permission_denied'));
             return back();
         }
 
         if ($request?->temp_product) {
-            $product = TempProduct::find($request->id);
+            $product = StoreOwned::inPanel(TempProduct::class, $request->id);
         } else {
-            $product = Item::find($request->id);
+            $product = StoreOwned::inPanel(Item::class, $request->id);
             $product?->temp_product?->translations()?->delete();
             $product?->temp_product()?->delete();
             $product?->carts()?->delete();
@@ -803,7 +805,7 @@ class ItemController extends Controller
     /** VD-4: the same list, to type the stock down the page. */
     public function stock_count()
     {
-        return config('module.' . Helpers::get_store_data()->module->module_type . '.stock') ? $this->menuPage(true) : to_route('vendor.item.list');
+        return config('module.' . Helpers::get_store_data()->module->module_type . '.stock') ? $this->menuPage(true) : redirect(ActingStore::route('list'));
     }
 
     private function menuPage(bool $counting)
@@ -835,7 +837,7 @@ class ItemController extends Controller
 
     public function bulk_export_data(Request $request)
     {
-        if (!Helpers::get_store_data()->item_section) {
+        if (!Helpers::get_store_data()->item_section && !ActingStore::on()) {
             Toastr::warning(translate('messages.permission_denied'));
             return back();
         }

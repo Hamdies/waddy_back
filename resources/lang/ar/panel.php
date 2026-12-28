@@ -1458,6 +1458,8 @@ return [
     'news_payout_refused_about' => 'رفض Waddy سحب :amount. عاد المبلغ إلى رصيدك.',
     'news_approved' => 'تمت الموافقة على المنتج',
     'news_approved_about' => 'يستطيع العملاء الآن رؤية :name.',
+    'news_approved_many' => 'تمت الموافقة على منتجات',
+    'news_approved_many_about' => 'عدد منتجاتك التي وافقنا عليها الآن: :count، ويستطيع العملاء رؤيتها.',
     'news_refused' => 'رُفض المنتج',
     'news_refused_about' => 'رفض Waddy المنتج :name. افتحه لترى السبب.',
 

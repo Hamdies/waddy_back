@@ -6,7 +6,6 @@ use App\Models\DeliveryMan;
 use App\Models\Item;
 use App\Models\Order;
 use App\Models\Store;
-use App\Models\TempProduct;
 use App\Models\User;
 use App\Scopes\StoreScope;
 use App\Services\Search\SearchQuery;
@@ -37,7 +36,7 @@ class Frame
             'transfers' => $can('admin.orders.transfers', fn () => Order::StoreOrder()->whereHas('offline_payments', fn ($q) => $q->where('status', 'pending'))->count()),
             'applications' => $can('admin.stores.applications', fn () => StoreDesk::applications('waiting')->count()),
             'papers' => $can('admin.stores.papers', fn () => PaperDesk::waiting()->count()),
-            'approvals' => $can('admin.item.approval_list', fn () => TempProduct::withoutGlobalScope(StoreScope::class)->where('is_rejected', 0)->count()),
+            'approvals' => $can('admin.products.approvals', fn () => ApprovalDesk::waiting()->count()),
             'support' => $can('admin.message.list', fn () => SupportInbox::waiting()->count()),
             'said' => $can('admin.message.list', fn () => (int) SupportInbox::waiting()->max('last_message_id')),
             'payouts' => $can('admin.money.payouts', fn () => PayoutDesk::total()['count']),
@@ -61,7 +60,7 @@ class Frame
             ...self::people('admin.stores.show', Store::withoutGlobalScope('translate')->with('module'), 'store', $phone, $words, ['name'], fn ($store) => [$store->name, $store->module?->module_name]),
             ...self::people('admin.users.customer.view', User::query(), 'customer', $phone, $words, ['f_name', 'l_name'], fn ($user) => [trim("$user->f_name $user->l_name"), $user->phone]),
             ...self::people('admin.users.delivery-man.preview', DeliveryMan::query()->where('type', 'zone_wise'), 'rider', $phone, $words, ['f_name', 'l_name'], fn ($rider) => [trim("$rider->f_name $rider->l_name"), $rider->phone]),
-            ...($words ? self::people('admin.item.view', Item::withoutGlobalScope(StoreScope::class)->withoutGlobalScope('translate')->with(['store' => fn ($q) => $q->withoutGlobalScopes()]), 'product', null, $words, ['name'], fn ($item) => [$item->name, $item->store?->name]) : []),
+            ...($words ? self::people('admin.products.open', Item::withoutGlobalScope(StoreScope::class)->withoutGlobalScope('translate')->with(['store' => fn ($q) => $q->withoutGlobalScopes()]), 'product', null, $words, ['name'], fn ($item) => [$item->name, $item->store?->name]) : []),
         ];
     }
 

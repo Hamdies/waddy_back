@@ -6,8 +6,8 @@
     use App\Services\AdminPanel\Panel;
     $cash = StoreOrderBoard::exact(...);
     $links = array_filter([
-        'products' => AdminAccess::can('admin.item.list') ? route('admin.item.list', ['store_id' => $store->id, 'module_id' => $store->module_id]) : null,
-        'add_product' => AdminAccess::can('admin.item.add-new') ? route('admin.item.add-new', ['store_id' => $store->id, 'module_id' => $store->module_id]) : null,
+        'products' => AdminAccess::can('admin.products.store.list') ? route('admin.products.store.list', $store->id) : null,
+        'add_product' => AdminAccess::can('admin.products.store.add-new') ? route('admin.products.store.add-new', $store->id) : null,
         'orders' => Panel::allowed('orders') ? route('admin.panel.section', ['section' => 'orders', 'store' => $store->id]) : null,
         'reviews' => Panel::allowed('reviews') ? route('admin.panel.section', ['section' => 'reviews', 'store' => $store->id]) : null,
         'money' => AdminAccess::can('admin.money.reports') ? route('admin.money.reports', ['which' => 'money', 'q' => $store->name]) : null,
@@ -31,6 +31,7 @@
     <section class="wh-card"><h2>{{ __('admin.num_products') }}</h2><strong>{{ number_format($numbers['shown']) }}</strong><small>{{ __('admin.num_products_about', ['count' => number_format($numbers['items'])]) }}@if ($numbers['asked']) · {{ __('admin.num_asked', ['count' => $numbers['asked']]) }}@endif</small></section>
 </div>
 <div class="as-two">
+    <div class="as-side">
     <section class="wh-card"><h2>{{ __('admin.latest_orders') }}</h2>
         @if ($numbers['latest']->isEmpty())
             <p class="wm-none">{{ __('admin.no_orders_yet') }}</p>
@@ -40,9 +41,32 @@
             @endforeach</ul>
         @endif
     </section>
+    <section class="wh-card"><h2>{{ __('admin.notes') }}</h2><p class="wm-none">{{ __('admin.notes_about') }}</p>
+        <form action="{{ route('admin.stores.note', $store->id) }}" data-send novalidate>@csrf
+            <label class="wm-field"><span>{{ __('admin.note_new') }}</span><textarea name="words" rows="2" maxlength="{{ \App\Models\StoreNote::LONGEST }}" dir="auto"></textarea></label>
+            <p class="ao-wrong" role="alert" hidden></p>
+            <button class="wb-plain">{{ __('admin.note_add') }}</button>
+        </form>
+        @if ($notes->isNotEmpty())
+            <ul class="wm-slow as-notes">@foreach ($notes as $note)
+                <li><span><span dir="auto">{{ $note->words }}</span><small><bdi>{{ $note->by }}</bdi> · {{ StoreOrderBoard::day($note->created_at) }}</small></span>@if ($note->mine)<form action="{{ route('admin.stores.note.gone', [$store->id, $note->id]) }}" data-send data-ask="{{ __('admin.note_sure') }}">@csrf @method('DELETE')<button class="wm-a wm-end">{{ __('panel.delete') }}</button></form>@endif</li>
+            @endforeach</ul>
+        @endif
+    </section>
+    </div>
     <div class="as-side">
         <section class="wh-card"><h2>{{ __('admin.store_more') }}</h2>
             <nav class="as-links" aria-label="{{ __('admin.store_more') }}">@foreach ($links as $link => $url)<a href="{{ $url }}">{{ __("admin.store_link_$link") }}{{ $icon('down') }}</a>@endforeach</nav>
+        </section>
+        <section class="wh-card"><h2>{{ __('admin.store_team') }}</h2>
+            @if ($team->isEmpty())
+                <p class="wm-none">{{ __('admin.store_team_none') }}</p>
+            @else
+                <ul class="wm-slow">@foreach ($team as $one)
+                    <li><span><bdi>{{ $one['name'] ?: '–' }}</bdi><small>{{ $one['role'] ?? __('panel.team_no_role') }}@if ($one['phone']) · <bdi dir="ltr">{{ $one['phone'] }}</bdi>@endif</small></span><small class="wm-end">{{ __("panel.team_is_$one[status]") }}</small></li>
+                @endforeach</ul>
+            @endif
+            <p class="wm-none">{{ __('admin.store_team_about') }}</p>
         </section>
         <section class="wh-card"><h2>{{ __('admin.store_end') }}</h2>
             @if ($store->status)

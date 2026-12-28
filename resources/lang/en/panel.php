@@ -1458,6 +1458,8 @@ return [
     'news_payout_refused_about' => 'Waddy refused your withdrawal of :amount. The money is back in your balance.',
     'news_approved' => 'Product approved',
     'news_approved_about' => 'Customers can now see :name.',
+    'news_approved_many' => 'Products approved',
+    'news_approved_many_about' => 'Customers can now see :count of your products.',
     'news_refused' => 'Product refused',
     'news_refused_about' => 'Waddy refused :name. Open it to see why.',
 

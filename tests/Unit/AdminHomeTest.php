@@ -168,7 +168,7 @@ class AdminHomeTest extends VendorApiTestCase
         DB::table('vendors')->where('id', 2)->update(['status' => null]);
         DB::table('delivery_men')->where('id', 2)->update(['application_status' => 'pending']);
         DB::table('store_documents')->insert(['store_id' => 1, 'type' => 'tax_card', 'status' => 'pending']);
-        DB::table('temp_products')->insert(['name' => 'New soup', 'store_id' => 1, 'is_rejected' => 0]);
+        DB::table('temp_products')->insert(['name' => 'New soup', 'store_id' => 1, 'item_id' => 1, 'is_rejected' => 0]);
         $this->assertSame(['chat', 'contact', 'stores', 'riders', 'papers', 'approvals'], $this->lines());
     }
 

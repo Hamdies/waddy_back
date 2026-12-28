@@ -1,5 +1,5 @@
 {{-- The full product form (RD-7): new, change, send again, or from the gallery. product-form.js. --}}
-@extends('layouts.vendor.next')
+@extends(\App\Support\ActingStore::layout())
 
 @php
     use App\Support\VendorDesign;
@@ -29,6 +29,7 @@
 @endpush
 
 @section('content')
+    @includeWhen(\App\Support\ActingStore::on(), 'admin-views.products._for')
     <div class="wp-head"><h1>{{ $title }}</h1></div>
     @if ($waiting && $product->is_rejected)
         <p class="pf-note" data-tone="bad"><b>{{ __('panel.approval_refused') }}</b>{{ $product->note ?: __('panel.approval_no_reason') }}</p>
@@ -58,7 +59,7 @@
                             @if ($categoryNow && !$listed->contains($categoryNow->id))<option value="{{ $categoryNow->id }}" selected>{{ $categoryNow->name }}</option>@endif
                             @foreach ([1 => 'add_yours', 0 => 'add_others'] as $used => $label)
                                 @if (($group = $categories->where('used', (bool) $used))->isNotEmpty())
-                                    <optgroup label="{{ __("panel.$label") }}">
+                                    <optgroup label="{{ __($used && \App\Support\ActingStore::on() ? 'admin.items_categories' : "panel.$label") }}">
                                         @foreach ($group as $category)
                                             <option value="{{ $category['id'] }}" @selected($category['id'] === $start['category_id'])>{{ $category['name'] }}</option>
                                             @foreach ($category['subs'] as $sub)<option value="{{ $sub['id'] }}" @selected($sub['id'] === $start['category_id'])>{{ $category['name'] }} › {{ $sub['name'] }}</option>@endforeach
@@ -162,7 +163,7 @@
             </section>
         </div>
 
-        <footer class="pf-save"><p class="wp-wrong" data-wrong="refused" role="alert" hidden></p><a class="wp-plain" href="{{ $new ? route('vendor.item.list') : ($waiting ? route('vendor.item.pending_item_list') : route('vendor.item.view', $product->id)) }}">{{ __('panel.cancel') }}</a><button class="wp-go">{{ __($approval ? 'panel.form_send' : 'panel.save') }}</button></footer>
+        <footer class="pf-save"><p class="wp-wrong" data-wrong="refused" role="alert" hidden></p><a class="wp-plain" href="{{ $new ? \App\Support\ActingStore::route('list') : ($waiting ? \App\Support\ActingStore::route('pending_item_list') : \App\Support\ActingStore::route('view', $product->id)) }}">{{ __('panel.cancel') }}</a><button class="wp-go">{{ __($approval ? 'panel.form_send' : 'panel.save') }}</button></footer>
     </form>
 
     @include('vendor-views.product._sizes')

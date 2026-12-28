@@ -1,5 +1,5 @@
 {{-- The Products page and the stock count (RD-3). products.js fills the list. --}}
-@extends('layouts.vendor.next')
+@extends(\App\Support\ActingStore::layout())
 
 @php
     use App\CentralLogics\Helpers;
@@ -9,7 +9,7 @@
     $title = __($counting ? 'panel.count_title' : 'panel.products_title');
     $filters = $counting ? ['all', 'low', 'ran_out'] : ($showStock ? ['all', 'low', 'ran_out', 'hidden', 'unsold', 'no_photo'] : ['all', 'hidden', 'unsold', 'no_photo']);
     $canAdd = !$whyNoAdd;
-    $address = fn ($name) => route("vendor.item.$name", ['id' => '-id-']);
+    $address = fn ($name) => \App\Support\ActingStore::route($name, ['id' => '-id-']);
     $words = ['products_all_categories', 'products_other', 'item_low', 'item_none', 'item_hidden', 'item_back', 'item_choices', 'item_choices_do', 'item_price_of', 'item_stock_of', 'item_on_of', 'item_select', 'item_more', 'item_rename_of',
         'item_rename', 'item_copy', 'item_recommend', 'item_recommend_off', 'item_edit', 'item_view', 'item_delete', 'item_delete_ask', 'item_deleted', 'item_name_waddy', 'item_recommended', 'price_done', 'name_done', 'stock_done', 'saved_waiting',
         'not_a_price', 'not_a_stock', 'hide_title', 'hide_2h', 'hide_today', 'hide_manual', 'hidden_one', 'shown_one', 'hidden_many', 'shown_many', 'undo', 'undone', 'selected', 'select_page', 'select_all', 'bulk_apply', 'bulk_working',
@@ -21,10 +21,10 @@
         'counting' => $counting, 'store' => $store->id, 'stock' => $showStock, 'add' => $canAdd, 'whyNoAdd' => $whyNoAdd ? __("panel.$whyNoAdd") : null, 'photoNeeded' => $type !== 'food', 'last' => $lastPrices,
         'locale' => app()->getLocale() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', 'timezone' => config('app.timezone'),
         'urls' => [
-            'summary' => route('vendor.item.menu.summary'), 'items' => route('vendor.item.menu.items'), 'more' => route('vendor.item.menu.more'), 'status' => route('vendor.item.menu.status'),
-            'stock' => route('vendor.item.menu.stock'), 'low' => route('vendor.item.menu.low-alert'), 'recommended' => route('vendor.item.menu.recommended'),
-            'price' => route('vendor.item.menu.price'), 'prices' => route('vendor.item.menu.prices'), 'undo' => route('vendor.item.menu.prices.undo'), 'name' => route('vendor.item.menu.name'), 'choices' => route('vendor.item.menu.choices'),
-            'known' => route('vendor.item.menu.known'), 'source' => route('vendor.item.menu.source'), 'save' => route('vendor.item.menu.add'), 'photos' => route('vendor.item.menu.photos'),
+            'summary' => \App\Support\ActingStore::route('menu.summary'), 'items' => \App\Support\ActingStore::route('menu.items'), 'more' => \App\Support\ActingStore::route('menu.more'), 'status' => \App\Support\ActingStore::route('menu.status'),
+            'stock' => \App\Support\ActingStore::route('menu.stock'), 'low' => \App\Support\ActingStore::route('menu.low-alert'), 'recommended' => \App\Support\ActingStore::route('menu.recommended'),
+            'price' => \App\Support\ActingStore::route('menu.price'), 'prices' => \App\Support\ActingStore::route('menu.prices'), 'undo' => \App\Support\ActingStore::route('menu.prices.undo'), 'name' => \App\Support\ActingStore::route('menu.name'), 'choices' => \App\Support\ActingStore::route('menu.choices'),
+            'known' => \App\Support\ActingStore::route('menu.known'), 'source' => \App\Support\ActingStore::route('menu.source'), 'save' => \App\Support\ActingStore::route('menu.add'), 'photos' => \App\Support\ActingStore::route('menu.photos'),
             'view' => $address('view'), 'edit' => $address('edit'), 'delete' => $address('delete'),
         ],
         'text' => collect($words)->mapWithKeys(fn ($key) => [$key => __("panel.$key")]),
@@ -48,6 +48,7 @@
 @endpush
 
 @section('content')
+    @includeWhen(\App\Support\ActingStore::on(), 'admin-views.products._for')
     <div class="wp-head">
         <h1>{{ $title }}</h1>
         @if ($counting)

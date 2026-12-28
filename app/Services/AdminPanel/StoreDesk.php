@@ -14,6 +14,7 @@ use App\Models\Module;
 use App\Models\Order;
 use App\Models\Refund;
 use App\Models\Store;
+use App\Models\StoreNote;
 use App\Models\StoreSchedule;
 use App\Models\StoreWallet;
 use App\Models\TempProduct;
@@ -25,6 +26,7 @@ use App\Scopes\StoreScope;
 use App\Services\StoreDocumentService;
 use App\Services\StoreHours;
 use App\Services\StorePushService;
+use App\Services\StoreTeamService;
 use App\Support\StoreWords;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -329,6 +331,23 @@ class StoreDesk
         ]));
     }
 
+    /** Who signs in at the store besides the owner, as the owner's own team page has them. */
+    public static function team(Store $store): Collection
+    {
+        return VendorEmployee::with('role')->where('store_id', $store->id)->orderBy('id')->get()->map(fn (VendorEmployee $one) => [
+            'name' => trim("$one->f_name $one->l_name"), 'phone' => $one->phone, 'role' => $one->role?->name, 'status' => StoreTeamService::status($one),
+        ]);
+    }
+
+    /** What Waddy's people wrote down about this store, the newest first. */
+    public static function notes(Store $store): Collection
+    {
+        return StoreNote::where('store_id', $store->id)->orderByDesc('id')->limit(100)->get()->each(function (StoreNote $note) {
+            $note->by = self::by($note->admin_id) ?? __('admin.note_by_gone');
+            $note->mine = $note->isOf(auth('admin')->user());
+        });
+    }
+
     // -------------------------------------------------------------- on, off, gone
 
     /** Switches a store on or off for customers. Off also signs everybody of the store out. */
@@ -393,6 +412,7 @@ class StoreDesk
             $store->schedules()->delete();
             $store->storeConfig()->delete();
             $store->translations()->delete();
+            StoreNote::where('store_id', $store->id)->delete();
             if ($last) {
                 $vendor?->userinfo()->delete();
                 $vendor?->delete();

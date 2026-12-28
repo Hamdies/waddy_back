@@ -13,6 +13,8 @@
 .as-two { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 18px; align-items: start; } .as-two .wh-card { margin: 0 !important; } .as-side { display: grid; gap: 18px; }
 .as-links { margin-top: 6px; display: grid; } .as-links a { min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--wd-line); color: var(--wd-ink); font-weight: 700; text-decoration: none; } .as-links a:first-child { border-top: 0; } .as-links a:hover { color: var(--wd-teal); }
 .as-links .wd-i { width: 18px; height: 18px; color: var(--wd-teal); transform: rotate(-90deg); } [dir=rtl] .as-links .wd-i { transform: rotate(90deg); }
+.as .wm-field textarea { width: 100%; padding: 12px 14px; border: 1.5px solid var(--wd-edge); border-radius: 14px; background: #fff; color: var(--wd-ink); font-size: 16px; font-weight: 500; resize: vertical; } .as-side form .wm-field + .ao-wrong + .wb-plain { min-height: 46px; margin-top: 10px; padding: 0 18px; }
+.as-notes li > span > span { white-space: pre-line; } .as-notes form { flex: none; margin: 0; } .as-notes button { min-height: 44px; border: 0; background: none; }
 .as-side .ws-row .wb-plain { min-height: 44px; padding: 0 16px; } .as-stack { margin: 0; display: grid; gap: 12px; } .as-stack .wp-go { justify-self: start; min-width: 120px; } .as-off > form:last-child:not(.as-stack) { margin: 0; }
 .as-row { flex-wrap: wrap; } .as-row p { flex: 1 1 220px; } .as-row .wh-do { flex: none; }
 

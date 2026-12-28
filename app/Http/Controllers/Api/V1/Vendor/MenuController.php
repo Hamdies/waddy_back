@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Services\ItemAvailabilityService;
 use App\Services\StoreMenuService;
+use App\Support\ActingStore;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -69,7 +70,7 @@ class MenuController extends Controller
             return $refused;
         }
         $store = $this->store($request);
-        if (!$store->item_section && $store->product_uploaad_check === 'commission') {
+        if (!ActingStore::on() && !$store->item_section && $store->product_uploaad_check === 'commission') {
             return $this->refuse('unauthorized', 'messages.permission_denied');
         }
         $menu = $this->menu($request);

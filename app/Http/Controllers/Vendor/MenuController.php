@@ -16,6 +16,7 @@ use App\Services\StoreMenuService;
 use App\Services\StorePriceService;
 use App\Services\StoreProductAdd;
 use App\Services\StoreStockSpeed;
+use App\Support\ActingStore;
 use App\Support\StoreOwned;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -91,7 +92,7 @@ class MenuController extends AppMenuController
     {
         $store = $this->store($request);
 
-        return !$store->item_section && $store->product_uploaad_check === 'commission' ? $this->refuse('unauthorized', 'messages.permission_denied') : null;
+        return !ActingStore::on() && !$store->item_section && $store->product_uploaad_check === 'commission' ? $this->refuse('unauthorized', 'messages.permission_denied') : null;
     }
 
     /** A refusal in the words of lang/{locale}/panel.php. */
@@ -328,7 +329,7 @@ class MenuController extends AppMenuController
         if ($refused = $this->invalid($request->all(), ['id' => 'required|integer', 'recommended' => 'required|boolean'])) {
             return $refused;
         }
-        if (!$this->store($request)->item_section) {
+        if (!$this->store($request)->item_section && !ActingStore::on()) {
             return $this->refuse('unauthorized', 'messages.permission_denied');
         }
         StoreOwned::inPanel(Item::class, $request->id);

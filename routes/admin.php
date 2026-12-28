@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ActAsStore;
 use Illuminate\Support\Facades\Route;
 
 
@@ -88,10 +89,61 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::post('commission', 'commission')->name('commission');
                 Route::post('discount', 'discount')->name('discount');
                 Route::delete('discount', 'discountGone')->name('discount.gone');
+                Route::post('notes', 'note')->name('note');
+                Route::delete('notes/{note}', 'noteGone')->name('note.gone')->whereNumber('note');
                 Route::delete('/', 'destroy')->name('delete');
                 Route::get('{tab?}', 'show')->name('show');
             });
         });
+
+        // Products (AD-5): all stores in one list, approvals, and one store's own list and form as its dashboard has them.
+        Route::group(['prefix' => 'products', 'as' => 'products.'], function () {
+            Route::get('/', 'ProductDeskController@index')->name('index');
+            Route::get('file', 'ProductDeskController@file')->name('file');
+            Route::get('pick', 'ProductDeskController@pick')->name('pick');
+            Route::get('open/{item}', 'ProductDeskController@open')->name('open')->whereNumber('item');
+            Route::get('approvals', 'ProductDeskController@approvals')->name('approvals');
+            Route::post('approvals', 'ProductDeskController@decide')->name('decide');
+            Route::group(['prefix' => 'store/{store}', 'as' => 'store.', 'where' => ['store' => '[0-9]+', 'id' => '[0-9]+'], 'middleware' => [ActAsStore::class]], function () {
+                $vendor = '\\App\\Http\\Controllers\\Vendor\\';
+                Route::get('/', $vendor . 'ItemController@list')->name('list');
+                Route::get('stock-count', $vendor . 'ItemController@stock_count')->name('stock-count');
+                Route::get('add-new', $vendor . 'ProductFormController@create')->name('add-new');
+                Route::get('edit/{id}', $vendor . 'ProductFormController@edit')->name('edit');
+                Route::post('form', $vendor . 'ProductFormController@save')->name('form.add');
+                Route::post('form/{id}', $vendor . 'ProductFormController@save')->name('form.save');
+                Route::get('view/{id}', $vendor . 'ItemController@view')->name('view');
+                Route::delete('delete/{id}', $vendor . 'ItemController@delete')->name('delete');
+                Route::get('menu/summary', $vendor . 'MenuController@summary')->name('menu.summary');
+                Route::get('menu/items', $vendor . 'MenuController@items')->name('menu.items');
+                Route::put('menu/status', $vendor . 'MenuController@status')->name('menu.status');
+                Route::put('menu/stock', $vendor . 'MenuController@stock')->name('menu.stock');
+                Route::put('menu/low-alert', $vendor . 'MenuController@lowAlert')->name('menu.low-alert');
+                Route::put('menu/recommended', $vendor . 'MenuController@recommended')->name('menu.recommended');
+                Route::get('menu/more', $vendor . 'MenuController@more')->name('menu.more');
+                Route::put('menu/price', $vendor . 'MenuController@price')->name('menu.price');
+                Route::put('menu/prices', $vendor . 'MenuController@prices')->name('menu.prices');
+                Route::put('menu/prices/undo', $vendor . 'MenuController@undoPrices')->name('menu.prices.undo');
+                Route::put('menu/name', $vendor . 'MenuController@name')->name('menu.name');
+                Route::match(['get', 'put'], 'menu/choices', $vendor . 'MenuController@choices')->name('menu.choices');
+                Route::get('menu/known', $vendor . 'MenuController@known')->name('menu.known');
+                Route::get('menu/source', $vendor . 'MenuController@source')->name('menu.source');
+                Route::post('menu/add', $vendor . 'MenuController@add')->name('menu.add');
+                Route::match(['get', 'put'], 'menu/photos', $vendor . 'MenuController@photos')->name('menu.photos');
+            });
+        });
+
+        // The product pages before AD-5: bookmarks and links in mails still find their way.
+        Route::get('item/list', 'ProductDeskController@index')->name('moved.items');
+        foreach (['item/view/{item}', 'item/edit/{item}', 'transactions/item/view/{item}'] as $before) {
+            Route::get($before, 'ProductDeskController@open')->name('moved.' . md5($before))->whereNumber('item');
+        }
+        foreach ([
+            'item/add-new' => 'pick?for=new', 'item/product-gallery' => 'pick', 'item/new/item/list' => 'approvals', 'item/requested/item/view/{id}' => 'approvals', 'panel/products' => '',
+            'report/stock-report' => '?show=low', 'transactions/report/stock-report' => '?show=low', 'transactions/report/low-stock-report' => '?show=low',
+        ] as $before => $now) {
+            Route::redirect($before, '/admin/products' . (in_array($now[0] ?? '?', ['?']) ? $now : "/$now"))->name('moved.' . md5($before));
+        }
 
         // Money (AD-4). Who may see which payouts is asked in PayoutDesk.
         Route::group(['prefix' => 'money', 'as' => 'money.'], function () {
@@ -177,28 +229,11 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         Route::post('item/variant-price', 'ItemController@variant_price')->name('item.variant-price');
 
         Route::group(['prefix' => 'item', 'as' => 'item.', 'middleware' => ['module:item']], function () {
-            Route::get('add-new', 'ItemController@index')->name('add-new');
             Route::post('variant-combination', 'ItemController@variant_combination')->name('variant-combination');
-            Route::post('store', 'ItemController@store')->name('store');
-            Route::get('edit/{id}', 'ItemController@edit')->name('edit');
-            Route::post('update/{id}', 'ItemController@update')->name('update');
-            Route::get('list', 'ItemController@list')->name('list');
-            Route::delete('delete/{id}', 'ItemController@delete')->name('delete');
-            Route::get('status/{id}/{status}', 'ItemController@status')->name('status');
             Route::get('review-status/{id}/{status}', 'ItemController@reviews_status')->name('reviews.status');
-            Route::post('search', 'ItemController@search')->name('search');
             Route::get('reviews', 'ItemController@review_list')->name('reviews');
-            // Route::post('reviews/search', 'ItemController@review_search')->name('reviews.search');
-            Route::get('remove-image', 'ItemController@remove_image')->name('remove-image');
-            Route::get('view/{id}', 'ItemController@view')->name('view');
             Route::get('reviews-export', 'ItemController@reviews_export')->name('reviews_export');
-            Route::get('item-wise-reviews-export', 'ItemController@item_wise_reviews_export')->name('item_wise_reviews_export');
 
-            Route::get('new/item/list', 'ItemController@approval_list')->name('approval_list');
-            Route::get('approved', 'ItemController@approved')->name('approved');
-            Route::get('product_denied', 'ItemController@deny')->name('deny');
-            Route::get('requested/item/view/{id}', 'ItemController@requested_item_view')->name('requested_item_view');
-            Route::get('product-gallery', 'ItemController@product_gallery')->name('product_gallery');
 
             //ajax request
             Route::get('get-categories', 'ItemController@get_categories')->name('get-categories');
@@ -206,14 +241,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('get-items-flashsale', 'ItemController@get_items_flashsale')->name('getitems-flashsale');
             Route::post('food-variation-generate', 'ItemController@food_variation_generator')->name('food-variation-generate');
             Route::post('variation-generate', 'ItemController@variation_generator')->name('variation-generate');
-
-
-            Route::get('export', 'ItemController@export')->name('export');
-
-            //Mainul
-            Route::get('get-variations', 'ItemController@get_variations')->name('get-variations');
-            Route::get('get-stock', 'ItemController@get_stock')->name('get_stock');
-            Route::post('stock-update', 'ItemController@stock_update')->name('stock-update');
 
             //Import and export
             Route::get('bulk-import', 'ItemController@bulk_import_index')->name('bulk-import');
@@ -667,8 +694,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
         Route::group(['prefix' => 'report', 'as' => 'report.', 'middleware' => ['module:report']], function () {
             Route::post('set-date', 'ReportController@set_date')->name('set-date');
-            Route::get('stock-report', 'ReportController@stock_report')->name('stock-report');
-            Route::get('stock-wise-report-search', 'ReportController@low_stock_wise_export')->name('stock-wise-report-export');
             Route::get('generate-statement/{id}', 'ReportController@generate_statement')->name('generate-statement');
         });
 
@@ -809,14 +834,8 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('parcel/order/details/{id}', 'ParcelController@order_details')->name('parcel.order.details');
             Route::get('order/generate-invoice/{id}', 'OrderController@generate_invoice')->name('order.generate-invoice');
             Route::get('customer/view/{user_id}', 'CustomerController@view')->name('customer.view');
-            Route::get('item/view/{id}', 'ItemController@view')->name('item.view');
             Route::group(['prefix' => 'report', 'as' => 'report.', 'middleware' => ['module:report']], function () {
                 Route::post('set-date', 'ReportController@set_date')->name('set-date');
-                Route::get('stock-report', 'ReportController@stock_report')->name('stock-report');
-                Route::get('stock-wise-report-search', 'ReportController@low_stock_wise_export')->name('stock-wise-report-export');
-                Route::get('low-stock-report', 'ReportController@low_stock_report')->name('low-stock-report');
-                Route::post('low-stock-report', 'ReportController@low_stock_search')->name('low-stock-search');
-                Route::get('low-stock-wise-report-search', 'ReportController@low_stock_wise_export')->name('low-stock-wise-report-export');
             });
 
             // The store page before AD-5 still takes cash in here.

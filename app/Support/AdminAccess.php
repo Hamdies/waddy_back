@@ -50,6 +50,7 @@ class AdminAccess
         'admin.vet-clinic.*' => ['store'],
 
         // Catalogue and offers.
+        'admin.products.*' => ['item'],
         'admin.item.variant-price' => ['item', 'order', 'pos'],
         'admin.pos.variant_price' => ['pos', 'item', 'order'],
         'admin.flash-sale.*' => ['campaign'],
@@ -84,7 +85,6 @@ class AdminAccess
         'admin.transactions.order.*' => ['order', 'report'],
         'admin.transactions.parcel.order.details' => ['parcel', 'order', 'report'],
         'admin.transactions.customer.view' => ['customer_management', 'report'],
-        'admin.transactions.item.view' => ['item', 'report'],
         'admin.money.payouts.give' => ['provide_dm_earning'],
         'admin.money.payouts.sent' => ['account', 'disbursement'],
         'admin.money.payouts.decide' => ['withdraw_list', 'account', 'disbursement'],
@@ -111,7 +111,6 @@ class AdminAccess
     private const CHANGES = [
         '*status*', '*.featured', '*.toggle-*', '*.priority', '*.application', '*.earning',
         'admin.maintenance-mode', 'admin.ramadan-mode', 'admin.landing-page',
-        'admin.item.remove-image', 'admin.item.approved', 'admin.item.deny',
         'admin.campaign.remove-store', 'admin.campaign.store_confirmation', 'admin.flash-sale.publish',
         'admin.store.recommended_store_add', 'admin.store.shuffle_recommended_store',
         'admin.order.offline_payment', 'admin.order.add-delivery-man', 'admin.order.remove-proof-image', 'admin.order.update',

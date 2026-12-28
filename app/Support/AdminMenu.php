@@ -96,13 +96,12 @@ class AdminMenu
         ],
         'products' => [
             'products' => [
-                ['products_all', 'panel:products'],
-                ['products_kind', 'admin.item.list', [], self::BOTH],
-                ['product_add', 'admin.item.add-new', [], self::BOTH],
-                ['low_stock', 'admin.report.stock-report', [], self::GROCERY],
-                ['gallery', 'admin.item.product_gallery', [], self::BOTH, 'product_gallery'],
+                ['products_all', 'admin.products.index'],
+                ['product_add', 'admin.products.pick', ['for' => 'new']],
+                ['~products_store', 'admin.products.pick'],
+                ['~low_stock', 'admin.products.index', ['show' => 'low']],
             ],
-            'approvals' => [['approvals', 'admin.item.approval_list', [], self::BOTH, 'product_approval']],
+            'approvals' => [['approvals', 'admin.products.approvals']],
             'categories' => [
                 ['categories', 'admin.category.add', ['position' => 0], self::BOTH],
                 ['sub_categories', 'admin.category.add', ['position' => 1], self::BOTH],
@@ -299,8 +298,7 @@ class AdminMenu
         'admin.stores.papers*' => 'stores.papers', 'admin.stores.*' => 'stores.stores', 'admin.store.*' => 'stores.stores', 'admin.vet-clinic.*' => 'stores.stores',
         'admin.business-settings.subscriptionackage.*' => 'stores.plans',
         'admin.item.catalog.*' => 'products.catalogue', 'admin.item.feeds.*' => 'products.files', 'admin.*.bulk-*' => 'products.files', 'admin.item.reviews*' => 'products.reviews',
-        'admin.item.approval_list' => 'products.approvals', 'admin.item.requested_item_view' => 'products.approvals',
-        'admin.item.*' => 'products.products', 'admin.transactions.item.*' => 'products.products', 'admin.report.stock-report' => 'products.products',
+        'admin.products.approvals' => 'products.approvals', 'admin.products.*' => 'products.products', 'admin.item.*' => 'products.products',
         'admin.category.*' => 'products.categories', 'admin.cuisine.*' => 'products.categories', 'admin.addon.*' => 'products.categories',
         'admin.unit.*' => 'products.units', 'admin.attribute.*' => 'products.units', 'admin.brand.*' => 'products.units', 'admin.common-condition.*' => 'products.units',
         'admin.users.cashback.*' => 'grow.coupons', 'admin.users.customer.xp.*' => 'grow.xp', 'admin.users.customer.scratch.*' => 'grow.xp',
@@ -463,7 +461,7 @@ class AdminMenu
                 foreach ($pages as $page) {
                     $with = $page[2] ?? [];
                     unset($with['module']);
-                    $fits = $page[1] === $name && !array_filter($with, fn ($value, $key) => (string) ($request->route($key) ?? $request->query($key)) !== (string) $value, ARRAY_FILTER_USE_BOTH);
+                    $fits = $page[1] === $name && !array_filter($with, fn ($value, $key) => !is_scalar($asked = $request->route($key) ?? $request->query($key)) || (string) $asked !== (string) $value, ARRAY_FILTER_USE_BOTH);
                     if ($fits && count($with) > $most) {
                         $best = [$entry, $tab, ltrim($page[0], '~')];
                         $most = count($with);

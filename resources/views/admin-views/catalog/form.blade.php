@@ -168,7 +168,7 @@
                                         </span>
                                     </td>
                                     <td class="text-center">
-                                        <a class="btn action-btn btn--primary btn-outline-primary" href="{{ route('admin.item.edit', $listing->id) }}" title="{{ translate('messages.catalog_edit_price_stock') }}">
+                                        <a class="btn action-btn btn--primary btn-outline-primary" href="{{ route('admin.products.open', $listing->id) }}" title="{{ translate('messages.catalog_edit_price_stock') }}">
                                             <i class="tio-edit"></i>
                                         </a>
                                     </td>

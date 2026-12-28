@@ -16,6 +16,7 @@ use App\Services\ItemApproval;
 use App\Services\StoreMenuService;
 use App\Services\StoreProductAdd;
 use App\Services\StoreProductForm;
+use App\Support\ActingStore;
 use App\Support\StoreOwned;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class ProductFormController extends Controller
     {
         $why = (new StoreProductAdd(Helpers::get_store_data()))->refusal();
 
-        return $why ? to_route('vendor.item.list')->with('panel_said', __("panel.$why")) : $this->page(null);
+        return $why ? redirect(ActingStore::route('list'))->with('panel_said', __("panel.$why")) : $this->page(null);
     }
 
     public function edit(Request $request, $id)
@@ -39,10 +40,15 @@ class ProductFormController extends Controller
         if ($request->boolean('product_gellary')) {
             $why = (new StoreProductAdd($store))->refusal();
 
-            return $why ? to_route('vendor.item.product_gallery')->with('panel_said', __("panel.$why")) : $this->page($this->fromGallery($store, $id), true);
+            return $why ? redirect(ActingStore::route('product_gallery'))->with('panel_said', __("panel.$why")) : $this->page($this->fromGallery($store, $id), true);
         }
         if ($this->mayNotEdit($store)) {
-            return to_route('vendor.item.list')->with('panel_said', __('panel.add_not_allowed'));
+            return redirect(ActingStore::route('list'))->with('panel_said', __('panel.add_not_allowed'));
+        }
+
+        // What waits for approval is approved or refused by Waddy, not changed.
+        if (ActingStore::on() && ($request->boolean('temp_product') || !$this->product(false, $id)->is_approved)) {
+            return redirect(ActingStore::route('pending_item_list'));
         }
 
         return $this->page($this->product($request->boolean('temp_product'), $id));
@@ -58,6 +64,9 @@ class ProductFormController extends Controller
         }
         $gallery = !$id && $request->filled('gallery') ? $this->fromGallery($store, $request->gallery) : null;
         $item = $id ? $this->product(false, $id) : null;
+        if ($item && !$item->is_approved && ActingStore::on()) {
+            return $this->wrong('refused', __('admin.item_waits'));
+        }
         $waiting = $item && $request->boolean('temp') ? TempProduct::withoutGlobalScope('translate')->with('translations')->where('store_id', $store->id)->where('item_id', $item->id)->first() : null;
         $was = $waiting ?? $item ?? $gallery;
         $form = new StoreProductForm($store);
@@ -145,7 +154,7 @@ class ProductFormController extends Controller
         };
 
         return response()->json(['id' => $done['id'], 'waiting' => $done['waiting'], 'message' => __("panel.$said", ['name' => "\u{2068}$name\u{2069}"]),
-            'to' => $done['waiting'] ? route('vendor.item.pending_item_list') : route('vendor.item.view', $done['id'])]);
+            'to' => $done['waiting'] ? ActingStore::route('pending_item_list') : ActingStore::route('view', $done['id'])]);
     }
 
     private function wrong(string $field, string $words, int $status = 422): JsonResponse
@@ -155,7 +164,7 @@ class ProductFormController extends Controller
 
     private function mayNotEdit(Store $store): bool
     {
-        return !$store->item_section && $store->product_uploaad_check === 'commission';
+        return !ActingStore::on() && !$store->item_section && $store->product_uploaad_check === 'commission';
     }
 
     private function product(bool $waiting, $id): Item|TempProduct
@@ -166,9 +175,9 @@ class ProductFormController extends Controller
     /** Products of other stores only where Waddy opened the gallery to all of them. */
     private function fromGallery(Store $store, $id): Item
     {
-        abort_unless((bool) Helpers::get_mail_status('product_gallery'), 404);
+        abort_unless(ActingStore::on() || Helpers::get_mail_status('product_gallery'), 404);
         $items = Item::withoutGlobalScope('translate')->with('translations')->where('is_approved', 1)->where('items.module_id', $store->module_id);
-        if ((int) Helpers::get_mail_status('access_all_products') === 1) {
+        if (ActingStore::on() || (int) Helpers::get_mail_status('access_all_products') === 1) {
             return $items->withoutGlobalScope(StoreScope::class)->findOrFail($id);
         }
 
@@ -193,7 +202,7 @@ class ProductFormController extends Controller
             'store' => $store, 'type' => $store->module->module_type, 'form' => $form, 'start' => $start, 'product' => $product,
             'new' => $new, 'gallery' => $gallery, 'waiting' => $waiting,
             'managed' => !$new && ($waiting ? DB::table('items')->where('id', $product->item_id)->value('catalog_product_id') : $product->catalog_product_id),
-            'action' => $new ? route('vendor.item.form.add') : route('vendor.item.form.save', $waiting ? $product->item_id : $product->id),
+            'action' => $new ? ActingStore::route('form.add') : ActingStore::route('form.save', $waiting ? $product->item_id : $product->id),
             'approval' => $new ? $rules['new'] : $rules['anything'],
             'categories' => StoreProductAdd::categories($store),
             'categoryNow' => $start['category_id'] ? \App\Models\Category::find($start['category_id']) : null,

@@ -18,7 +18,7 @@
         </div>
         <!-- Product details-->
         <div class="details pl-2">
-            <a href="{{ route('admin.item.view', $product->id) }}" class="h3 mb-2 product-title">{{ $product->name }}</a>
+            <a href="{{ route('admin.products.open', $product->id) }}" class="h3 mb-2 product-title">{{ $product->name }}</a>
             @if (isset($product->module_id) && $product->module->module_type == 'food')
             <div class="mb-3 text-dark">
                 <span class="h3 font-weight-normal text-accent mr-1">

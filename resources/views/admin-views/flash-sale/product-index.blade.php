@@ -132,7 +132,7 @@
                                         </span>
                                     </td>
                                     <td class="text-center">
-                                        <a class="media align-items-center" href="{{route('admin.item.view',[$item['item_id']])}}">
+                                        <a class="media align-items-center" href="{{route('admin.products.open',[$item['item_id']])}}">
                                             <img class="avatar avatar-lg mr-3 onerror-image" src="{{ $item->item['image_full_url'] }}"
                                             data-onerror-image="{{asset('public/assets/admin/img/160x160/img2.jpg')}}" alt="{{$item->item->name}} image">
                                             <div class="media-body">

@@ -2352,6 +2352,9 @@ class Helpers
 
     public static function get_store_id()
     {
+        if ($acting = \App\Support\ActingStore::get()) {
+            return $acting->id;
+        }
         if (auth('vendor_employee')->check()) {
             return auth('vendor_employee')->user()->store->id;
         }
@@ -2390,6 +2393,9 @@ class Helpers
 
     public static function get_store_data()
     {
+        if ($acting = \App\Support\ActingStore::get()) {
+            return $acting;
+        }
         if (auth('vendor_employee')->check()) {
             return auth('vendor_employee')->user()->store;
         }

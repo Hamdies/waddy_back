@@ -6,6 +6,7 @@ use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Models\StoreDocument;
+use App\Models\StoreNote;
 use App\Models\StoreHoliday;
 use App\Models\Zone;
 use App\Services\AdminPanel\PaperDesk;
@@ -211,7 +212,7 @@ class StoreDeskController extends Controller
         }
 
         return view('admin-views.stores.show', ['store' => $store, 'tab' => $tab, 'state' => StoreDesk::state($store), 'tabs' => self::tabs($store), 'links' => self::links($store)] + match ($tab) {
-            'overview' => ['numbers' => StoreDesk::overview($store), 'kept' => StoreDesk::kept($store)],
+            'overview' => ['numbers' => StoreDesk::overview($store), 'kept' => StoreDesk::kept($store), 'team' => StoreDesk::team($store), 'notes' => StoreDesk::notes($store)],
             'page' => ['texts' => StoreProfile::texts($store)] + self::map(),
             'hours' => ['week' => StoreHours::week($store->id), 'today' => AppClock::now()->dayOfWeek, 'holidays' => StoreHolidayService::coming($store->id)],
             'settings' => ['config' => $store->storeConfig, 'switches' => StoreSettings::switches($store), 'parts' => StoreSettings::shown($store), 'own' => self::OWN],
@@ -441,6 +442,30 @@ class StoreDeskController extends Controller
     public static function percent(float $value): string
     {
         return rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.') . '%';
+    }
+
+    // ------------------------------------------------------------------- notes
+
+    public function note(Request $request, $store): JsonResponse
+    {
+        $store = self::one($store);
+        $words = is_string($request->input('words')) ? trim($request->input('words')) : '';
+        if ($words === '' || mb_strlen($words) > StoreNote::LONGEST) {
+            return self::wrong($words === '' ? __('admin.note_empty') : __('validation.max.string', ['attribute' => __('admin.note_new'), 'max' => StoreNote::LONGEST]), 'words');
+        }
+        StoreNote::create(['store_id' => $store->id, 'admin_id' => auth('admin')->id(), 'words' => $words]);
+
+        return self::done(__('admin.note_done'));
+    }
+
+    /** Who wrote it, or the main admin. */
+    public function noteGone($store, $note): JsonResponse
+    {
+        $note = StoreNote::where('store_id', self::one($store)->id)->findOrFail($note);
+        abort_unless($note->isOf(auth('admin')->user()), 403);
+        $note->delete();
+
+        return self::done(__('admin.note_gone'));
     }
 
     private static function done(string $message): JsonResponse

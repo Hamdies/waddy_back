@@ -14,14 +14,14 @@
     @else
         @php($zone_name = translate('messages.all'))
     @endif
-    <a href="{{ route('admin.item.list') }}" class="fz-12px font-medium text-006AE5">{{ translate('view_all') }}</a>
+    <a href="{{ route('admin.products.index') }}" class="fz-12px font-medium text-006AE5">{{ translate('view_all') }}</a>
 </div>
 
 <div class="card-body">
     @if (count($top_rated_foods) > 0)
         <div class="rated--products">
             @forelse($top_rated_foods as $key=>$item)
-                <a href="{{ route('admin.item.view', [$item['id']]) }}">
+                <a href="{{ route('admin.products.open', [$item['id']]) }}">
                     <div class="rated-media d-flex align-items-center">
                         <img src="{{ $item['image_full_url'] ?? asset('public/assets/admin/img/100x100/2.png') }}"
                             class="onerror-image"

@@ -19,7 +19,7 @@
         <!-- Product details-->
         <div class="details pl-2 w-0 flex-grow">
             @if ($item_type == 'item')
-                <a href="{{ route('admin.item.view', $product->id) }}"
+                <a href="{{ route('admin.products.open', $product->id) }}"
                     class="h3 mb-2 product-title">{{ $product->name }}</a>
             @else
                 <div class="h3 mb-2 product-title">{{ $product->title }}</div>

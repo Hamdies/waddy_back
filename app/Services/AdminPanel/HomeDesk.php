@@ -8,8 +8,6 @@ use App\Models\DeliveryMan;
 use App\Models\Order;
 use App\Models\Refund;
 use App\Models\Store;
-use App\Models\TempProduct;
-use App\Scopes\StoreScope;
 use App\Services\StoreDocumentService;
 use App\Services\StoreHome;
 use App\Services\StoreOrderBoard;
@@ -63,7 +61,7 @@ class HomeDesk
             AdminAccess::can('admin.users.delivery-man.new') ? $this->riders() : null,
             ...(AdminAccess::can('admin.stores.papers') ? $this->papers() : []),
             AdminAccess::can('admin.stores.show') ? $this->angry() : null,
-            AdminAccess::can('admin.item.approval_list') ? $this->approvals() : null,
+            AdminAccess::can('admin.products.approvals') ? $this->approvals() : null,
             AdminAccess::can('admin.money.payouts') ? $this->payouts() : null,
         ]));
     }
@@ -261,11 +259,11 @@ class HomeDesk
 
     private function approvals(): ?array
     {
-        $new = TempProduct::withoutGlobalScope(StoreScope::class)->where('is_rejected', 0)->orderBy('id');
+        $new = ApprovalDesk::waiting()->orderBy('id');
         $count = (clone $new)->count();
 
         return $count ? self::line('approvals', 'products', '', __('admin.need_approvals', ['count' => $count]), self::names($new->limit(self::NAMED)->get()->pluck('name'), $count),
-            ['text' => __('admin.need_check'), 'url' => route('admin.item.approval_list')]) : null;
+            ['text' => __('admin.need_check'), 'url' => route('admin.products.approvals')]) : null;
     }
 
     private function payouts(): ?array

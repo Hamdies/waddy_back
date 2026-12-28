@@ -7,6 +7,7 @@ use App\Models\CatalogProduct;
 use App\Models\Category;
 use App\Models\Item;
 use App\Models\Store;
+use App\Support\ActingStore;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +34,7 @@ class StoreProductAdd
     {
         return match (true) {
             $this->store->store_business_model === 'unsubscribed', $this->store->store_business_model === 'subscription' && !$this->store->store_sub => 'add_no_plan',
-            !$this->store->item_section => $this->store->store_business_model === 'commission' ? 'add_not_allowed' : 'add_plan_full',
+            !$this->store->item_section && !ActingStore::on() => $this->store->store_business_model === 'commission' ? 'add_not_allowed' : 'add_plan_full',
             default => null,
         };
     }

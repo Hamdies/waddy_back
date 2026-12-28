@@ -34,7 +34,7 @@ class AdminStoresTest extends VendorApiTestCase
         'stores' => ['active', 'busy_extra_minutes', 'busy_until', 'paused_until', 'comission', 'reviews_section', 'pos_system', 'featured', 'minimum_order', 'delivery', 'take_away', 'veg', 'non_veg', 'cutlery', 'free_delivery', 'gst', 'order_place_to_schedule_interval',
             'minimum_shipping_charge', 'per_km_shipping_charge', 'maximum_shipping_charge', 'announcement', 'announcement_message', 'address', 'cover_photo', 'meta_title', 'meta_description', 'meta_image', 'active_offers', 'push_prefs', 'latitude', 'longitude', 'tin', 'tin_expire_date', 'tin_certificate_image', 'rating'],
         'store_configs' => ['halal_tag_status', 'extra_packaging_status', 'extra_packaging_amount', 'minimum_stock_for_warning'],
-        'vendors' => ['password', 'l_name', 'bank_name', 'branch', 'holder_name', 'account_no', 'firebase_token', 'image'], 'vendor_employees' => ['auth_token', 'status', 'store_id'], 'zones' => ['display_name', 'coordinates'], 'modules' => ['variant'],
+        'vendors' => ['password', 'l_name', 'bank_name', 'branch', 'holder_name', 'account_no', 'firebase_token', 'image'], 'vendor_employees' => ['auth_token', 'status', 'store_id', 'f_name', 'l_name', 'phone', 'employee_role_id'], 'zones' => ['display_name', 'coordinates'], 'modules' => ['variant'],
         'delivery_men' => ['application_status', 'active', 'fcm_token', 'type'], 'store_notification_settings' => ['title', 'sub_title', 'module_type'],
     ];
 
@@ -57,6 +57,8 @@ class AdminStoresTest extends VendorApiTestCase
                 Schema::hasColumn($table, $column) || Schema::table($table, fn ($t) => $t->string($column)->nullable());
             }
         }
+        (require database_path('migrations/2027_01_01_000001_create_store_notes_table.php'))->up();
+        Schema::create('employee_roles', fn ($t) => [$t->id(), $t->string('name')->nullable(), $t->string('store_id')->nullable(), $t->string('modules')->nullable(), $t->timestamps()]);
         // A zone is from one longitude to another here.
         DB::table('zones')->update(['coordinates' => '31,32']);
         DB::table('zones')->insert(['id' => 2, 'name' => 'Far', 'status' => 1, 'coordinates' => '32,33']);
@@ -432,6 +434,31 @@ class AdminStoresTest extends VendorApiTestCase
         $this->assertSame([2], DB::table('stores')->pluck('id')->all());
         $this->assertNull(DB::table('vendors')->find(1));
         $this->assertSame(1, DB::table('orders')->count());
+    }
+
+    // --------------------------------------------------------- its team, our notes
+
+    public function test_the_page_names_who_works_there(): void
+    {
+        $this->get('/admin/stores/1')->assertOk()->assertSee(__('admin.store_team_none'));
+        DB::table('employee_roles')->insert(['id' => 5, 'name' => 'Cashier', 'store_id' => 1]);
+        DB::table('vendor_employees')->insert([['f_name' => 'Mona', 'l_name' => 'Ali', 'phone' => '0111', 'store_id' => 1, 'employee_role_id' => 5, 'status' => 1, 'last_active_at' => now()], ['f_name' => 'Not', 'l_name' => 'Ours', 'phone' => '0222', 'store_id' => 2, 'employee_role_id' => 5, 'status' => 1, 'last_active_at' => null]]);
+        $this->get('/admin/stores/1')->assertOk()->assertSee('Mona Ali')->assertSee('Cashier')->assertSee(__('panel.team_is_active'))->assertDontSee('Not Ours');
+    }
+
+    public function test_notes_are_for_waddy_and_deleted_by_who_wrote_them(): void
+    {
+        $this->as(2)->send(1, 'notes', ['words' => '  '])->assertStatus(422)->assertJson(['message' => __('admin.note_empty')]);
+        $this->send(1, 'notes', ['words' => str_repeat('x', 2001)])->assertStatus(422);
+        $this->send(1, 'notes', ['words' => 'Calls <b>before</b> noon'])->assertOk();
+        $this->get('/admin/stores/1')->assertOk()->assertSee('Calls <b>before</b> noon')->assertSee('Admin2 X')->assertSee('/notes/1', false);
+        // Somebody else reads it but cannot delete it; it is not another store's either.
+        $this->as(4)->get('/admin/stores/1')->assertSee('Calls <b>before</b> noon')->assertDontSee('/notes/1', false);
+        $this->send(1, 'notes/1', [], 'DELETE')->assertStatus(403);
+        $this->send(2, 'notes', ['words' => 'x'])->assertNotFound();
+        $this->as(1)->send(2, 'notes/1', [], 'DELETE')->assertNotFound();
+        $this->send(1, 'notes/1', [], 'DELETE')->assertOk();
+        $this->assertSame(0, DB::table('store_notes')->count());
     }
 
     // ------------------------------------------------------------ who may what

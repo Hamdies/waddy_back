@@ -562,7 +562,7 @@
                                                             </div>
                                                         @else
                                                             <a class="avatar avatar-xl mr-3"
-                                                               href="{{ route('admin.item.view', [$detail->item['id'],'module_id' => $order->module_id]) }}">
+                                                               href="{{ route('admin.products.open', [$detail->item['id'],'module_id' => $order->module_id]) }}">
                                                                 <img class="img-fluid rounded aspect-ratio-1 onerror-image"
                                                                      src="{{ $product?->image_full_url ?? asset('public/assets/admin/img/100x100/2.png') }}"
                                                                      data-onerror-image="{{ asset('public/assets/admin/img/100x100/2.png') }}"
