@@ -140,7 +140,8 @@ class OrderComplaintService
                 $amount = (float) $refund->refund_amount;
                 $base = max(0.01, self::itemsPaid($order));
                 $share = min(1, $amount / $base);
-                $storeCut = min($amount, round((float) $transaction->store_amount * $share, 2));
+                // The delivery fee is Waddy's to give back, unless the store has its own riders.
+                $storeCut = self::isDelivery($refund) ? ($order->store->sub_self_delivery ? $amount : 0.0) : min($amount, round((float) $transaction->store_amount * $share, 2));
                 $adminCut = round($amount - $storeCut, 2);
 
                 $adminWallet = AdminWallet::firstOrNew(['admin_id' => Admin::where('role_id', 1)->first()->id]);
@@ -191,6 +192,12 @@ class OrderComplaintService
         return ['ok' => true, 'message' => translate('Refund approved. The store pays its share of these items'), 'manual' => $method === 'manual'];
     }
 
+    /** The delivery fee given back by Waddy, not products. */
+    public static function isDelivery(Refund $refund): bool
+    {
+        return ($refund->items[0]['kind'] ?? null) === 'delivery';
+    }
+
     /** Card when asked and possible (rest to the wallet), else the wallet, else manual. */
     private static function payCustomer(Order $order, Refund $refund, float $amount): string
     {
@@ -207,7 +214,8 @@ class OrderComplaintService
                 return 'card';
             }
         }
-        if ($walletOn) {
+        // A guest has no wallet: their number can be that of somebody else's account.
+        if ($walletOn && !$order->is_guest) {
             CustomerLogic::create_wallet_transaction($order->user_id, $amount, 'order_refund', $order->id);
             return 'wallet';
         }
@@ -222,7 +230,7 @@ class OrderComplaintService
 
     private static function tellCustomer(Order $order, bool $approved): void
     {
-        $token = $order->customer?->cm_firebase_token;
+        $token = $order->is_guest ? null : $order->customer?->cm_firebase_token;
         if (!$token) {
             return;
         }

@@ -1,0 +1,1 @@
+<ol class="od-steps ao-history">@foreach ($history as $row)<li><span>{{ $row['what'] }}@if ($row['who']) <small dir="auto">{{ $row['who'] }}</small>@endif @if ($row['why'])<small class="ao-why" dir="auto">{{ $row['why'] }}</small>@endif</span><time>{{ $row['at'] }}</time></li>@endforeach</ol>

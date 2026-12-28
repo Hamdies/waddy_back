@@ -3,7 +3,7 @@
 namespace App\Services\AdminPanel;
 
 use App\Models\DeliveryHistory;
-use App\Services\AdminPanel\Resources\OrdersResource;
+use App\Models\Order;
 use App\Services\OrderRescueService;
 use Carbon\Carbon;
 use Illuminate\Database\Query\Builder;
@@ -26,9 +26,6 @@ class LiveOps
         'picked_up' => 'onway',
         'delivered' => 'delivered',
     ];
-
-    /** Classic status that moves an order into the next column. */
-    private const ADVANCE = ['placed' => 'confirmed', 'preparing' => 'handover', 'pickup' => 'picked_up', 'onway' => 'delivered'];
 
     private static function orders(?int $zone): Builder
     {
@@ -161,6 +158,14 @@ class LiveOps
                     'load' => round($load, 2),
                 ];
             })->all();
+    }
+
+    /** The zones as lines on the order board's map: these change rarely, so the page gets them once. */
+    public static function outlines(): array
+    {
+        return DB::table('zones')->where('status', 1)->when(Scope::adminZone(), fn ($q, $zone) => $q->where('id', $zone))
+            ->get(['name', 'display_name', DB::raw('ST_AsText(coordinates) as wkt')])
+            ->map(fn ($zone) => ['name' => $zone->display_name ?: $zone->name, 'ring' => self::ring($zone->wkt)])->filter(fn ($zone) => $zone['ring'])->values()->all();
     }
 
     /** POLYGON((lng lat, …)) → [[lat, lng], …] */
@@ -326,19 +331,17 @@ class LiveOps
 
     public static function advance(int $orderId): array
     {
-        $raw = DB::table('orders')->where('id', $orderId)->value('order_status');
-        $next = self::ADVANCE[self::STAGE_OF[$raw] ?? ''] ?? null;
-        if (!$next) {
-            return ['ok' => false, 'message' => translate('messages.you_can_not_change_the_status_of_a_completed_order')];
-        }
-        return app(OrdersResource::class)->setStatus($orderId, $next);
+        $order = Order::StoreOrder()->with('store')->find($orderId);
+        $step = $order?->store ? OrderBoard::next($order) : null;
+
+        return OrderSteps::step($orderId, $step === 'give' ? 'picked' : (string) $step, (string) $order?->order_status);
     }
 
     /** Assigns the nearest idle courier (by last fix) to the order's store. */
     public static function assign(int $orderId, bool $reassign): array
     {
         $order = DB::table('orders as o')->join('stores as s', 's.id', '=', 'o.store_id')->where('o.id', $orderId)
-            ->first(['o.id', 'o.delivery_man_id', 's.zone_id', 's.latitude', 's.longitude']);
+            ->first(['o.id', 'o.order_status', 'o.delivery_man_id', 's.zone_id', 's.latitude', 's.longitude']);
         if (!$order) {
             return ['ok' => false, 'message' => translate('messages.order_not_found')];
         }
@@ -350,7 +353,7 @@ class LiveOps
         if (!$idle) {
             return ['ok' => false, 'message' => 'No free riders nearby'];
         }
-        $result = app(OrdersResource::class)->assign($orderId, $idle['id']);
+        $result = OrderSteps::give($orderId, $idle['id'], $order->order_status);
         return $result['ok'] ? ['ok' => true, 'message' => 'Assigned to ' . $idle['name']] : $result;
     }
 }

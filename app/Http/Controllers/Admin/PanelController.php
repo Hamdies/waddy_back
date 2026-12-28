@@ -32,6 +32,7 @@ class PanelController extends Controller
             'boot' => [
                 'section' => $section,
                 'title' => AdminMenu::title(),
+                'status' => is_string(request('status')) ? request('status') : null,
                 'resources' => Panel::config(),
                 'settings' => Panel::allowed('settings') ? ['groups' => Settings::groups()] : null,
                 'race' => Panel::allowed('spots') ? ['groups' => Settings::raceGroups()] : null,

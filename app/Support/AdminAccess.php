@@ -76,6 +76,10 @@ class AdminAccess
 
         // Orders.
         'admin.order.*' => ['order'],
+        // Finance reads an order from its reports; what changes one needs the order permission.
+        'admin.orders.show' => ['order', 'report'],
+        'admin.orders.receipt' => ['order', 'report'],
+        'admin.orders.*' => ['order'],
         'admin.dispatch.dashboard' => ['order'],
 
         // Money.

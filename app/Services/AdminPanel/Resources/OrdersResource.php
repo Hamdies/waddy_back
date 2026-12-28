@@ -2,13 +2,11 @@
 
 namespace App\Services\AdminPanel\Resources;
 
-use App\Http\Controllers\Admin\OrderController;
-use App\Models\BusinessSetting;
 use App\Models\Refund;
 use App\Models\Store;
 use App\Models\User;
-use App\Services\AdminPanel\ClassicAction;
 use App\Services\AdminPanel\Images;
+use App\Services\AdminPanel\OrderSteps;
 use App\Services\AdminPanel\Resource;
 use App\Services\AdminPanel\Scope;
 use Illuminate\Database\Query\Builder;
@@ -185,7 +183,7 @@ class OrdersResource extends Resource
 
     protected function classicUrl(array $row): ?string
     {
-        return route('admin.order.details', ['id' => $row['id']]);
+        return route('admin.orders.show', $row['id']);
     }
 
     /** Minutes past the estimated delivery time, for orders still on their way to the customer. */
@@ -198,62 +196,33 @@ class OrdersResource extends Resource
         return $late > 0 ? $late : null;
     }
 
-    /** The next step in the classic flow, as the action dispatch would take it. */
+    /** The next step, as on the order board. */
     private const NEXT = [
-        'pending' => ['confirmed', 'Confirm order', 'تأكيد الطلب'],
-        'accepted' => ['handover', 'Ready for pickup', 'جاهز للاستلام'],
-        'confirmed' => ['handover', 'Ready for pickup', 'جاهز للاستلام'],
-        'processing' => ['handover', 'Ready for pickup', 'جاهز للاستلام'],
-        'handover' => ['picked_up', 'Mark picked up', 'تم الاستلام'],
-        'picked_up' => ['delivered', 'Mark delivered', 'تم التوصيل'],
+        'pending' => ['accept', 'Accept for the store', 'اقبل بدل المتجر'],
+        'accepted' => ['accept', 'Start preparing', 'ابدأ التجهيز'],
+        'confirmed' => ['accept', 'Start preparing', 'ابدأ التجهيز'],
+        'processing' => ['ready', 'Mark as ready', 'جاهز'],
+        'handover' => ['picked', 'Rider has it', 'مع المندوب'],
+        'picked_up' => ['done', 'Delivered', 'تم التوصيل'],
     ];
 
     protected function actions(): array
     {
         $advance = [];
-        foreach (self::NEXT as $from => [$to, $en, $ar]) {
+        foreach (self::NEXT as $from => [$step, $en, $ar]) {
             $advance[] = ['key' => 'to_' . $from, 'label' => self::L($en, $ar), 'tone' => 'primary',
-                'when' => fn ($x) => $x['raw_status'] === $from,
-                'run' => fn ($x) => $this->setStatus($x['id'], $to)];
+                'when' => fn ($x) => $x['raw_status'] === $from && ($step !== 'picked' || $x['courier_id']),
+                'run' => fn ($x) => OrderSteps::step($x['id'], $step, $from)];
         }
         return [...$advance,
-            ['key' => 'refund', 'label' => self::L('Issue refund', 'استرداد المبلغ'), 'tone' => 'danger',
-                'when' => fn ($x) => $x['status'] === 'delivered' && !$x['refunded_items'],
-                'run' => function ($x) {
-                    if (BusinessSetting::where('key', 'refund_active_status')->value('value') != 1) {
-                        return self::fail(translate('Refund Option is not active. Please active it from Refund Settings'));
-                    }
-                    return $this->setStatus($x['id'], 'refunded');
-                }],
-            // OD-2: the customer's complaint. Approving refunds the picked items
-            // (or the whole order) and the store pays its share.
+            // Giving money back is on the order's own page, where the amount is chosen and seen.
             ['key' => 'approve_refund', 'label' => self::L('Approve refund', 'قبول الاسترداد'), 'tone' => 'primary',
                 'when' => fn ($x) => $x['status'] === 'refundreq',
-                'run' => function ($x) {
-                    if (BusinessSetting::where('key', 'refund_active_status')->value('value') != 1) {
-                        return self::fail(translate('Refund Option is not active. Please active it from Refund Settings'));
-                    }
-                    return $this->setStatus($x['id'], 'refunded');
-                }],
+                'run' => fn ($x) => OrderSteps::decide($x['id'], true, null, 'refund_requested')],
             ['key' => 'reject_refund', 'label' => self::L('Reject complaint', 'رفض الشكوى'), 'tone' => 'danger',
                 'when' => fn ($x) => $x['status'] === 'refundreq',
-                'run' => fn ($x) => ClassicAction::run(OrderController::class, 'order_refund_rejection', ['order_id' => $x['id']], [], 'POST')],
-            ['key' => 'cancel', 'label' => self::L('Cancel', 'إلغاء'), 'tone' => 'danger',
-                'when' => fn ($x) => in_array($x['status'], self::ACTIVE, true),
-                'run' => fn ($x) => $this->setStatus($x['id'], 'canceled', ['reason' => 'Canceled by admin']),
-            ],
+                'run' => fn ($x) => OrderSteps::decide($x['id'], false, null, 'refund_requested')],
         ];
-    }
-
-    /** Moves an order through the classic status flow (stock, wallet, pushes). */
-    public function setStatus(int $id, string $status, array $extra = []): array
-    {
-        return ClassicAction::run(OrderController::class, 'status', ['id' => $id, 'order_status' => $status] + $extra, [], 'GET');
-    }
-
-    public function assign(int $id, int $courierId): array
-    {
-        return ClassicAction::run(OrderController::class, 'add_delivery_man', [], ['order_id' => $id, 'delivery_man_id' => $courierId], 'GET');
     }
 
     public function update(int|string $id, array $data): array
@@ -263,6 +232,6 @@ class OrdersResource extends Resource
         if (!$row || !$courier || $courier === (int) $row['courier_id']) {
             return self::ok(translate('messages.updated_successfully'));
         }
-        return $this->assign((int) $id, $courier);
+        return OrderSteps::give((int) $id, $courier, $row['raw_status']);
     }
 }

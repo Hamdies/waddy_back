@@ -26,7 +26,7 @@ class ClassicAction
     public static function run(string $controller, string $method, array $input = [], array $params = [], string $httpMethod = 'POST'): array
     {
         $original = app('request');
-        $request = Request::create($original->url(), $httpMethod, $input);
+        $request = Request::create($original->url(), $httpMethod, $input, [], $httpMethod === 'GET' ? [] : $original->allFiles());
         $request->setLaravelSession($original->session());
         $request->setUserResolver($original->getUserResolver());
         $request->headers->set('referer', $original->headers->get('referer', url('/admin/panel')));

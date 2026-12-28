@@ -21,7 +21,7 @@
     // On a phone the bar holds four entries, and the rest are under More.
     $wdMain = array_slice(array_values(array_filter(['home', 'orders', 'stores', 'money', 'products', 'people', 'grow', 'settings'], fn ($key) => isset($wdMenu[$key]))), 0, count($wdMenu) > 5 ? 4 : 5);
     $wdMay = fn ($route) => AdminAccess::can($route);
-    $wdOrders = $wdMay('admin.order.list');
+    $wdOrders = $wdMay('admin.orders.board');
     $wdConfig = [
         'csrf' => csrf_token(),
         'said' => session('panel_said'),
@@ -30,7 +30,7 @@
         'counts' => route('admin.frame.counts'),
         'who' => $wdUser->id,
         'orders' => $wdOrders,
-        'live' => request()->routeIs('admin.panel.live'),
+        'live' => request()->routeIs('admin.orders.board', 'admin.panel.live'),
         'sound' => $wdOrders && \App\CentralLogics\Helpers::get_business_settings('admin_order_notification', false) ? VendorDesign::asset('sounds/bell.mp3') : null,
         'text' => ['failed' => __('panel.failed'), 'noFile' => __('panel.no_file'), 'liveOne' => __('admin.live_orders_one'), 'live' => __('admin.live_orders'), 'waiting' => __('admin.waiting')],
     ];
@@ -65,7 +65,7 @@
 <div class="wd-top">
     <div class="wd-bar">
         @if ($wdOrders)
-            <a class="wd-status" id="wd-live" data-tone="on" href="{{ route('admin.panel.live') }}"><span class="wd-dot"></span><span id="wd-live-label">{{ __('admin.tab_live') }}</span></a>
+            <a class="wd-status" id="wd-live" data-tone="on" href="{{ route('admin.orders.board') }}"><span class="wd-dot"></span><span id="wd-live-label">{{ __('admin.tab_live') }}</span></a>
         @endif
         <button type="button" class="wd-find" id="wd-find">{{ $wdIcon('search') }}<span>{{ __('admin.search') }}</span><kbd dir="ltr">Ctrl K</kbd></button>
         <div class="wd-tools">
@@ -117,7 +117,7 @@
     </div>
 @endif
 
-<div class="wd-corner"><div class="wd-new" id="wd-new" role="alert" hidden>{{ $wdIcon('bag') }}<b>{{ __('admin.new_order') }}</b><a href="{{ route('admin.panel.live') }}">{{ __('panel.new_order_open') }}</a><button type="button" aria-label="{{ __('panel.close') }}">{{ $wdIcon('close') }}</button></div></div>
+<div class="wd-corner"><div class="wd-new" id="wd-new" role="alert" hidden>{{ $wdIcon('bag') }}<b>{{ __('admin.new_order') }}</b><a href="{{ route('admin.orders.board') }}">{{ __('panel.new_order_open') }}</a><button type="button" aria-label="{{ __('panel.close') }}">{{ $wdIcon('close') }}</button></div></div>
 <div class="wd-toast" id="wd-toast" role="status" popover="manual" hidden></div>
 
 <dialog class="wd-dialog" id="wd-search" aria-label="{{ __('panel.search') }}">

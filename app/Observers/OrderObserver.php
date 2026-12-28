@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Models\Order;
 use App\Models\OrderReference;
+use App\Models\OrderStatusLog;
 use App\Models\User;
 use App\Services\XpService;
 use App\Services\ChallengeService;
@@ -12,6 +13,7 @@ use App\Services\StorePushService;
 use App\Services\StoreRealtime;
 use App\Services\EstimatedDeliveryService;
 use App\Services\LateApologyService;
+use App\Support\WhoActs;
 use Illuminate\Support\Facades\Log;
 
 class OrderObserver
@@ -67,6 +69,13 @@ class OrderObserver
         if (!$order->isDirty('order_status')) {
             return;
         }
+
+        // Who did it, for the order's history (AD-2). Here because the apps, the store and Waddy all come by.
+        rescue(function () use ($order) {
+            [$who, $id] = WhoActs::now();
+            OrderStatusLog::logStatusChange($order, (string) $order->getOriginal('order_status'), $order->order_status, $who, $id,
+                $order->order_status === 'canceled' && $order->cancellation_reason ? mb_substr($order->cancellation_reason, 0, 250) : null);
+        }, null, false);
 
         // The store's other phones stop ringing once someone dealt with it
         // (SB-1). Here, not in the controllers: admin, the web panel, the

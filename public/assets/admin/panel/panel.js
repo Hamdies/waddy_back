@@ -824,6 +824,7 @@
   var preset = store.get('preset', '').split(':'); // the filter of the link that led here
   store.set('preset', '');
   if (preset[1] && preset[0] === S.sec) S.fStatus = [preset[1]];
+  if (BOOT.status) S.fStatus = [BOOT.status];
   // Back/forward and pasted links: follow the hash when it differs from the page shown.
   window.addEventListener('hashchange', function () {
     var h = readHash();

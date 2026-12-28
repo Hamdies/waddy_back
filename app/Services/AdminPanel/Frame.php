@@ -32,10 +32,10 @@ class Frame
         $orders = Panel::allowed('orders');
 
         return [
-            'live' => $of('orders', 'new', 'preparing', 'onway'),
+            'live' => $orders ? OrderBoard::current()->count() : 0,
             'latest' => $orders ? (int) Order::StoreOrder()->max('id') : 0,
             'refunds' => $of('orders', 'refundreq'),
-            'transfers' => $can('admin.order.offline_verification_list', fn () => Order::whereHas('offline_payments', fn ($q) => $q->where('status', 'pending'))->count()),
+            'transfers' => $can('admin.orders.transfers', fn () => Order::StoreOrder()->whereHas('offline_payments', fn ($q) => $q->where('status', 'pending'))->count()),
             'applications' => $of('merchants', 'pending'),
             'papers' => $of('verification', 'pending'),
             'approvals' => $can('admin.item.approval_list', fn () => TempProduct::withoutGlobalScope(StoreScope::class)->where('is_rejected', 0)->count()),
@@ -68,7 +68,7 @@ class Frame
 
     private static function orders(?string $number, ?string $phone, array $words): array
     {
-        if (!AdminAccess::can('admin.order.details')) {
+        if (!AdminAccess::can('admin.orders.show')) {
             return [];
         }
 
@@ -86,7 +86,7 @@ class Frame
             })
             ->orderByDesc('orders.id')->limit(self::SHOWN)->get()
             ->map(fn (Order $order) => [
-                'icon' => 'orders', 'url' => route('admin.order.details', $order->id),
+                'icon' => 'orders', 'url' => route('admin.orders.show', $order->id),
                 'text' => "\u{2068}#$order->id\u{2069} \u{2068}" . ($order->store?->name ?? '') . "\u{2069}",
                 'about' => __('panel.state_' . (StoreFind::STATES[$order->order_status] ?? 'new')),
             ])->all();

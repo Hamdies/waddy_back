@@ -29,6 +29,8 @@ class AdminMenu
      */
     /** What else a page is searched by, in both languages: the settings that are on it. */
     public const WORDS = [
+        'board' => 'live preparing ready on the way dispatch late no rider مباشر توزيع متأخر بدون مندوب',
+        'refunds' => 'complaint money back شكوى شكاوى استرجاع',
         'business' => 'commission currency logo company country address time zone maintenance ramadan free delivery extra charge tax عمولة العمولة عملة العملة شعار الشركة العنوان التوقيت صيانة رمضان توصيل مجاني',
         'set_order' => 'cancel cancellation reasons scheduled handover code prescription إلغاء أسباب الإلغاء مجدول كود التسليم',
         'set_store' => 'approval registration gallery reviews reply موافقة تسجيل المتاجر الرد',
@@ -58,26 +60,16 @@ class AdminMenu
         ],
         'orders' => [
             'live' => [
+                ['board', 'admin.orders.board'],
                 ['map', 'admin.panel.live'],
-                ['no_rider', 'admin.dispatch.list', ['module' => '{module}', 'status' => 'searching_for_deliverymen'], self::BOTH],
-                ['with_rider', 'admin.dispatch.list', ['module' => '{module}', 'status' => 'on_going'], self::BOTH],
-                ['~dispatch', 'admin.dispatch.dashboard'],
+                ['~orders_later', 'admin.orders.open', ['which' => 'later']],
+                ['~orders_old', 'admin.orders.open', ['which' => 'old']],
             ],
             'history' => [
                 ['orders_all', 'panel:orders'],
-                ['orders_kind', 'admin.order.list', ['status' => 'all'], self::BOTH],
-                ['orders_new', 'admin.order.list', ['status' => 'pending'], self::BOTH],
-                ['orders_accepted', 'admin.order.list', ['status' => 'accepted'], self::BOTH],
-                ['orders_preparing', 'admin.order.list', ['status' => 'processing'], self::BOTH],
-                ['orders_way', 'admin.order.list', ['status' => 'item_on_the_way'], self::BOTH],
-                ['orders_delivered', 'admin.order.list', ['status' => 'delivered'], self::BOTH],
-                ['orders_canceled', 'admin.order.list', ['status' => 'canceled'], self::BOTH],
-                ['orders_failed', 'admin.order.list', ['status' => 'failed'], self::BOTH],
-                ['orders_refunded', 'admin.order.list', ['status' => 'refunded'], self::BOTH],
-                ['orders_scheduled', 'admin.order.list', ['status' => 'scheduled'], self::BOTH],
             ],
-            'refunds' => [['refunds', 'admin.refund.refund_attr', ['status' => 'requested'], self::BOTH]],
-            'transfers' => [['transfers', 'admin.order.offline_verification_list', ['status' => 'all'], self::BOTH, 'offline_payment_status']],
+            'refunds' => [['refunds', 'admin.orders.refunds']],
+            'transfers' => [['transfers', 'admin.orders.transfers', [], [], 'offline_payment_status']],
             'order_add' => [['order_add', 'admin.pos.index', [], self::BOTH]],
         ],
         'stores' => [
@@ -306,7 +298,7 @@ class AdminMenu
     private const PLACES = [
         'admin.dashboard' => 'home.today',
         'admin.panel.live' => 'orders.live', 'admin.dispatch.*' => 'orders.live',
-        'admin.refund.*' => 'orders.refunds', 'admin.order.offline*' => 'orders.transfers', 'admin.pos.*' => 'orders.order_add',
+        'admin.orders.*' => 'orders.live', 'admin.refund.*' => 'orders.refunds', 'admin.order.offline*' => 'orders.transfers', 'admin.pos.*' => 'orders.order_add',
         'admin.order.*' => 'orders.history', 'admin.transactions.order.*' => 'orders.history',
         'admin.store.pending-requests' => 'stores.applications', 'admin.store.deny-requests' => 'stores.applications',
         'admin.store.withdraw*' => 'money.payouts', 'admin.store.*' => 'stores.stores', 'admin.vet-clinic.*' => 'stores.stores',

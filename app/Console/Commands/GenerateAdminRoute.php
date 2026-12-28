@@ -296,8 +296,6 @@ class GenerateAdminRoute extends Command
     private function manualyAddedBladePath($formattedRoutes): array
     {
         $array = [
-            'admin-views.order.offline_verification_list' => ['admin/order/offline/payment/list/all'],
-            'admin-views.order.list' => ['admin/refund/requested'],
             'admin-views.zone.index' => ['admin/business-settings/zone'],
             'admin-views.category.index' => ['admin/category/add?position=0'],
             'admin-views.category.sub-index' => ['admin/category/add?position=1'],

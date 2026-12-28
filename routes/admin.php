@@ -303,10 +303,32 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         Route::post('order/card-refund/{id}/retry', 'OrderController@card_refund_retry')->name('order.card-refund.retry');
         Route::post('order/card-refund/{id}/wallet', 'OrderController@card_refund_wallet')->name('order.card-refund.wallet');
         Route::get('order/offline-payment', 'OrderController@offline_payment')->name('order.offline_payment');
+        // Orders (AD-2): the board of all stores, one order, refunds and complaints, bank transfers.
+        Route::group(['prefix' => 'orders', 'as' => 'orders.'], function () {
+            Route::get('/', 'OrderDeskController@board')->name('board');
+            Route::get('data', 'OrderDeskController@data')->name('data');
+            Route::get('refunds', 'OrderDeskController@refunds')->name('refunds');
+            Route::get('transfers', 'OrderDeskController@transfers')->name('transfers');
+            Route::get('open/{which}', 'OrderDeskController@open')->name('open');
+            Route::get('{id}', 'OrderDeskController@show')->name('show')->whereNumber('id');
+            Route::get('{id}/panel', 'OrderDeskController@panel')->name('panel')->whereNumber('id');
+            Route::get('{id}/receipt', 'OrderDeskController@receipt')->name('receipt')->whereNumber('id');
+            Route::post('{id}/step', 'OrderDeskController@step')->name('step');
+            Route::post('{id}/give', 'OrderDeskController@give')->name('give');
+            Route::post('{id}/refund', 'OrderDeskController@refund')->name('refund');
+            Route::post('{id}/decide', 'OrderDeskController@decide')->name('decide');
+            Route::post('{id}/transfer', 'OrderDeskController@transfer')->name('transfer');
+            Route::post('{id}/address', 'OrderDeskController@address')->name('address');
+            Route::post('{id}/reference', 'OrderDeskController@reference')->name('reference');
+            Route::post('{id}/proof', 'OrderDeskController@proof')->name('proof');
+            Route::post('{id}/proof/remove', 'OrderDeskController@removeProof')->name('proof.remove');
+            Route::post('card-refund/{id}', 'OrderDeskController@card')->name('card');
+            Route::post('pause/{store}', 'OrderDeskController@pause')->name('pause');
+        });
         Route::group(['prefix' => 'order', 'as' => 'order.', 'middleware' => ['module:order']], function () {
-            Route::get('list/{status}', 'OrderController@list')->name('list');
+            Route::get('list/{status}', 'OrderDeskController@old')->name('list');
             Route::get('details/{id}', 'OrderController@details')->name('details');
-            Route::get('all-details/{id}', 'OrderController@all_details')->name('all-details');
+            Route::get('all-details/{id}', 'OrderController@details')->name('all-details');
             // Q-5: why this order has (no) rider, loaded on demand.
             Route::get('dispatch-explain/{id}', 'OrderController@dispatch_explain')->name('dispatch-explain');
 
@@ -333,7 +355,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('quick-view-cart-item', 'OrderController@quick_view_cart_item')->name('quick-view-cart-item');
             Route::get('export-orders/{file_type}/{status}/{type}', 'OrderController@export_orders')->name('export');
 
-            Route::get('offline/payment/list/{status}', 'OrderController@offline_verification_list')->name('offline_verification_list');
+            Route::get('offline/payment/list/{status}', 'OrderDeskController@old')->name('offline_verification_list');
 
         });
         // Refund
@@ -345,7 +367,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::put('reason_edit/', 'OrderController@reason_edit')->name('reason_edit');
             Route::delete('reason_delete/{id}', 'OrderController@reason_delete')->name('reason_delete');
             Route::put('order_refund_rejection/', 'OrderController@order_refund_rejection')->name('order_refund_rejection');
-            Route::get('/{status}', 'OrderController@list')->name('refund_attr');
+            Route::get('/{status}', 'OrderDeskController@old')->name('refund_attr');
         });
 
 
@@ -660,9 +682,9 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         });
 
         Route::group(['prefix' => 'dispatch', 'as' => 'dispatch.'], function () {
-            Route::get('/', 'DashboardController@dispatch_dashboard')->name('dashboard');
+            Route::get('/', 'OrderDeskController@old')->name('dashboard');
             Route::group(['middleware' => ['module:order']], function () {
-                Route::get('list/{module?}/{status?}', 'OrderController@dispatch_list')->name('list');
+                Route::get('list/{module?}/{status?}', 'OrderDeskController@old')->name('list');
                 Route::get('parcel/list/{module?}/{status?}', 'ParcelController@parcel_dispatch_list')->name('parcel.list');
                 Route::get('order/details/{id}', 'OrderController@details')->name('order.details');
                 Route::get('order/generate-invoice/{id}', 'OrderController@generate_invoice')->name('order.generate-invoice');

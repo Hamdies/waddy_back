@@ -1876,7 +1876,7 @@
                                 </label>
                                 <div class="col-md-10 js-form-message">
                                     <input type="text" class="form-control" name="address_type"
-                                           value="{{ $address['address_type'] }}" required>
+                                           value="{{ $address['address_type'] ?? '' }}" required>
                                 </div>
                             </div>
                             <div class="row mb-3">

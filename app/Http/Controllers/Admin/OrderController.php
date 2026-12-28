@@ -49,184 +49,26 @@ use MatanYadaev\EloquentSpatial\Objects\Point;
 class OrderController extends Controller
 {
     use PlaceNewOrder;
-    public function list($status, Request $request)
-    {
-        // dd($status);
-        $key = explode(' ', $request['search']);
-        if (session()->has('zone_filter') == false) {
-            session()->put('zone_filter', 0);
-        }
-        $module_id = $request->query('module_id', null);
-        if (session()->has('order_filter')) {
-            $request = json_decode(session('order_filter'));
-        }
-        Order::where(['checked' => 0])->update(['checked' => 1]);
-
-        $orders = Order::with(['customer', 'store'])
-            ->when(isset($module_id), function ($query) use ($module_id) {
-                return $query->module($module_id);
-            })
-            ->when(isset($request->zone), function ($query) use ($request) {
-                return $query->whereHas('store', function ($q) use ($request) {
-                    return $q->whereIn('zone_id', $request->zone);
-                });
-            })
-            ->when($status == 'scheduled', function ($query) {
-                return $query->whereRaw('created_at <> schedule_at');
-            })
-            ->when($status == 'searching_for_deliverymen', function ($query) {
-                return $query->SearchingForDeliveryman();
-            })
-            ->when($status == 'pending', function ($query) {
-                return $query->Pending();
-            })
-            ->when($status == 'accepted', function ($query) {
-                return $query->AccepteByDeliveryman();
-            })
-            ->when($status == 'processing', function ($query) {
-                return $query->Preparing();
-            })
-            ->when($status == 'item_on_the_way', function ($query) {
-                return $query->ItemOnTheWay();
-            })
-            ->when($status == 'delivered', function ($query) {
-                return $query->Delivered();
-            })
-            ->when($status == 'canceled', function ($query) {
-                return $query->Canceled();
-            })
-            ->when($status == 'failed', function ($query) {
-                return $query->failed();
-            })
-            ->when($status == 'refunded', function ($query) {
-                return $query->Refunded();
-            })
-            ->when($status == 'requested', function ($query) {
-                return $query->Refund_requested();
-            })
-            ->when($status == 'rejected', function ($query) {
-                return $query->Refund_request_canceled();
-            })
-            ->when($status == 'scheduled', function ($query) {
-                return $query->Scheduled();
-            })
-            ->when($status == 'on_going', function ($query) {
-                return $query->Ongoing();
-            })
-            ->when(($status != 'all' && $status != 'scheduled' && $status != 'canceled' && $status != 'rejected' && $status != 'requested' && $status != 'refunded' && $status != 'delivered' && $status != 'failed'), function ($query) {
-                return $query->OrderScheduledIn(30);
-            })
-            ->when(isset($request->vendor), function ($query) use ($request) {
-                return $query->whereHas('store', function ($query) use ($request) {
-                    return $query->whereIn('id', $request->vendor);
-                });
-            })
-            ->when(isset($request->orderStatus) && $status == 'all', function ($query) use ($request) {
-                return $query->whereIn('order_status', $request->orderStatus);
-            })
-            ->when(isset($request->order_type), function ($query) use ($request) {
-                return $query->where('order_type', $request->order_type);
-            })
-            ->when(isset($request->from_date) && isset($request->to_date) && $request->from_date != null && $request->to_date != null, function ($query) use ($request) {
-                return $query->whereBetween('created_at', [$request->from_date . " 00:00:00", $request->to_date . " 23:59:59"]);
-            })
-            ->when(isset($key), function ($query) use ($key) {
-                return $query->where(function ($q) use ($key) {
-                    foreach ($key as $value) {
-                        $q->orWhere('id', 'like', "%{$value}%")
-                            ->orWhere('order_status', 'like', "%{$value}%")
-                            ->orWhere('transaction_reference', 'like', "%{$value}%");
-                    }
-                });
-            })
-            ->StoreOrder()
-            ->module(Config::get('module.current_module_id'))
-            ->orderBy('schedule_at', 'desc')
-            ->paginate(config('default_pagination'));
-        $orderstatus = isset($request->orderStatus) ? $request->orderStatus : [];
-        $scheduled = isset($request->scheduled) ? $request->scheduled : 0;
-        $vendor_ids = isset($request->vendor) ? $request->vendor : [];
-        $zone_ids = isset($request->zone) ? $request->zone : [];
-        $from_date = isset($request->from_date) ? $request->from_date : null;
-        $to_date = isset($request->to_date) ? $request->to_date : null;
-        $order_type = isset($request->order_type) ? $request->order_type : null;
-        $total = $orders->total();
-
-
-        return view('admin-views.order.list', compact('orders', 'status', 'orderstatus', 'scheduled', 'vendor_ids', 'zone_ids', 'from_date', 'to_date', 'total', 'order_type'));
-    }
-
-    public function dispatch_list($module,$status, Request $request)
-    {
-        $module_id = $request->query('module_id', null);
-        $key = isset($request->search) ?explode(' ', $request->search): ($request['amp;search'] ? explode(' ', $request['amp;search']) : null) ;
-        if (session()->has('order_filter')) {
-            $request = json_decode(session('order_filter'));
-            $zone_ids = isset($request->zone) ? $request->zone : 0;
-        }
-
-        Order::where(['checked' => 0])->update(['checked' => 1]);
-
-        $orders = Order::with(['customer', 'store'])
-            ->whereHas('module', function($query) use($module){
-                $query->where('id', $module);
-            })
-            ->when(isset($key), function ($query) use ($key) {
-                return $query->where(function ($q) use ($key) {
-                    foreach ($key as $value) {
-                        $q->orWhere('id', 'like', "%{$value}%")
-                            ->orWhere('order_status', 'like', "%{$value}%")
-                            ->orWhere('transaction_reference', 'like', "%{$value}%");
-                    }
-                });
-            })
-            ->when(isset($module_id), function ($query) use ($module_id) {
-                return $query->module($module_id);
-            })
-            ->when(isset($request->zone), function ($query) use ($request) {
-                return $query->whereHas('store', function ($query) use ($request) {
-                    return $query->whereIn('zone_id', $request->zone);
-                });
-            })
-            ->when($status == 'searching_for_deliverymen', function ($query) {
-                return $query->SearchingForDeliveryman();
-            })
-            ->when($status == 'on_going', function ($query) {
-                return $query->Ongoing();
-            })
-            ->when(isset($request->vendor), function ($query) use ($request) {
-                return $query->whereHas('store', function ($query) use ($request) {
-                    return $query->whereIn('id', $request->vendor);
-                });
-            })
-            ->when(isset($request->from_date) && isset($request->to_date) && $request->from_date != null && $request->to_date != null, function ($query) use ($request) {
-                return $query->whereBetween('created_at', [$request->from_date . " 00:00:00", $request->to_date . " 23:59:59"]);
-            })
-            ->StoreOrder()
-            ->OrderScheduledIn(30)
-            ->orderBy('schedule_at', 'desc')
-            ->paginate(config('default_pagination'));
-
-        $orderstatus = isset($request->orderStatus) ? $request->orderStatus : [];
-        $scheduled = isset($request->scheduled) ? $request->scheduled : 0;
-        $vendor_ids = isset($request->vendor) ? $request->vendor : [];
-        $zone_ids = isset($request->zone) ? $request->zone : [];
-        $from_date = isset($request->from_date) ? $request->from_date : null;
-        $to_date = isset($request->to_date) ? $request->to_date : null;
-        $total = $orders->total();
-
-        return view('admin-views.order.distaptch_list', compact('orders','module', 'status', 'orderstatus', 'scheduled', 'vendor_ids', 'zone_ids', 'from_date', 'to_date', 'total'));
-    }
-
-    /** Q-5: the same as `php artisan dispatch:explain`, for the order page. */
     public function dispatch_explain($id)
     {
         $order = Order::withoutGlobalScopes()->with(['store', 'zone'])->findOrFail($id);
         return response()->json(\App\Services\DispatchService::explain($order));
     }
 
+    /** The old order page. It is left for changing the products (?edit=1); all else is on the new one (AD-2). */
     public function details(Request $request, $id)
     {
+        if (!$request->query('edit')) {
+            return Order::whereKey($id)->value('order_type') === 'parcel' ? to_route('admin.parcel.order.details', $id) : to_route('admin.orders.show', $id);
+        }
+        // The products in the session may be those of another order, or of an edit that was left.
+        if (session('order_cart_of') !== (int) $id || !session()->has('order_cart')) {
+            session()->forget('order_cart');
+            session(['order_cart_of' => (int) $id]);
+            $start = Request::create('/');
+            $start->setLaravelSession($request->session());
+            $this->edit($start, Order::findOrFail($id));
+        }
         $order = Order::with(['details','offline_payments','refund', 'store' => function ($query) {
             return $query->withCount('orders');
         }, 'customer' => function ($query) {
@@ -294,63 +136,6 @@ class OrderController extends Controller
             return back();
         }
     }
-    public function all_details(Request $request, $id)
-    {
-        $order = Order::with(['details','offline_payments' ,'refund', 'store' => function ($query) {
-            return $query->withCount('orders');
-        }, 'customer' => function ($query) {
-            return $query->withCount('orders');
-        }, 'delivery_man' => function ($query) {
-            return $query->withCount('orders');
-        }, 'details.item' => function ($query) {
-            return $query->withoutGlobalScope(StoreScope::class);
-        }, 'details.campaign' => function ($query) {
-            return $query->withoutGlobalScope(StoreScope::class);
-        }])->where(['id' => $id])->first();
-        if (isset($order)) {
-            if (isset($order->store)) {
-                $deliveryMen = DeliveryMan::where('zone_id', $order->store->zone_id)->available()->active()->get();
-            } else {
-                $deliveryMen = isset($order->zone_id) ? DeliveryMan::where('zone_id', $order->zone_id)->zonewise()->available()->active()->get() : [];
-            }
-            $category = $request->query('category_id', 0);
-            // $sub_category = $request->query('sub_category', 0);
-            $categories = Category::active()->get();
-            $keyword = $request->query('keyword', false);
-            $key = explode(' ', $keyword);
-            $products = Item::withoutGlobalScope(StoreScope::class)->where('store_id', $order->store_id)
-                ->when($category, function ($query) use ($category) {
-                    $query->whereHas('category', function ($q) use ($category) {
-                        return $q->whereId($category)->orWhere('parent_id', $category);
-                    });
-                })
-                ->when($keyword, function ($query) use ($key) {
-                    return $query->where(function ($q) use ($key) {
-                        foreach ($key as $value) {
-                            $q->orWhere('name', 'like', "%{$value}%");
-                        }
-                    });
-                })
-                ->latest()->paginate(10);
-            $editing = false;
-            if ($request->session()->has('order_cart')) {
-                $cart = session()->get('order_cart');
-                if (count($cart) > 0 && $cart[0]->order_id == $order->id) {
-                    $editing = true;
-                } else {
-                    session()->forget('order_cart');
-                }
-            }
-
-            $deliveryMen = Helpers::deliverymen_list_formatting($deliveryMen);
-            $cardRefunds = CardRefund::where('order_id', $order->id)->orderBy('id')->get();
-            return view('admin-views.order.order-view', compact('order', 'deliveryMen', 'categories', 'products', 'category', 'keyword', 'editing', 'cardRefunds'));
-        } else {
-            Toastr::info(translate('messages.no_more_orders'));
-            return back();
-        }
-    }
-
     public function search(Request $request)
     {
         $key = explode(' ', $request['search']);
@@ -435,7 +220,13 @@ class OrderController extends Controller
             return back();
         }
 
-        if ($request->order_status == 'delivered' && $order['transaction_reference'] == null && $order['payment_method'] != 'cash_on_delivery') {
+        // Without this the status would say refunded and no money would move.
+        if ($request->order_status == 'refunded' && !OrderComplaintService::enabled()) {
+            Toastr::warning(translate('Refund Option is not active. Please active it from Refund Settings'));
+            return back();
+        }
+
+        if ($request->order_status == 'delivered' && $order['transaction_reference'] == null && $order['payment_method'] != 'cash_on_delivery' && $order['payment_status'] != 'paid') {
             Toastr::warning(translate('messages.add_your_paymen_ref_first'));
             return back();
         }
@@ -539,7 +330,7 @@ class OrderController extends Controller
                 }
                 Toastr::info(translate('Refund is being sent to the customer\'s card'));
                 $refund_method = 'card';
-            } elseif ($order->payment_status == "paid" && $wallet_status == 1 && $refund_to_wallet == 1) {
+            } elseif ($order->payment_status == "paid" && $wallet_status == 1 && $refund_to_wallet == 1 && !$order->is_guest) { // a guest's number can be somebody else's account
                 $refund_amount = round($order->order_amount - $order->delivery_charge - $order->dm_tips, config('round_up_to_digit'));
                 CustomerLogic::create_wallet_transaction($order->user_id, $refund_amount, 'order_refund', $order->id);
                 Toastr::info(translate('Refunded amount added to customer wallet'));
@@ -561,7 +352,7 @@ class OrderController extends Controller
             }
             $order?->store ?   Helpers::increment_order_count($order?->store) : '';
 
-            if ($order->delivery_man) {
+            if ($order->delivery_man && !$order->delivered) { // a delivered order is off the rider's count already
                 $dm = $order->delivery_man;
                 $dm->current_orders = $dm->current_orders > 1 ? $dm->current_orders - 1 : 0;
                 $dm->save();
@@ -1173,7 +964,7 @@ class OrderController extends Controller
             if ($request->session()->has(['order_cart'])) {
                 session()->forget(['order_cart']);
             }
-            return back();
+            return to_route('admin.orders.show', $order->id);
         }
         $cart = collect([]);
         foreach ($order->details as $details) {
@@ -1464,7 +1255,7 @@ class OrderController extends Controller
         session()->forget('edit_tax_amount');
         session()->forget('edit_tax_included');
         Toastr::success(translate('messages.order_updated_successfully'));
-        return back();
+        return to_route('admin.orders.show', $order->id);
     }
 
     public function quick_view(Request $request)
@@ -2000,41 +1791,5 @@ class OrderController extends Controller
             return true;
         }
         return true ;
-    }
-
-    public function offline_verification_list(Request $request, $status)
-    {
-        $key = explode(' ', $request['search']);
-        $orders = Order::with(['customer', 'store'])->has('offline_payments')
-            ->when(isset($key), function ($query) use ($key) {
-                return $query->where(function ($q) use ($key) {
-                    foreach ($key as $value) {
-                        $q->orWhere('id', 'like', "%{$value}%")
-                            ->orWhere('order_status', 'like', "%{$value}%")
-                            ->orWhere('transaction_reference', 'like', "%{$value}%");
-                    }
-                });
-            })
-            ->when($status == 'pending' , function ($query) {
-                return $query->whereHas('offline_payments', function ($query) {
-                    return $query->where('status', 'pending');
-                });
-            })
-            ->when($status == 'denied' , function ($query) {
-                return $query->whereHas('offline_payments', function ($query) {
-                    return $query->where('status', 'denied');
-                });
-            })
-            ->when($status == 'verified' , function ($query) {
-                return $query->whereHas('offline_payments', function ($query) {
-                    return $query->where('status', 'verified');
-                });
-            })
-            ->StoreOrder()
-            ->module(Config::get('module.current_module_id'))
-            ->orderBy('schedule_at', 'desc')
-            ->paginate(config('default_pagination'));
-
-        return view('admin-views.order.offline_verification_list', compact('orders', 'status'));
     }
 }
