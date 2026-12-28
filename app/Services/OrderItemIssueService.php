@@ -80,12 +80,13 @@ class OrderItemIssueService
             return;
         }
         $name = self::itemName($detail);
-        foreach (StorePushService::tokensByLanguage($order->store) as $lang => $tokens) {
+        StorePushService::sendLocalized($order->store, function ($lang) use ($order, $choice, $name) {
             $ar = $lang === 'ar';
             $text = $choice === 'remove'
                 ? ($ar ? "العميل يريد المتابعة بدون $name. عدّل الفاتورة." : "Customer wants to continue without $name. Update the bill.")
                 : ($ar ? "العميل يريد إلغاء الطلب لأن $name نفد." : "Customer wants to cancel because $name ran out.");
-            $data = [
+
+            return [
                 'title' => $ar ? "رد العميل · #{$order->id}" : "Customer answered · #{$order->id}",
                 'description' => $text,
                 'order_id' => $order->id,
@@ -93,9 +94,6 @@ class OrderItemIssueService
                 'type' => 'order_status',
                 'ring' => 0,
             ];
-            foreach ($tokens as $token) {
-                Helpers::send_push_notif_to_device($token, $data);
-            }
-        }
+        });
     }
 }

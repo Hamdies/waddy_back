@@ -21,6 +21,7 @@ use App\Models\ItemCampaign;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
 use App\Services\CatalogService;
+use App\Services\StoreNews;
 use App\Exports\ItemListExport;
 use App\Models\CommonCondition;
 use Illuminate\Validation\Rule;
@@ -746,6 +747,9 @@ class ItemController extends Controller
             $item->is_approved = 1;
             try {
 
+                if (Helpers::getNotificationStatusData('store', 'store_product_approve', 'push_notification_status', $item?->store->id)) {
+                    StoreNews::say($item->store, 'approved', 'approved', ['name' => $item->name], $item->id);
+                }
                 if (Helpers::getNotificationStatusData('store', 'store_product_approve', 'push_notification_status', $item?->store->id)  &&  $item?->store?->vendor?->firebase_token) {
                     $data = [
                         'title' => translate('product_approved'),
@@ -1975,6 +1979,9 @@ class ItemController extends Controller
 
         try {
 
+            if (Helpers::getNotificationStatusData('store', 'store_product_reject', 'push_notification_status', $data?->store->id)) {
+                StoreNews::say($data->store, 'refused', 'refused', ['name' => $data->name]);
+            }
             if (Helpers::getNotificationStatusData('store', 'store_product_reject', 'push_notification_status', $data?->store->id)  &&  $data?->store?->vendor?->firebase_token) {
                 $ndata = [
                     'title' => translate('product_rejected'),
@@ -2094,6 +2101,9 @@ class ItemController extends Controller
 
         try {
 
+            if (Helpers::getNotificationStatusData('store', 'store_product_approve', 'push_notification_status', $item?->store->id)) {
+                StoreNews::say($item->store, 'approved', 'approved', ['name' => $item->name], $item->id);
+            }
             if (Helpers::getNotificationStatusData('store', 'store_product_approve', 'push_notification_status', $item?->store->id)  &&  $item?->store?->vendor?->firebase_token) {
                 $data = [
                     'title' => translate('product_approved'),

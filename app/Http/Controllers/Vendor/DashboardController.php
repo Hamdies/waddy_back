@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
 use App\Services\StoreDocumentService;
 use App\Services\StoreHome;
+use App\Services\StoreNews;
 use App\Services\StoreOrderBoard;
 use App\Services\StoreTips;
 use Modules\Rental\Entities\Trips;
@@ -60,23 +61,23 @@ class DashboardController extends Controller
         return response()->json(['message' => __('panel.need_paper_done')]);
     }
 
-    public function store_data()
+    public function store_data(Request $request)
     {
-
         $store= Helpers::get_store_data();
         if($store->module_type == 'rental'){
             $type='trip';
             $new_pending_order=Trips::where(['checked' => 0])->where('provider_id', $store->id)->count();
 
         } else{
-            $new_pending_order = StoreOrderBoard::unseen($store)->count();
+            $unseen = StoreOrderBoard::unseen($store);
+            $new_pending_order = $unseen->count();
             $type= 'store_order';
         }
 
         return response()->json([
             'success' => 1,
             'data' => ['new_pending_order' => $new_pending_order, 'new_confirmed_order' => $new_confirmed_order?? 0, 'order_type' =>$type]
-        ]);
+        ] + StoreNews::answer($store, $unseen ?? [], $request->has('news') ? (string) $request->query('news') : null, fn (string $module) => (bool) Helpers::employee_module_permission_check($module)));
     }
 
     public function updateDeviceToken(Request $request)

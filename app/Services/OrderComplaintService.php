@@ -247,7 +247,7 @@ class OrderComplaintService
             return;
         }
         $amount = Helpers::format_currency((float) ($refund->store_amount ?? $refund->refund_amount));
-        foreach (StorePushService::tokensByLanguage($order->store) as $lang => $tokens) {
+        StorePushService::sendLocalized($order->store, function ($lang) use ($order, $refund, $amount) {
             $ar = $lang === 'ar';
             $data = match ($refund->refund_status) {
                 'approved' => [
@@ -263,11 +263,9 @@ class OrderComplaintService
                     'description' => $ar ? 'العميل أبلغ عن مشكلة في الطلب. ودي تراجعها، افتح الطلب لترى التفاصيل.' : 'The customer reported a problem with this order. Waddy is reviewing it; open the order for details.',
                 ],
             };
-            $data += ['order_id' => $order->id, 'image' => '', 'type' => 'order_status', 'ring' => 0];
-            foreach ($tokens as $token) {
-                Helpers::send_push_notif_to_device($token, $data);
-            }
-        }
+
+            return $data + ['order_id' => $order->id, 'image' => '', 'type' => 'order_status', 'ring' => 0];
+        });
     }
 
     /** The complaint as the store and customer apps show it. */

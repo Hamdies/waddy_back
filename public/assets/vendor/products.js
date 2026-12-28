@@ -21,7 +21,7 @@
     const ask = async (url, { method = 'GET', body } = {}) => {
         const isForm = body instanceof FormData;
         const answer = await fetch(url, { method, body: body && !isForm ? JSON.stringify(body) : body,
-            headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf, ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}) } });
+            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf, ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}) } });
         if (answer.status === 419 || answer.redirected) { location.reload(); throw new Error(shellText.failed); }
         const said = await answer.json().catch(() => ({}));
         if (!answer.ok) throw Object.assign(new Error(said.errors?.[0]?.message || said.message || shellText.failed), { said, status: answer.status });

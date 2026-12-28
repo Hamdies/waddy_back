@@ -30,15 +30,23 @@
         'find' => route('vendor.find'),
         'icons' => VendorDesign::asset('icons.svg'),
         // On the live board the same question brings the orders too.
-        'orders' => $wdCanOrders ? route($wdOnBoard ? 'vendor.order.board.data' : 'vendor.get-store-data') : null,
+        'ask' => route($wdOnBoard ? 'vendor.order.board.data' : 'vendor.get-store-data'),
+        'rings' => $wdCanOrders,
         'board' => $wdOnBoard,
+        'chat' => request()->routeIs('vendor.message.list'),
+        'orders' => $wdCanOrders ? route('vendor.order.board') : null,
+        'home' => route('vendor.dashboard'),
+        'store' => $store->id,
+        'worker' => VendorDesign::asset('notify-worker.js'),
+        'picture' => VendorDesign::asset('mark.png'),
         'live' => $wdCanOrders && $wdLive ? [
             'url' => ($wdLive['scheme'] === 'https' ? 'wss' : 'ws') . "://{$wdLive['host']}:{$wdLive['port']}/app/{$wdLive['key']}?protocol=7&client=js&version=8.4.0",
             'auth' => route('vendor.order.board.live'),
             'channel' => "private-store.$store->id",
         ] : null,
-        'sound' => asset('public/assets/admin/sound/notification.mp3'),
-        'text' => ['one' => __('panel.new_order_one'), 'many' => __('panel.new_order_many'), 'failed' => __('panel.failed'), 'offline' => __('panel.offline'), 'soundOff' => __('panel.sound_off'), 'noFile' => __('panel.no_file')],
+        'sounds' => collect(['bell', 'chime', 'horn', 'ticket', 'classic'])->mapWithKeys(fn ($wdTone) => [$wdTone => VendorDesign::asset("sounds/$wdTone.mp3")]),
+        'text' => ['one' => __('panel.new_order_one'), 'many' => __('panel.new_order_many'), 'failed' => __('panel.failed'), 'offline' => __('panel.offline'), 'soundOff' => __('panel.sound_off'), 'noFile' => __('panel.no_file'),
+            'close' => __('panel.close'), 'open' => __('panel.note_open'), 'notes' => collect(['none', 'blocked', 'off', 'on', 'do_on', 'do_off', 'hello', 'hello_about'])->mapWithKeys(fn ($wdKey) => [$wdKey => __("panel.notes_$wdKey")])],
     ];
 @endphp
 <nav class="wd-nav" aria-label="{{ __('panel.main_menu') }}">
@@ -75,11 +83,9 @@
         <button type="button" class="wd-find" id="wd-find">{{ $wdIcon('search') }}<span>{{ __('panel.search') }}</span><kbd dir="ltr">Ctrl K</kbd></button>
 
         <div class="wd-tools">
-            @if ($wdCanOrders)
-                <button type="button" class="wd-tool" id="wd-sound" title="{{ __('panel.sound_test') }}" aria-label="{{ __('panel.sound_test') }}">{{ $wdIcon('sound') }}<span class="wd-label">{{ __('panel.sound_on') }}</span></button>
-            @endif
+            <button type="button" class="wd-tool" id="wd-sound" data-wd-sounds title="{{ __('panel.sounds') }}" aria-label="{{ __('panel.sounds') }}">{{ $wdIcon('sound') }}<span class="wd-label">{{ __('panel.sound') }}</span></button>
             @if ($wdCanChat)
-                <a class="wd-tool @if ($wdUnread) wd-unread @endif" href="{{ route('vendor.message.list') }}" title="{{ __('panel.messages') }}" aria-label="{{ __($wdUnread ? 'panel.unread' : 'panel.messages') }}">{{ $wdIcon('chat') }}</a>
+                <a id="wd-chat" class="wd-tool @if ($wdUnread) wd-unread @endif" href="{{ route('vendor.message.list') }}" title="{{ __('panel.messages') }}" aria-label="{{ __($wdUnread ? 'panel.unread' : 'panel.messages') }}">{{ $wdIcon('chat') }}</a>
             @endif
             @if ($wdLanguages->count() === 1)
                 <a class="wd-tool wd-line" href="{{ route('vendor.lang', $wdLanguages[0]['code']) }}" lang="{{ $wdLanguages[0]['code'] }}">{{ $wdLanguages[0]['name'] }}</a>
@@ -91,6 +97,7 @@
                     @if (Helpers::employee_module_permission_check('profile'))
                         <a href="{{ route('vendor.profile.view') }}">{{ __('panel.profile') }}</a>
                     @endif
+                    <button type="button" data-wd-sounds>{{ __('panel.sounds') }}</button>
                     @if ($wdLanguages->count() > 1)
                         @foreach ($wdLanguages as $wdLanguage)
                             <a href="{{ route('vendor.lang', $wdLanguage['code']) }}">{{ __('panel.language', ['name' => $wdLanguage['name']]) }}</a>
@@ -111,7 +118,8 @@
     @endif
 </div>
 
-<div class="wd-new" id="wd-new" role="alert" hidden>{{ $wdIcon('bag') }}<b></b><a href="{{ route('vendor.order.board') }}">{{ __('panel.new_order_open') }}</a></div>
+<div class="wd-corner"><div id="wd-news" role="status" style="display: contents"></div>
+<div class="wd-new" id="wd-new" role="alert" hidden>{{ $wdIcon('bag') }}<b></b><a href="{{ route('vendor.order.board') }}">{{ __('panel.new_order_open') }}</a></div></div>
 <div class="wd-toast" id="wd-toast" role="status" popover="manual" hidden></div>
 
 <dialog class="wd-dialog" id="wd-search" aria-label="{{ __('panel.search') }}">
@@ -139,5 +147,24 @@
         <p hidden>{{ __('panel.search_empty') }}</p>
     </div>
 </dialog>
+<dialog class="wd-dialog wd-sounds" id="wd-sounds" aria-labelledby="wd-sounds-title">
+    <header><h2 id="wd-sounds-title">{{ __('panel.sounds') }}</h2><button type="button" class="wd-tool" data-wd-close aria-label="{{ __('panel.close') }}">{{ $wdIcon('close') }}</button></header>
+    <p>{{ __($wdCanOrders ? 'panel.sounds_about' : 'panel.sounds_about_news') }}</p>
+    @if ($wdCanOrders)
+        <fieldset>
+            <legend>{{ __('panel.sound_order') }}</legend>
+            @foreach (array_keys($wdConfig['sounds']->all()) as $wdTone)
+                <label class="wd-tone"><input type="radio" name="wd-tone" value="{{ $wdTone }}"><b>{{ __("panel.tone_$wdTone") }}</b><span>{{ __("panel.tone_{$wdTone}_about") }}</span></label>
+            @endforeach
+        </fieldset>
+    @endif
+    <label class="wd-volume">{{ __('panel.sound_volume') }}<output id="wd-loud"></output><input type="range" id="wd-volume" min="10" max="100" step="10"></label>
+    <button type="button" class="wd-press" id="wd-hear">{{ $wdIcon('sound') }}{{ __('panel.sound_hear') }}</button>
+    <hr>
+    <h3>{{ __('panel.notes') }}</h3>
+    <p id="wd-notes-now" role="status"></p>
+    <button type="button" class="wd-press" id="wd-notes" hidden></button>
+</dialog>
 <script type="application/json" id="wd-config">@json($wdConfig)</script>
 <script src="{{ VendorDesign::asset('shell.js') }}" defer></script>
+<script src="{{ VendorDesign::asset('alerts.js') }}" defer></script>

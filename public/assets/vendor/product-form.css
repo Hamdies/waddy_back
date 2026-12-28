@@ -99,13 +99,13 @@
 .pf-save { position: sticky; z-index: 5; bottom: 0; grid-column: 1 / -1; margin: 0 -24px -32px; padding: 12px 24px; display: flex; align-items: center; justify-content: flex-end; gap: 10px; background: #fff; box-shadow: 0 -4px 18px rgba(19, 78, 74, .10); }
 .pf-save p { flex: 1; }
 .pf-save .wp-go { min-width: 150px; }
-body:has(.pf-save) .wd-new { bottom: 90px; }
+body:has(.pf-save) .wd-corner { bottom: 90px; }
 
 @media (max-width: 1099px) { .pf { grid-template-columns: minmax(0, 1fr); } .pf-side { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; } }
 @media (max-width: 860px) { .pv { grid-template-columns: minmax(0, 1fr); } .pv-photo { max-width: 340px; } }
 @media (max-width: 640px) {
     .pf-save { bottom: 64px; margin-inline: -16px; padding-inline: 16px; flex-wrap: wrap; } .pf-save p { flex: 1 1 100%; } .pf-save .wp-go { flex: 1; }
-    body:has(.pf-save) .wd-new { bottom: 150px; }
+    body:has(.pf-save) .wd-corner { bottom: 150px; }
     .pf-box[data-choice] { grid-template-columns: minmax(0, 1fr) 44px; } .pf-box[data-choice] > :nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
     .pf-how { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pf-how > :first-child { grid-column: 1 / -1; }
     .pf-value { grid-template-columns: minmax(0, 1fr) 96px 44px; }

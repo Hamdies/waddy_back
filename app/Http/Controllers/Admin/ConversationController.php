@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\Admin;
 use App\Models\DeliveryMan;
 use App\Models\Vendor;
+use App\Services\StoreNews;
 use App\Services\StorePushService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -226,6 +227,7 @@ class ConversationController extends Controller
         $conversation->save();
 
         if ($store) {
+            StoreNews::say($store, 'message', filled($message->message) ? 'message' : 'message_photo', ['text' => (string) $message->message], $conversation->id);
             try {
                 StorePushService::send($store, [
                     'title' => translate('messages.message_from_admin'),

@@ -1,4 +1,4 @@
-// The new store dashboard's menu and top bar (RD-0): status, search, and hearing about new orders.
+// The new store dashboard's menu and top bar (RD-0): status, search. Sound and news are in alerts.js.
 (() => {
     'use strict';
     const $ = (id) => document.getElementById(id);
@@ -106,7 +106,7 @@
         wait = setTimeout(async () => {
             question = new AbortController();
             try {
-                const answer = await fetch(`${config.find}?q=${encodeURIComponent(typed)}`, { headers: { Accept: 'application/json' }, signal: question.signal });
+                const answer = await fetch(`${config.find}?q=${encodeURIComponent(typed)}`, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }, signal: question.signal });
                 if (!answer.ok || answer.redirected) return;
                 const { rows } = await answer.json();
                 known.set(typed, rows);
@@ -208,122 +208,6 @@
     const toTab = () => document.querySelector('.wd-tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     toTab();
     document.fonts?.ready.then(toTab); // the names are wider in Waddy's own letters
-
-    if (!config.orders) return;
-
-    // New orders: asked for every 10 seconds, with a sound until the orders are opened.
-    // Browsers keep a page silent until it is clicked once, so that is shown and any click ends it.
-    const audio = new (window.AudioContext || window.webkitAudioContext)();
-    let sound = null;
-    let lost = 0;
-    const alerts = () => {
-        const silent = audio.state !== 'running';
-        const message = lost > 1 ? text.offline : silent ? text.soundOff : '';
-        $('wd-alert').hidden = !message;
-        $('wd-alert').querySelector('span').textContent = message;
-        $('wd-alert').querySelector('button').hidden = lost > 1;
-        $('wd-sound').hidden = silent;
-    };
-    const play = async () => {
-        if (audio.state !== 'running') return;
-        try {
-            sound ??= await audio.decodeAudioData(await (await fetch(config.sound)).arrayBuffer());
-            const source = audio.createBufferSource();
-            source.buffer = sound;
-            source.connect(audio.destination);
-            source.start();
-        } catch { /* tried again with the next order check */ }
-    };
-    const wake = () => { if (audio.state !== 'running') audio.resume(); };
-    ['pointerdown', 'keydown'].forEach((kind) => window.addEventListener(kind, wake, true));
-    audio.addEventListener('statechange', alerts);
-    $('wd-alert').querySelector('button').addEventListener('click', async () => { await audio.resume(); play(); });
-    $('wd-sound').addEventListener('click', play);
-
-    const title = document.title;
-    let asking = false;
-    let again = false;
-    const check = async () => {
-        if (asking) {
-            again = true; // something changed while the answer was on its way
-            return;
-        }
-        asking = true;
-        try {
-            const answer = await fetch(config.orders, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
-            // Signed out: the server answers with the sign-in page.
-            if (answer.redirected) return location.reload();
-            if (!answer.ok) throw new Error(answer.status);
-            const news = await answer.json();
-            const waiting = news.data.new_pending_order + news.data.new_confirmed_order;
-            lost = 0;
-            $('wd-count').hidden = !waiting;
-            $('wd-new').hidden = !waiting || config.board;
-            $('wd-count').textContent = waiting;
-            document.title = waiting ? `(${waiting}) ${title}` : title;
-            $('wd-new').querySelector('b').textContent = waiting === 1 ? text.one : text.many.replace(':count', waiting);
-            if (waiting) play();
-            window.dispatchEvent(new CustomEvent('wd-orders', { detail: news }));
-        } catch {
-            lost++;
-        } finally {
-            asking = false;
-        }
-        alerts();
-        if (again) {
-            again = false;
-            check();
-        }
-    };
-    window.wdCheckOrders = check;  // a push message on the old pages asks at once
-    // Browsers slow the clock of a page that is behind another one down to once a minute, but not a worker's.
-    try {
-        new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 10000)']))).onmessage = check;
-    } catch {
-        setInterval(check, 10000);
-    }
-
-    // The live connection of this store, so a new order is here at once. While it is down, the 10 seconds above go on.
-    let tries = 0;
-    const listen = () => {
-        const { url, auth, channel } = config.live;
-        const socket = new WebSocket(url);
-        const say = (event, data) => socket.send(JSON.stringify({ event, data }));
-        let silence;
-        socket.onmessage = async (message) => {
-            clearTimeout(silence);
-            silence = setTimeout(() => socket.close(), 150000);
-            const { event, data } = JSON.parse(message.data);
-            if (event === 'pusher:ping') say('pusher:pong', {});
-            else if (event === 'order.changed') {
-                check();
-                window.dispatchEvent(new Event('wd-changed'));
-            }
-            else if (event === 'pusher_internal:subscription_succeeded') {
-                tries = 0;
-                window.dispatchEvent(new CustomEvent('wd-live', { detail: true }));
-                check(); // what came while it was down
-            } else if (event === 'pusher:connection_established') {
-                try {
-                    const answer = await fetch(auth, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': config.csrf }, body: JSON.stringify({ socket_id: JSON.parse(data).socket_id, channel_name: channel }) });
-                    if (!answer.ok || answer.redirected) throw new Error(answer.status);
-                    say('pusher:subscribe', { channel, auth: (await answer.json()).auth });
-                } catch {
-                    socket.close();
-                }
-            }
-        };
-        socket.onclose = () => {
-            clearTimeout(silence);
-            window.dispatchEvent(new CustomEvent('wd-live', { detail: false }));
-            setTimeout(listen, Math.min(60000, 1000 * 2 ** tries++));
-        };
-    };
-    if (config.live) listen();
-
-    window.addEventListener('online', check);
-    check();
-    setTimeout(alerts, 300);
 
     // The old theme's script scrolls to the first active tab, which hides the page title.
     document.addEventListener('DOMContentLoaded', () => {

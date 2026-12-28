@@ -34,7 +34,7 @@
         return low && fresh.length;
     };
     const ask = async (url, options = {}) => {
-        const answer = await fetch(url, { ...options, headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf } });
+        const answer = await fetch(url, { ...options, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf } });
         const body = await answer.json().catch(() => ({}));
         if (!answer.ok || answer.redirected) throw new Error(answer.status === 422 ? Object.values(body.errors ?? {}).flat().map((one) => one.message ?? one)[0] ?? text.failed : text.failed);
         return body;
@@ -86,13 +86,14 @@
     });
     addEventListener('beforeunload', (event) => { if (reply.value.trim()) event.preventDefault(); });
 
-    const news = async () => {
+    const look = async () => {
         if (!document.hidden && !button.disabled) {
             try {
                 if (add((await ask(`${list.dataset.news}?after=${last()}`)).html)) down();
             } catch { /* asked again below */ }
         }
-        setTimeout(news, 8000);
     };
-    setTimeout(news, 8000);
+    const again = async () => { await look(); setTimeout(again, 8000); };
+    setTimeout(again, 8000);
+    addEventListener('wd-message', look); // the live connection was faster
 })();

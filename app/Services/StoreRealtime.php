@@ -2,13 +2,14 @@
 
 namespace App\Services;
 
+use App\Events\StoreNewsCame;
 use App\Events\StoreOrderChanged;
 use App\Models\Order;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Live updates for the store app (RT). One place decides what is sent and
+ * Live updates for the store app and dashboard (RT). One place decides what is sent and
  * when; the order observer calls it for every created / updated order.
  */
 class StoreRealtime
@@ -50,6 +51,16 @@ class StoreRealtime
                 Log::warning("Realtime order.changed for order {$order->id} not sent: " . $e->getMessage());
             }
         };
+        app()->runningInConsole() ? $send() : app()->terminating($send);
+    }
+
+    /** Tells the open dashboards of a store to ask for its news (StoreNews). */
+    public static function news(int $storeId): void
+    {
+        if (!self::enabled()) {
+            return;
+        }
+        $send = fn () => rescue(fn () => broadcast(new StoreNewsCame($storeId)));
         app()->runningInConsole() ? $send() : app()->terminating($send);
     }
 

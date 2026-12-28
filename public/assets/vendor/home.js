@@ -25,7 +25,7 @@
         const mine = ++round;
         asked = Date.now();
         try {
-            const answer = await fetch(config.home, { signal: AbortSignal.timeout(15000) });
+            const answer = await fetch(config.home, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, signal: AbortSignal.timeout(15000) });
             if (answer.redirected) return location.reload(); // signed out
             if (!answer.ok) return;
             const html = await answer.text();
@@ -48,7 +48,7 @@
         if (button.disabled) return;
         button.disabled = true;
         try {
-            const answer = await fetch(url, { ...options, headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf, ...options.headers } });
+            const answer = await fetch(url, { ...options, headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf, ...options.headers } });
             if (answer.status === 419 || answer.redirected) return location.reload();
             const said = await answer.json().catch(() => ({}));
             if (!answer.ok) throw new Error(said.message || said.errors?.[0]?.message || text.failed);

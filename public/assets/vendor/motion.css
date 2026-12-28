@@ -65,7 +65,7 @@
     /* What is alive */
     [data-tone=on] .wd-dot { animation: wd-live 2s ease-out infinite; }
     .wd-count:not([hidden]) { animation: wd-bump .35s cubic-bezier(.2, .8, .2, 1); }
-    .wd-new:not([hidden]) { animation: wd-spring .5s cubic-bezier(.2, .8, .2, 1); }
+    .wd-new:not([hidden]), .wd-news { animation: wd-spring .5s cubic-bezier(.2, .8, .2, 1); }
     .wd-new > .wd-i { transform-origin: 50% 10%; animation: wd-ring 2.4s ease-in-out infinite; }
     .wd-unread::after { animation: wd-bump .35s; }
     #wd-line { animation: wd-load 1.1s linear infinite; }

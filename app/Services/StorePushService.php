@@ -150,13 +150,14 @@ class StorePushService
 
     /**
      * A visible push written per phone language: [$build] gets 'en' or 'ar'
-     * and returns the push data.
+     * and returns the push data. The store's open dashboards show it too.
      */
     public static function sendLocalized(Store $store, callable $build, ?string $category = null): void
     {
         if (!self::wants($store, $category)) {
             return;
         }
+        StoreNews::fromPush($store, $build, $category);
         foreach (self::tokensByLanguage($store) as $lang => $tokens) {
             $data = $build($lang);
             foreach ($tokens as $token) {

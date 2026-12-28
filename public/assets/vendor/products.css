@@ -196,7 +196,7 @@
 .wp-bar { position: sticky; z-index: 5; bottom: 14px; margin-top: 16px; padding: 10px 10px 10px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; border: 1.5px solid var(--wd-teal); border-radius: 20px; background: #fff; box-shadow: 0 4px 0 var(--wd-mint), 0 10px 24px rgba(19, 78, 74, .18); }
 [dir=rtl] .wp-bar { padding: 10px 20px 10px 10px; }
 /* New orders and messages stay clear of the save buttons. */
-body.wd:has(.wp-bar) :is(.wd-new, .wd-toast), body.wd:has(.wp-side[open]) .wd-toast { bottom: 100px; }
+body.wd:has(.wp-bar) :is(.wd-corner, .wd-toast), body.wd:has(.wp-side[open]) .wd-toast { bottom: 100px; }
 
 @media (max-width: 1099px) {
     .wp-number { width: 124px; }
@@ -242,7 +242,7 @@ body.wd:has(.wp-bar) :is(.wd-new, .wd-toast), body.wd:has(.wp-side[open]) .wd-to
     .wp-pages span { flex: 1 1 100%; text-align: center; }
     .wp-pages button { min-width: 44px; padding: 0 9px; }
     .wp-bar { bottom: 76px; }
-    body.wd:has(.wp-bar) :is(.wd-new, .wd-toast) { bottom: 204px; }
+    body.wd:has(.wp-bar) :is(.wd-corner, .wd-toast) { bottom: 204px; }
     .wp-bar .wp-go { flex: 1 1 auto; }
     .wp-side { border-radius: 0; }
     .wp-side form { padding-inline: 16px; }

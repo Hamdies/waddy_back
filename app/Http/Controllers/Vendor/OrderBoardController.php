@@ -10,6 +10,7 @@ use App\Models\OrderCancelReason;
 use App\Services\OrderItemIssueService;
 use App\Services\StoreFind;
 use App\Services\StoreMenuService;
+use App\Services\StoreNews;
 use App\Services\StoreOrderBoard;
 use App\Services\StoreOrderStep;
 use App\Services\StoreRealtime;
@@ -29,7 +30,7 @@ class OrderBoardController extends Controller
     }
 
     /** Asked for every 10 seconds, and whenever the live connection says that something changed. */
-    public function data(): JsonResponse
+    public function data(Request $request): JsonResponse
     {
         $store = Helpers::get_store_data();
         $orders = StoreOrderBoard::current($store)->with(self::shown())->orderBy('schedule_at')->orderBy('id')->get();
@@ -51,7 +52,7 @@ class OrderBoardController extends Controller
             'now' => now()->timestamp,
             'cards' => $cards,
             'forgotten' => StoreOrderBoard::forgotten($store)->count(),
-        ]);
+        ] + StoreNews::answer($store, $unseen, $request->has('news') ? (string) $request->query('news') : null, fn (string $module) => (bool) Helpers::employee_module_permission_check($module)));
     }
 
     /** One order at the side of the board. */

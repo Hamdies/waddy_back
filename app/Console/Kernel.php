@@ -56,6 +56,7 @@ class Kernel extends ConsoleKernel
 
         // Home's tips (RD-7): old customer searches and run-outs go.
         $schedule->call(fn () => \App\Services\StoreTips::forgetOld())->dailyAt('04:20')->name('stores:tips-clean')->withoutOverlapping();
+        $schedule->call(fn () => \App\Services\StoreNews::forgetOld())->dailyAt('04:25')->name('stores:news-clean')->withoutOverlapping();
 
         // Send push notifications for prizes expiring within 24 hours
         $schedule->command('xp:prize-expiry-reminders')->dailyAt('10:00');

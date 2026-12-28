@@ -111,7 +111,7 @@
     const open = async (id, then) => {
         side.dataset.id = id;
         try {
-            const answer = await fetch(address('show', id));
+            const answer = await fetch(address('show', id), { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
             if (answer.redirected) return location.reload();
             if (!answer.ok) throw new Error();
             const html = await answer.text();

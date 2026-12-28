@@ -23,6 +23,7 @@ use App\Models\Conversation;
 use Illuminate\Http\Request;
 use App\Models\StoreSchedule;
 use App\CentralLogics\Helpers;
+use App\Services\StoreNews;
 use App\Services\StorePushService;
 use App\Models\VendorEmployee;
 use Illuminate\Support\Carbon;
@@ -1371,6 +1372,9 @@ class VendorController extends Controller
                     // Every phone of the store, unless it turned payout pushes off (MA-3).
                     if ($store && $module_type != 'rental') {
                         StorePushService::send($store, $data, 'payouts');
+                        if (StorePushService::wants($store, 'payouts')) {
+                            StoreNews::say($store, 'payout', $type == 'approved' ? 'payout' : 'payout_refused', ['amount' => Helpers::format_currency($withdraw->amount)]);
+                        }
                     } else {
                         Helpers::send_push_notif_to_device($token, $data);
                     }
