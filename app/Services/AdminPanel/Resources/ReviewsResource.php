@@ -32,15 +32,15 @@ class ReviewsResource extends Resource
             'editable' => true, 'search' => ['merchant', 'customer', 'comment'],
             'filter' => ['key' => 'status', 'options' => ['published', 'hidden']],
             'columns' => [
-                ['key' => 'merchant', 'label' => self::L('Merchant', 'المتجر'), 'sub' => 'customer', 'w' => '1.4fr', 'strong' => true, 'sort' => 'merchant'],
-                ['key' => 'module', 'label' => self::L('Module', 'القسم'), 'fmt' => 'module', 'w' => '0.8fr', 'allOnly' => true, 'sort' => 'module'],
+                ['key' => 'merchant', 'label' => self::L('Store', 'المتجر'), 'sub' => 'customer', 'w' => '1.4fr', 'strong' => true, 'sort' => 'merchant'],
+                ['key' => 'module', 'label' => self::L('Kind', 'النوع'), 'fmt' => 'module', 'w' => '0.8fr', 'allOnly' => true, 'sort' => 'module'],
                 ['key' => 'rating', 'label' => self::L('Rating', 'التقييم'), 'fmt' => 'stars', 'w' => '0.8fr', 'sort' => 'rating'],
                 ['key' => 'comment', 'label' => self::L('Comment', 'التعليق'), 'w' => '2fr', 'muted' => true],
                 ['key' => 'status', 'label' => self::L('Status', 'الحالة'), 'fmt' => 'status', 'w' => '0.9fr'],
                 ['key' => 'date', 'label' => self::L('Date', 'التاريخ'), 'fmt' => 'date', 'w' => '0.7fr', 'sort' => 'date'],
             ],
             'fields' => [
-                ['key' => 'merchant', 'label' => self::L('Merchant', 'المتجر'), 'readonly' => true],
+                ['key' => 'merchant', 'label' => self::L('Store', 'المتجر'), 'readonly' => true],
                 ['key' => 'customer', 'label' => self::L('Customer', 'العميل'), 'readonly' => true],
                 ['key' => 'item', 'label' => self::L('Item', 'المنتج'), 'readonly' => true],
                 ['key' => 'order', 'label' => self::L('Order', 'الطلب'), 'readonly' => true, 'link' => ['orders', 'order']],

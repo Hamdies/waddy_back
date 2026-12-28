@@ -41,7 +41,7 @@ class TicketsResource extends Resource
             'columns' => [
                 ['key' => 'id', 'label' => self::L('Ticket', 'التذكرة'), 'w' => '0.7fr', 'strong' => true, 'sort' => 'id'],
                 ['key' => 'subject', 'label' => self::L('Last message', 'آخر رسالة'), 'sub' => 'customer', 'w' => '2fr', 'sort' => 'subject'],
-                ['key' => 'module', 'label' => self::L('Module', 'القسم'), 'fmt' => 'module', 'w' => '0.8fr', 'allOnly' => true],
+                ['key' => 'module', 'label' => self::L('Kind', 'النوع'), 'fmt' => 'module', 'w' => '0.8fr', 'allOnly' => true],
                 ['key' => 'priorityLabel', 'label' => self::L('Priority', 'الأولوية'), 'w' => '0.7fr', 'sort' => 'priority'],
                 ['key' => 'assignee', 'label' => self::L('Assignee', 'المسؤول'), 'w' => '1fr'],
                 ['key' => 'status', 'label' => self::L('Status', 'الحالة'), 'fmt' => 'status', 'w' => '1fr'],
@@ -51,7 +51,7 @@ class TicketsResource extends Resource
                 ['key' => 'customer', 'label' => self::L('Customer', 'العميل'), 'readonly' => true, 'link' => ['customers', 'customer_id']],
                 ['key' => 'phone', 'label' => self::L('Phone', 'الهاتف'), 'readonly' => true, 'tel' => true],
                 ['key' => 'order', 'label' => self::L('Order', 'الطلب'), 'readonly' => true, 'link' => ['orders', 'order']],
-                ['key' => 'merchant', 'label' => self::L('Merchant', 'المتجر'), 'readonly' => true, 'link' => ['merchants', 'merchant_id']],
+                ['key' => 'merchant', 'label' => self::L('Store', 'المتجر'), 'readonly' => true, 'link' => ['merchants', 'merchant_id']],
                 ['key' => 'channel', 'label' => self::L('Channel', 'القناة'), 'readonly' => true],
                 ['key' => 'priority', 'label' => self::L('Priority', 'الأولوية'), 'type' => 'select', 'show' => 'priorityLabel'],
                 ['key' => 'assignee_id', 'label' => self::L('Assignee', 'المسؤول'), 'type' => 'select', 'show' => 'assignee'],

@@ -268,7 +268,6 @@
                 $('#module_theme').hide();
                 $('#zone_check').hide();
             @endif
-            $('.ckeditor').ckeditor();
         });
 
         $('#reset_btn').click(function(){

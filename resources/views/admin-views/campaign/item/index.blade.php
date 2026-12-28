@@ -565,7 +565,7 @@
         });
 
 
-        var module_id = {{Config::get('module.current_module_id')}};
+        var module_id = {{Config::get('module.current_module_id') ?: 'null'}};
         var parent_category_id = 0;
         var stock = 0;
 

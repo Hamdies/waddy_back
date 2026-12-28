@@ -401,7 +401,7 @@ function copyToClipboardById(elementId) {
 }
     $(document).on('ready', function () {
 
-        let module_id = {{Config::get('module.current_module_id')}};
+        let module_id = {{Config::get('module.current_module_id') ?: 'null'}};
 
         $('.js-data-example-ajax').select2({
             ajax: {

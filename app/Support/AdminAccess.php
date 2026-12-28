@@ -32,9 +32,7 @@ class AdminAccess
         'admin.dashboard' => self::ANYONE,
         'admin.dashboard-stats.*' => self::ANYONE,
         'admin.get-store-data' => self::ANYONE,
-        'admin.search.routing' => self::ANYONE,
-        'admin.recent.search' => self::ANYONE,
-        'admin.store.clicked.route' => self::ANYONE,
+        'admin.frame.*' => self::ANYONE, // each part checks its own permission
         'admin.store.get-stores' => self::ANYONE,
         'admin.store.get_addons' => self::ANYONE,
         'admin.category.get-all' => self::ANYONE,

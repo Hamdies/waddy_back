@@ -38,7 +38,7 @@ class CustomersResource extends Resource
             'filter' => ['key' => 'status', 'options' => ['active', 'blocked']],
             'columns' => [
                 ['key' => 'name', 'label' => self::L('Customer', 'العميل'), 'sub' => 'email', 'w' => '1.8fr', 'strong' => true, 'sort' => 'name'],
-                ['key' => 'favorite', 'label' => self::L('Top module', 'القسم المفضل'), 'fmt' => 'module', 'w' => '0.9fr', 'allOnly' => true],
+                ['key' => 'favorite', 'label' => self::L('Favourite kind', 'النوع المفضل'), 'fmt' => 'module', 'w' => '0.9fr', 'allOnly' => true],
                 ['key' => 'zone', 'label' => self::L('Zone', 'المنطقة'), 'w' => '1fr', 'sort' => 'zone'],
                 ['key' => 'orders', 'label' => self::L('Orders', 'الطلبات'), 'fmt' => 'int', 'w' => '0.6fr', 'sort' => 'orders'],
                 ['key' => 'spent', 'label' => self::L('Lifetime spend', 'إجمالي الإنفاق'), 'fmt' => 'egp', 'w' => '1fr', 'sort' => 'spent'],
@@ -49,7 +49,7 @@ class CustomersResource extends Resource
                 ['key' => 'phone', 'label' => self::L('Phone', 'الهاتف'), 'tel' => true, 'required' => true],
                 ['key' => 'email', 'label' => self::L('Email', 'البريد الإلكتروني'), 'type' => 'email'],
                 ['key' => 'zone_id', 'label' => self::L('Zone', 'المنطقة'), 'type' => 'select', 'show' => 'zone'],
-                ['key' => 'favorite', 'label' => self::L('Top module', 'القسم المفضل'), 'readonly' => true, 'mod' => true],
+                ['key' => 'favorite', 'label' => self::L('Favourite kind', 'النوع المفضل'), 'readonly' => true, 'mod' => true],
                 ['key' => 'orders', 'label' => self::L('Orders', 'الطلبات'), 'fmt' => 'int', 'readonly' => true],
                 ['key' => 'spent', 'label' => self::L('Lifetime spend', 'إجمالي الإنفاق'), 'fmt' => 'egp', 'readonly' => true],
                 ['key' => 'wallet', 'label' => self::L('Wallet balance', 'رصيد المحفظة'), 'fmt' => 'egp', 'readonly' => true],

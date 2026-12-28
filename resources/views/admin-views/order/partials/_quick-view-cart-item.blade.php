@@ -317,7 +317,9 @@
         </div>
     </div>
 </div>
+@if(request()->ajax())
 <script src="{{asset('public/assets/admin')}}/js/view-pages/common.js"></script>
+@endif
 <script type="text/javascript">
 
 

@@ -181,34 +181,34 @@
                             @php($positive_parcent = $positive_reviews > 0 ? round($positive_reviews / $reviews * 100) : 0)
                             <span class="review">
                                 <i class="tio-user-big" @if ($positive_parcent >= 5 )
-                                    style="--clr:#00AA6D;"
+                                    style="--clr:#134E4A;"
                                 @endif></i>
                                 <i class="tio-user-big" @if ($positive_parcent >= 20 )
-                                    style="--clr:#00AA6D;"
+                                    style="--clr:#134E4A;"
                                 @endif></i>
                                 <i class="tio-user-big" @if ($positive_parcent >= 30 )
-                                        style="--clr:#00AA6D;"
+                                        style="--clr:#134E4A;"
                                     @endif></i>
                                 <i class="tio-user-big" @if ($positive_parcent >= 40 )
-                                        style="--clr:#00AA6D;"
+                                        style="--clr:#134E4A;"
                                     @endif></i>
                                 <i class="tio-user-big" @if ($positive_parcent >= 50 )
-                                    style="--clr:#00AA6D;"
+                                    style="--clr:#134E4A;"
                                 @endif></i>
                                 <i class="tio-user-big" @if ($positive_parcent >= 60 )
-                                style="--clr:#00AA6D;"
+                                style="--clr:#134E4A;"
                             @endif></i>
                                 <i class="tio-user-big" @if ($positive_parcent >= 70 )
-                                style="--clr:#00AA6D;"
+                                style="--clr:#134E4A;"
                             @endif></i>
                                 <i class="tio-user-big" @if ($positive_parcent >= 80 )
-                                style="--clr:#00AA6D;"
+                                style="--clr:#134E4A;"
                             @endif></i>
                                 <i class="tio-user-big" @if ($positive_parcent >= 87 )
-                                style="--clr:#00AA6D;"
+                                style="--clr:#134E4A;"
                             @endif></i>
                                 <i class="tio-user-big" @if ($positive_parcent >= 95 )
-                                style="--clr:#00AA6D;"
+                                style="--clr:#134E4A;"
                             @endif></i>
                             </span>
                             <span class="ratio">{{$positive_parcent}}%</span>

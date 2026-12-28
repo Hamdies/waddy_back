@@ -27,9 +27,6 @@
                 <a class="nav-link {{ Request::is('admin/business-settings/language') ?'active':'' }}" href="{{route('admin.business-settings.language.index')}}"  aria-disabled="true">{{translate('messages.Languages')}}</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link {{ Request::is('admin/business-settings/business-setup/landing-page') ?'active':'' }}" href="{{ route('admin.business-settings.business-setup',  ['tab' => 'landing-page']) }}"  aria-disabled="true">{{translate('messages.landing_page')}}</a>
-            </li>
-            <li class="nav-item">
                 <a class="nav-link {{ Request::is('admin/business-settings/business-setup/websocket') ?'active':'' }}" href="{{ route('admin.business-settings.business-setup',  ['tab' => 'websocket']) }}"  aria-disabled="true">{{translate('messages.websocket')}}</a>
             </li>
             <li class="nav-item">
@@ -43,7 +40,7 @@
     </div>
     @if (!(Request::is('admin/business-settings/language') || Request::is('admin/business-settings/business-setup/refund-settings') || Request::is('admin/business-settings/business-setup/automated-message')))
     <div class="d-flex flex-wrap justify-content-end align-items-center flex-grow-1">
-        <div class="blinkings active">
+        <div class="blinkings">
             <i class="tio-info-outined"></i>
             <div class="business-notes">
                 <h6><img src="{{asset('/public/assets/admin/img/notes.png')}}" alt=""> {{translate('Note')}}</h6>

@@ -93,14 +93,6 @@ abstract class Resource
         return $this->rows($this->sorted($q, $request)->limit(5000)->get());
     }
 
-    /** Matches for the ⌘K palette. */
-    public function lookup(string $term, string $mod, int $limit = 4): array
-    {
-        $q = $this->query($mod);
-        $this->applySearch($q, $term);
-        return $this->rows($this->sorted($q, new Request())->limit($limit)->get());
-    }
-
     /** Newest rows, for the home page. */
     public function recent(string $mod, int $limit): array
     {

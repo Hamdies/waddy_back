@@ -640,7 +640,7 @@
     }
 
     function checkStore() {
-        let module_id = {{Config::get('module.current_module_id')}};
+        let module_id = {{Config::get('module.current_module_id') ?: 'null'}};
         let store_id = getUrlParameter('store_id');
         if(module_id && store_id){
             $('#category').prop("disabled", false);

@@ -84,7 +84,7 @@ class PayoutsResource extends Resource
         return [
             'id' => $r->id,
             'payee' => $isStore ? $r->store_name : self::name($r->f_name, $r->l_name),
-            'payeeType' => $isStore ? 'Merchant' : 'Courier',
+            'payeeType' => $isStore ? 'Store' : 'Rider',
             'isStore' => $isStore,
             'img' => $img = $isStore ? Images::url('store', $r->logo, $r->logo_disk) : Images::url('delivery-man', $r->dm_image, $r->dm_disk),
             'avatars' => ['payee' => $img],

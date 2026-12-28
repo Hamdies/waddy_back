@@ -13,7 +13,7 @@ use Modules\PlacesToVisit\Entities\Scopes\SurfaceScope;
 use Modules\PlacesToVisit\Services\LeaderboardService;
 use Modules\PlacesToVisit\Services\RaceClock;
 
-/** Page registry, nav badges, the two home dashboards, ⌘K search and the Spots jobs. */
+/** Page registry, nav badges, the two home dashboards and the Spots jobs. */
 class Panel
 {
     public const RESOURCES = [
@@ -359,34 +359,5 @@ class Panel
         Artisan::call($name);
         $output = trim(Artisan::output());
         return ['ok' => true, 'message' => Str::limit($output ?: 'Done', 200)];
-    }
-
-    // ------------------------------------------------------------- search
-
-    public static function search(string $term, string $mod): array
-    {
-        $out = [];
-        foreach (array_keys(self::RESOURCES) as $key) {
-            if (!self::allowed($key)) {
-                continue;
-            }
-            $spot = str_starts_with($key, 'spot');
-            if ($mod === 'spots' && !$spot && !in_array($key, ['customers', 'tickets'], true)) {
-                continue;
-            }
-            $resource = self::resource($key);
-            $config = $resource->config();
-            $modKey = $config['modKey'] ?? null;
-            foreach ($resource->lookup($term, $spot || $mod === 'spots' ? 'all' : $mod) as $row) {
-                $out[] = [
-                    'sec' => $key, 'id' => $row['id'],
-                    'title' => (string) ($row[$config['titleKey']] ?? $row['id']),
-                    'sub' => (string) ($row[$config['subKey']] ?? ''),
-                    'module' => $modKey ? ($row[$modKey] ?? null) : null,
-                    'img' => $row['img'] ?? null,
-                ];
-            }
-        }
-        return $out;
     }
 }

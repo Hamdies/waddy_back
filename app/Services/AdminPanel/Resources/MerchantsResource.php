@@ -28,14 +28,14 @@ class MerchantsResource extends Resource
     public function config(): array
     {
         return [
-            'label' => self::L('Merchants', 'المتاجر'), 'one' => self::L('Merchant', 'متجر'),
+            'label' => self::L('Stores', 'المتاجر'), 'one' => self::L('Store', 'متجر'),
             'titleKey' => 'name', 'subKey' => 'category', 'statusKey' => 'status',
             'modKey' => 'module', 'dateKey' => true, 'zoneKey' => true, 'square' => true,
             'editable' => true, 'newUrl' => route('admin.store.add'), 'search' => ['name', 'owner'],
             'filter' => ['key' => 'status', 'options' => ['active', 'paused', 'pending', 'rejected']],
             'columns' => [
                 ['key' => 'name', 'label' => self::L('Name', 'الاسم'), 'sub' => 'category', 'w' => '1.7fr', 'strong' => true, 'sort' => 'name'],
-                ['key' => 'module', 'label' => self::L('Module', 'القسم'), 'fmt' => 'module', 'w' => '0.8fr', 'allOnly' => true, 'sort' => 'module'],
+                ['key' => 'module', 'label' => self::L('Kind', 'النوع'), 'fmt' => 'module', 'w' => '0.8fr', 'allOnly' => true, 'sort' => 'module'],
                 ['key' => 'zone', 'label' => self::L('Zone', 'المنطقة'), 'w' => '1fr', 'sort' => 'zone'],
                 ['key' => 'orders30', 'label' => self::L('Orders (30d)', 'طلبات ٣٠ يوم'), 'fmt' => 'int', 'w' => '0.9fr', 'sort' => 'orders30'],
                 ['key' => 'commission', 'label' => self::L('Commission', 'العمولة'), 'fmt' => 'pct', 'w' => '0.8fr', 'sort' => 'commission'],
@@ -44,7 +44,7 @@ class MerchantsResource extends Resource
             ],
             'fields' => [
                 ['key' => 'name', 'label' => self::L('Name', 'الاسم'), 'required' => true],
-                ['key' => 'module', 'label' => self::L('Module', 'القسم'), 'readonly' => true, 'mod' => true],
+                ['key' => 'module', 'label' => self::L('Kind', 'النوع'), 'readonly' => true, 'mod' => true],
                 ['key' => 'zone_id', 'label' => self::L('Zone', 'المنطقة'), 'type' => 'select', 'show' => 'zone'],
                 ['key' => 'owner', 'label' => self::L('Owner', 'المالك'), 'readonly' => true],
                 ['key' => 'phone', 'label' => self::L('Phone', 'الهاتف'), 'tel' => true],

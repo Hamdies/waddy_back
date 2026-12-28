@@ -158,7 +158,7 @@
                     data-hs-chartjs-options='{
                     "type": "bar",
                     "data": {
-                      "labels": [{{ implode(",",$label) }}],
+                      "labels": {{ json_encode(array_map(fn ($l) => trim((string) $l, '" '), array_values($label))) }},
                       "datasets": [{
                         "data": [{{ implode(",",$data) }}],
                         "backgroundColor": "#82CFCF",

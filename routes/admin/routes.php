@@ -49,9 +49,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
     Route::group(['middleware' => ['admin', 'current-module']], function () {
 
-        Route::post('search-routing', 'SearchRoutingController@index')->name('search.routing');
-        Route::get('recent-search', 'SearchRoutingController@recentSearch')->name('recent.search');
-        Route::post('store-clicked-route', 'SearchRoutingController@storeClickedRoute')->name('store.clicked.route');
 
         Route::get('store/get-store-ratings', [VendorController::class,'get_store_ratings'])->name('store.get-store-ratings');
         Route::group(['prefix' => 'category', 'as' => 'category.'], function () {

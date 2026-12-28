@@ -197,7 +197,7 @@
 @push('script_2')
 <script>
     $(document).on('ready', function () {
-        let module_id = {{Config::get('module.current_module_id')}};
+        let module_id = {{Config::get('module.current_module_id') ?: 'null'}};
 
         // Same store picker the coupon form uses, so an admin targets a store
         // the same way in both places.

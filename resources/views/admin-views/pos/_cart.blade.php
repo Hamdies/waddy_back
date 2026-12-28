@@ -378,7 +378,9 @@
 </div>
 
 @push('script_2')
+    @if(request()->ajax())
     <script src="{{asset('public/assets/admin')}}/js/view-pages/common.js"></script>
+    @endif
     <script>
         $(document).ready(function(){
             $('.coupon-slider').owlCarousel({

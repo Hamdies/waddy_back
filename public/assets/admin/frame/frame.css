@@ -1,0 +1,46 @@
+/* What the admin's frame has beyond the store dashboard's (vendor/shell.css, loaded before this): red numbers on tabs, pages under a tab, the kind of store, and More on a phone. */
+.wd-brand small { display: block; color: var(--wd-light); font-size: 13px; font-weight: 600; }
+.wd-nav button.wd-link { width: 100%; border: 0; background: none; }
+.wd-nav .wd-more { display: none; }
+.wd-tabs .wd-count { position: static; margin: 0; margin-inline-start: 7px; }
+.wd-top a.wd-status { flex: none; color: var(--wd-teal); white-space: nowrap; }
+.wd-top a.wd-status:hover { background: var(--wd-soft); }
+.wd-top .wd-tool:hover { color: var(--wd-teal); }
+
+.wd-under { box-sizing: border-box; padding: 0 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; font: 400 14px/1.45 var(--wd-font); }
+.wd-under * { box-sizing: border-box; }
+.wd-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.wd-under a { flex: none; min-height: 40px; padding: 0 14px; display: flex; align-items: center; border: 1.5px solid transparent; border-radius: 20px; color: var(--wd-teal); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.wd-under a:hover { background: rgba(255, 255, 255, .6); color: var(--wd-teal); }
+.wd-under a:focus-visible { outline: 3px solid #1D706A; outline-offset: 2px; }
+.wd-chips [aria-current], .wd-chips [aria-current]:hover { border-color: var(--wd-teal); background: #fff; font-weight: 800; }
+.wd-kinds { margin-inline-start: auto; padding: 3px; display: flex; gap: 2px; border-radius: 22px; background: #fff; box-shadow: var(--wd-lift); }
+.wd-kinds [aria-current], .wd-kinds [aria-current]:hover { background: var(--wd-soft); font-weight: 800; }
+.wd-new button { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; }
+.wd-rest-pop { display: none; }
+
+@media (max-width: 1099px) {
+    .wd-under { padding-inline: 16px; }
+}
+@media (max-width: 640px) {
+    .wd-nav .wd-rest { display: none; }
+    .wd-nav .wd-more { display: flex; }
+    .wd-nav button.wd-link { width: auto; }
+    .wd-more[aria-expanded=true] { color: var(--wd-teal); }
+    .wd-rest-pop { position: fixed; z-index: 1031; top: auto; bottom: 72px; inset-inline: 12px; width: auto; max-width: none; padding: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font: 400 15px/1.4 var(--wd-font); }
+    .wd-rest-pop a { min-height: 56px; padding: 0 14px; display: flex; align-items: center; gap: 12px; border-radius: 16px; background: var(--wd-raised); color: var(--wd-teal); text-decoration: none; }
+    .wd-rest-pop a[aria-current] { background: var(--wd-soft); }
+    /* One line each that slides: the page starts high enough */
+    .wd-under { padding: 0; }
+    .wd-chips, .wd-kinds { width: 100%; margin: 0; padding: 0 16px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; border-radius: 0; }
+    .wd-kinds { background: none; box-shadow: none; gap: 6px; }
+    .wd-kinds a { background: #fff; }
+    .wd-bar { gap: 6px; }
+}
+@media print { .wd-under { display: none; } }
+
+/* On/off switches of the business settings, which the look's square ticks would cover. */
+body.wd .bsr-toggle input[type=checkbox][type=checkbox]:not(.toggle-switch-input, .custom-control-input, [hidden], .d-none, .custom-checkbox-switch-input) { width: 48px; height: 28px; min-width: 48px; border: 0; border-radius: 14px; background: #B9C8C3; }
+body.wd .bsr-toggle input[type=checkbox][type=checkbox]:not(.toggle-switch-input, .custom-control-input, [hidden], .d-none, .custom-checkbox-switch-input):checked { background: var(--wd-teal); }
+body.wd .bsr-toggle input[type=checkbox]::after { width: 22px; height: 22px; top: 3px; left: auto; inset-inline-start: 3px; transition: inset-inline-start .2s; }
+body.wd .bsr-toggle input[type=checkbox]:checked::after { left: auto; inset-inline-start: 23px; }

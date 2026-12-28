@@ -6,13 +6,13 @@
   var ST = ['placed', 'preparing', 'pickup', 'onway', 'delivered'];
   var SC = { placed: ['#FFF8E1', '#7A5600'], preparing: ['#E6F4F3', '#134E4A'], pickup: ['#FFEEEE', '#C23B3B'], onway: ['#E6FCF3', '#0A6B47'], delivered: ['#F5F7F6', '#6B7876'] };
   var T = {
-    en: { dTitle: 'Rider dispatch', dAccept: 'Time to accept (median)', dSlowest: 'Slowest 10% over', dOffers: 'Offers accepted', dDeclined: 'declined', dExpired: 'expired', dReached: 'Went to the whole zone', dWave: 'Wave', dSlow: 'Waited 8+ min', dSlowHint: 'Orders the rescue job reaches', dPickup: 'Rider wait at store (median)', dPickupHint: 'Arrival to pickup', sec: 'sec', sub: 'Maadi operations', live: 'Live ops', overview: 'Overview', board: 'Dispatch board', onShift: 'Couriers on shift', busy: 'busy', busyCap: 'Busy', idle: 'Idle', selected: 'Selected', allZones: 'All zones', mapTitle: 'Couriers in Maadi', feedTitle: 'Live orders', active: 'active', zonesTitle: 'Zones', zone: 'Zone', ordersCol: 'Orders', etaCol: 'ETA', loadCol: 'Load', merchTitle: 'Top merchants', kOrders: 'Orders', kRev: 'Revenue', kEta: 'Avg. delivery', kOnTime: 'On time', kCouriers: 'Couriers busy', vsWeek: 'vs last week', idleN: 'idle', placed: 'New', preparing: 'Preparing', pickup: 'Ready for pickup', onway: 'On the way', delivered: 'Delivered', min: 'min', egp: 'EGP', items: 'Items', itemsN: 'items', total: 'Total', customer: 'Customer', courier: 'Courier', order: 'Order', unassigned: 'Unassigned', assign: 'Assign', reassign: 'Reassign', markAs: 'Mark as', courierIdle: 'is idle', today: 'Today', d7: '7 days', d30: '30 days', byHour: 'Orders by hour', byDay: 'Orders by day', byWeek: 'Orders by week', nowNote: 'Highlighted: current', empty: 'No orders', liveA: 'Live', activeOrders: 'active orders', ago: '{n} ago', back: '← Back to admin', noFix: 'couriers without a recent location', pt: 'pt', orders: 'orders', late: 'late {n}' },
-    ar: { dTitle: 'توزيع المناديب', dAccept: 'وقت القبول (الوسيط)', dSlowest: 'أبطأ 10٪ أكثر من', dOffers: 'العروض المقبولة', dDeclined: 'مرفوض', dExpired: 'منتهٍ', dReached: 'وصلت لكل المنطقة', dWave: 'موجة', dSlow: 'انتظرت 8+ دقائق', dSlowHint: 'طلبات تصلها خدمة الإنقاذ', dPickup: 'انتظار المندوب في المتجر (الوسيط)', dPickupHint: 'من الوصول حتى الاستلام', sec: 'ث', sub: 'عمليات المعادي', live: 'العمليات المباشرة', overview: 'نظرة عامة', board: 'لوحة التوزيع', onShift: 'المندوبين في الوردية', busy: 'مشغول', busyCap: 'مشغول', idle: 'متاح', selected: 'محدد', allZones: 'كل المناطق', mapTitle: 'المندوبين في المعادي', feedTitle: 'الطلبات المباشرة', active: 'نشط', zonesTitle: 'المناطق', zone: 'المنطقة', ordersCol: 'الطلبات', etaCol: 'الوقت المتوقع', loadCol: 'الضغط', merchTitle: 'أفضل المتاجر', kOrders: 'الطلبات', kRev: 'الإيرادات', kEta: 'متوسط التوصيل', kOnTime: 'في الموعد', kCouriers: 'مندوبين مشغولين', vsWeek: 'عن الأسبوع الماضي', idleN: 'متاح', placed: 'جديد', preparing: 'قيد التحضير', pickup: 'جاهز للاستلام', onway: 'في الطريق', delivered: 'تم التوصيل', min: 'د', egp: 'ج.م', items: 'المنتجات', itemsN: 'منتجات', total: 'الإجمالي', customer: 'العميل', courier: 'المندوب', order: 'طلب', unassigned: 'بدون مندوب', assign: 'تعيين', reassign: 'إعادة تعيين', markAs: 'تحويل إلى', courierIdle: 'متاح حاليًا', today: 'اليوم', d7: '٧ أيام', d30: '٣٠ يوم', byHour: 'الطلبات بالساعة', byDay: 'الطلبات باليوم', byWeek: 'الطلبات بالأسبوع', nowNote: 'المميز: الحالي', empty: 'لا توجد طلبات', liveA: 'مباشر', activeOrders: 'طلب نشط', ago: 'منذ {n}', back: '→ العودة للوحة', noFix: 'مندوبين بدون موقع حديث', pt: 'نقطة', orders: 'طلب', late: 'متأخر {n}' }
+    en: { dTitle: 'Rider dispatch', dAccept: 'Time to accept (median)', dSlowest: 'Slowest 10% over', dOffers: 'Offers accepted', dDeclined: 'declined', dExpired: 'expired', dReached: 'Went to the whole zone', dWave: 'Wave', dSlow: 'Waited 8+ min', dSlowHint: 'Orders the rescue job reaches', dPickup: 'Rider wait at store (median)', dPickupHint: 'Arrival to pickup', sec: 'sec', live: 'Live ops', overview: 'Overview', board: 'Dispatch board', busyCap: 'Busy', idle: 'Idle', selected: 'Selected', allZones: 'All zones', mapTitle: 'Riders on the map', feedTitle: 'Live orders', active: 'active', zonesTitle: 'Zones', zone: 'Zone', ordersCol: 'Orders', etaCol: 'ETA', loadCol: 'Load', merchTitle: 'Top stores', kOrders: 'Orders', kRev: 'Revenue', kEta: 'Avg. delivery', kOnTime: 'On time', kCouriers: 'Riders busy', vsWeek: 'vs last week', idleN: 'idle', placed: 'New', preparing: 'Preparing', pickup: 'Ready for pickup', onway: 'On the way', delivered: 'Delivered', min: 'min', egp: 'EGP', items: 'Items', itemsN: 'items', total: 'Total', customer: 'Customer', courier: 'Rider', order: 'Order', unassigned: 'Unassigned', assign: 'Assign', reassign: 'Reassign', markAs: 'Mark as', courierIdle: 'is idle', today: 'Today', d7: '7 days', d30: '30 days', byHour: 'Orders by hour', byDay: 'Orders by day', byWeek: 'Orders by week', nowNote: 'Highlighted: current', empty: 'No orders', liveA: 'Live', activeOrders: 'active orders', ago: '{n} ago', noFix: 'riders without a recent location', pt: 'pt', orders: 'orders', late: 'late {n}' },
+    ar: { dTitle: 'توزيع المندوبين', dAccept: 'وقت القبول (الوسيط)', dSlowest: 'أبطأ 10٪ أكثر من', dOffers: 'العروض المقبولة', dDeclined: 'مرفوض', dExpired: 'منتهٍ', dReached: 'وصلت لكل المنطقة', dWave: 'موجة', dSlow: 'انتظرت 8+ دقائق', dSlowHint: 'طلبات تصلها خدمة الإنقاذ', dPickup: 'انتظار المندوب في المتجر (الوسيط)', dPickupHint: 'من الوصول حتى الاستلام', sec: 'ث', live: 'العمليات المباشرة', overview: 'نظرة عامة', board: 'لوحة التوزيع', busyCap: 'مشغول', idle: 'متاح', selected: 'محدد', allZones: 'كل المناطق', mapTitle: 'المندوبون على الخريطة', feedTitle: 'الطلبات المباشرة', active: 'نشط', zonesTitle: 'المناطق', zone: 'المنطقة', ordersCol: 'الطلبات', etaCol: 'الوقت المتوقع', loadCol: 'الضغط', merchTitle: 'أفضل المتاجر', kOrders: 'الطلبات', kRev: 'الإيرادات', kEta: 'متوسط التوصيل', kOnTime: 'في الموعد', kCouriers: 'مندوبين مشغولين', vsWeek: 'عن الأسبوع الماضي', idleN: 'متاح', placed: 'جديد', preparing: 'قيد التحضير', pickup: 'جاهز للاستلام', onway: 'في الطريق', delivered: 'تم التوصيل', min: 'د', egp: 'ج.م', items: 'المنتجات', itemsN: 'منتجات', total: 'الإجمالي', customer: 'العميل', courier: 'المندوب', order: 'طلب', unassigned: 'بدون مندوب', assign: 'تعيين', reassign: 'إعادة تعيين', markAs: 'تحويل إلى', courierIdle: 'متاح حاليًا', today: 'اليوم', d7: '٧ أيام', d30: '٣٠ يوم', byHour: 'الطلبات بالساعة', byDay: 'الطلبات باليوم', byWeek: 'الطلبات بالأسبوع', nowNote: 'المميز: الحالي', empty: 'لا توجد طلبات', liveA: 'مباشر', activeOrders: 'طلب نشط', ago: 'منذ {n}', noFix: 'مندوبين بدون موقع حديث', pt: 'نقطة', orders: 'طلب', late: 'متأخر {n}' }
   };
   var DAYS = { en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], ar: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] };
 
   var store = { get: function (k, d) { try { var v = localStorage.getItem('waddy.' + k); return v === null ? d : v; } catch (e) { return d; } }, set: function (k, v) { try { localStorage.setItem('waddy.' + k, v); } catch (e) { /* private mode */ } } };
-  var S = { lang: store.get('lang', BOOT.lang), view: store.get('liveView', 'live'), zone: 'all', range: 'today', sel: null, data: null, err: null, toast: null, acting: false };
+  var S = { lang: BOOT.lang, view: store.get('liveView', 'live'), zone: 'all', range: 'today', sel: null, data: null, err: null, toast: null, acting: false };
 
   function t() { return T[S.lang]; }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -55,24 +55,16 @@
   }
   function visible() { return (S.data ? S.data.orders : []).filter(function (o) { return S.zone === 'all' || String(o.zone_id) === String(S.zone); }); }
 
-  function sidebar() {
-    var C = S.data ? S.data.couriers : [], busy = C.filter(function (c) { return c.busy; }).length, tot = C.length;
-    var h = '<aside class="side"><a class="brand" href="' + esc(BOOT.panel) + '"><img src="' + esc(BOOT.logo) + '" alt="Waddy"><div><b>Waddy</b><span>' + esc(t().sub) + '</span></div></a><nav class="nav">';
-    [['live', t().live], ['overview', t().overview], ['board', t().board]].forEach(function (v) { h += '<button class="u' + (S.view === v[0] ? ' on' : '') + '" data-a="view" data-v="' + v[0] + '"><i></i><span>' + esc(v[1]) + '</span></button>'; });
-    h += '</nav><div class="shift"><small>' + esc(t().onShift) + '</small><div><b>' + busy + '</b><span>/ ' + tot + ' ' + esc(t().busy) + '</span></div><div class="bar"><div style="width:' + (tot ? Math.round(busy / tot * 100) : 0) + '%"></div></div></div>';
-    return h + '<a class="back" href="' + esc(BOOT.panel) + '">' + esc(t().back) + '</a></aside>';
-  }
-
   function header() {
     var title = { live: t().live, overview: t().overview, board: t().board }[S.view];
     var active = visible().filter(function (o) { return o.stage !== 'delivered'; }).length;
     var date = new Date().toLocaleDateString(S.lang === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
     var h = '<header class="top"><div><h1>' + esc(title) + '</h1><div class="liveline"><i></i><span>' + esc(t().liveA + ' · ' + active + ' ' + t().activeOrders + ' · ' + date) + '</span></div></div><div class="tools">';
-    h += '<div class="seg mob">';
+    h += '<div class="seg">';
     [['live', t().live], ['overview', t().overview], ['board', t().board]].forEach(function (v) { h += '<button class="u' + (S.view === v[0] ? ' on' : '') + '" data-a="view" data-v="' + v[0] + '">' + esc(v[1]) + '</button>'; });
     h += '</div><select data-change="zone"><option value="all"' + (S.zone === 'all' ? ' selected' : '') + '>' + esc(t().allZones) + '</option>';
     (S.data ? S.data.zones : []).forEach(function (z) { h += '<option value="' + z.id + '"' + (String(S.zone) === String(z.id) ? ' selected' : '') + '>' + esc(z.name) + '</option>'; });
-    h += '</select><div class="seg"><button class="u' + (S.lang === 'en' ? ' on' : '') + '" data-a="lang" data-v="en">EN</button><button class="u' + (S.lang === 'ar' ? ' on' : '') + '" data-a="lang" data-v="ar">عربي</button></div></div></header>';
+    h += '</select></div></header>';
     return h;
   }
 
@@ -208,7 +200,7 @@
 
   function view() {
     var page = !S.data ? (S.err ? '<div class="loading">' + esc(S.err) + '</div>' : '<div class="loading">…</div>') : S.view === 'live' ? liveView() : S.view === 'overview' ? overview() : board();
-    var h = '<div class="shell">' + sidebar() + '<main class="main">' + header() + page + '</main>' + drawer();
+    var h = '<div class="shell">' + '<div class="main">' + header() + page + '</div>' + drawer();
     if (S.toast) h += '<div class="toast">' + esc(S.toast) + '</div>';
     return h + '</div>';
   }
@@ -231,7 +223,6 @@
     if (queued) return; queued = true;
     requestAnimationFrame(function () {
       queued = false;
-      document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
       var tpl = document.createElement('template'); tpl.innerHTML = view();
       var next = tpl.content.firstElementChild;
       if (!root.firstElementChild || root.firstElementChild.className !== 'shell') { root.innerHTML = ''; root.appendChild(next); }
@@ -302,7 +293,6 @@
   }
   var A = {
     view: function (v) { S.view = v; store.set('liveView', v); },
-    lang: function (v) { S.lang = v; store.set('lang', v); },
     sel: function (v) { S.sel = +v; setTimeout(pushMap); },
     close: function () { S.sel = null; setTimeout(pushMap); },
     zone: function (v) { S.zone = String(S.zone) === String(v) ? 'all' : v; },

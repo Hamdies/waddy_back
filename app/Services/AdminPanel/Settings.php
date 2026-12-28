@@ -51,7 +51,7 @@ class Settings
                 ['key' => 'minVersion', 'label' => $L('Minimum app version (Android)', 'أقل إصدار (أندرويد)')],
                 ['key' => 'minVersionIos', 'label' => $L('Minimum app version (iOS)', 'أقل إصدار (iOS)')],
             ]],
-            ['icon' => 'all', 'title' => $L('Modules in the app', 'الأقسام في التطبيق'), 'fields' => [
+            ['icon' => 'all', 'title' => $L('Kinds of store in the app', 'أنواع المتاجر في التطبيق'), 'fields' => [
                 ['key' => 'foodOn', 'label' => $L('Food', 'طعام'), 'type' => 'toggle'],
                 ['key' => 'groceryOn', 'label' => $L('Grocery', 'بقالة'), 'type' => 'toggle'],
                 ['key' => 'petsOn', 'label' => $L('Pets', 'حيوانات أليفة'), 'type' => 'toggle'],
@@ -66,7 +66,7 @@ class Settings
             ['icon' => 'orders', 'title' => $L('Ordering', 'الطلبات'), 'fields' => [
                 ['key' => 'cod', 'label' => $L('Cash on delivery', 'الدفع عند الاستلام'), 'type' => 'toggle'],
                 ['key' => 'scheduled', 'label' => $L('Scheduled orders', 'الطلبات المجدولة'), 'type' => 'toggle'],
-                ['key' => 'tipping', 'label' => $L('Courier tipping', 'إكرامية المندوب'), 'type' => 'toggle'],
+                ['key' => 'tipping', 'label' => $L('Rider tipping', 'إكرامية المندوب'), 'type' => 'toggle'],
                 ['key' => 'refundsOn', 'label' => $L('Customer complaints and refunds', 'شكاوى العملاء والاسترداد'), 'type' => 'toggle'],
                 ['key' => 'refundWindow', 'label' => $L('Complaint window after delivery (minutes)', 'مدة الشكوى بعد التوصيل (دقائق)'), 'type' => 'number'],
                 ['key' => 'maintenance', 'label' => $L('Maintenance mode', 'وضع الصيانة'), 'type' => 'toggle'],

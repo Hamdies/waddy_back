@@ -348,7 +348,7 @@ class LiveOps
             ->sortBy(fn ($c) => $c['lat'] === null ? INF : hypot($c['lat'] - $order->latitude, $c['lng'] - $order->longitude))
             ->first();
         if (!$idle) {
-            return ['ok' => false, 'message' => 'No idle couriers nearby'];
+            return ['ok' => false, 'message' => 'No free riders nearby'];
         }
         $result = app(OrdersResource::class)->assign($orderId, $idle['id']);
         return $result['ok'] ? ['ok' => true, 'message' => 'Assigned to ' . $idle['name']] : $result;

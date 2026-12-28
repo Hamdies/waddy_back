@@ -26,13 +26,13 @@ class CouriersResource extends Resource
     public function config(): array
     {
         return [
-            'label' => self::L('Couriers', 'المندوبين'), 'one' => self::L('Courier', 'مندوب'),
+            'label' => self::L('Riders', 'المندوبين'), 'one' => self::L('Rider', 'مندوب'),
             'titleKey' => 'name', 'subKey' => 'phone', 'statusKey' => 'status',
             'dateKey' => true, 'zoneKey' => true,
             'editable' => true, 'newUrl' => route('admin.users.delivery-man.add'), 'search' => ['name', 'phone'],
             'filter' => ['key' => 'status', 'options' => ['online', 'offline', 'suspended', 'pending', 'rejected']],
             'columns' => [
-                ['key' => 'name', 'label' => self::L('Courier', 'المندوب'), 'sub' => 'vehicle', 'w' => '1.6fr', 'strong' => true, 'sort' => 'name'],
+                ['key' => 'name', 'label' => self::L('Rider', 'المندوب'), 'sub' => 'vehicle', 'w' => '1.6fr', 'strong' => true, 'sort' => 'name'],
                 ['key' => 'zone', 'label' => self::L('Home zone', 'المنطقة'), 'w' => '1fr', 'sort' => 'zone'],
                 ['key' => 'deliveries', 'label' => self::L('Deliveries', 'التوصيلات'), 'fmt' => 'int', 'w' => '0.8fr', 'sort' => 'deliveries'],
                 ['key' => 'current', 'label' => self::L('Active orders', 'طلبات حالية'), 'fmt' => 'int', 'w' => '0.8fr', 'sort' => 'current'],
@@ -120,7 +120,7 @@ class CouriersResource extends Resource
                 'when' => fn ($x) => $x['status'] === 'pending', 'run' => fn ($x) => $run('updateApplication', $x['id'], 'approved')],
             ['key' => 'deny', 'label' => self::L('Deny', 'رفض'), 'tone' => 'danger',
                 'when' => fn ($x) => $x['status'] === 'pending', 'run' => fn ($x) => $run('updateApplication', $x['id'], 'denied')],
-            ['key' => 'suspend', 'label' => self::L('Suspend courier', 'إيقاف المندوب'), 'tone' => 'danger',
+            ['key' => 'suspend', 'label' => self::L('Suspend rider', 'إيقاف المندوب'), 'tone' => 'danger',
                 'when' => fn ($x) => in_array($x['status'], ['online', 'offline'], true), 'run' => fn ($x) => $run('updateStatus', $x['id'], 0)],
             ['key' => 'reinstate', 'label' => self::L('Reinstate', 'إعادة التفعيل'), 'tone' => 'primary',
                 'when' => fn ($x) => $x['status'] === 'suspended', 'run' => fn ($x) => $run('updateStatus', $x['id'], 1)],

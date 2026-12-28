@@ -40,7 +40,7 @@ class VerificationResource extends Resource
             'columns' => [
                 ['key' => 'id', 'label' => self::L('#', '#'), 'w' => '0.5fr', 'strong' => true, 'sort' => 'id'],
                 ['key' => 'store', 'label' => self::L('Store', 'المتجر'), 'sub' => 'typeLabel', 'w' => '1.8fr', 'sort' => 'store'],
-                ['key' => 'module', 'label' => self::L('Module', 'القسم'), 'fmt' => 'module', 'w' => '0.8fr', 'allOnly' => true],
+                ['key' => 'module', 'label' => self::L('Kind', 'النوع'), 'fmt' => 'module', 'w' => '0.8fr', 'allOnly' => true],
                 ['key' => 'summary', 'label' => self::L('Details', 'التفاصيل'), 'w' => '1.6fr'],
                 ['key' => 'date', 'label' => self::L('Sent', 'تاريخ الإرسال'), 'fmt' => 'date', 'w' => '0.8fr', 'sort' => 'date'],
                 ['key' => 'status', 'label' => self::L('Status', 'الحالة'), 'fmt' => 'status', 'w' => '0.8fr'],

@@ -1,4 +1,4 @@
-/* Waddy admin panel — design handoff v4. Data comes from /admin/panel/api/*. */
+/* The admin panel's sections, each at /admin/panel/{section} inside the admin's frame. Data comes from /admin/panel/api/*. */
 (function () {
   'use strict';
 
@@ -9,9 +9,9 @@
   var IC = { home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', orders: 'M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4', couriers: 'M5 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 15h4l3-6h4l3 6M12 9l-2-4H7', zones: 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', tickets: 'M4 5h16v11H8l-4 4zM8 9h8M8 12h5', merchants: 'M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6', products: 'M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5 12 12l9-4.5M12 12v9', promotions: 'M3 12V3h9l9 9-9 9zM7.5 7.5h.01', customers: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7M18 15a5 5 0 0 1 4 5v1', admins: 'M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6zM9 12l2 2 4-4', payouts: 'M3 7h18v13H3zM3 7l3-4h12l3 4M16 13.5h2', verification: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4', settings: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4', reviews: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z', appointments: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M8 14h3', trend: 'M3 17l6-6 4 4 8-8M15 7h6v6', truck: 'M2 6h12v10H2zM14 9h4l3 3v4h-7M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', alert: 'M12 3 2 20h20zM12 10v4M12 17h.01', calendar: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4', store: 'M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9h18', all: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', food: 'M7 3v8M5 3v4a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 2-3 6s1 5 3 5v7', grocery: 'M3 9h18l-2 11H5zM8 9l4-6 4 6M9 13v4M15 13v4', pets: 'M12 21c-3 0-6-2-6-5 0-2.5 3-4.5 6-4.5s6 2 6 4.5c0 3-3 5-6 5zM5 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM19 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM9 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM15 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', spots: 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 6l1.1 2.3 2.4.3-1.8 1.7.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.7 2.4-.3z', search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5', bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4', download: 'M12 3v12M7 10l5 5 5-5M4 21h16', menu: 'M4 6h16M4 12h16M4 18h16' };
   IC.spotPlaces = IC.spots; IC.spotVotes = 'M4 4h16v16H4zM8 12l3 3 5-6'; IC.spotReviews = IC.reviews; IC.spotSubmissions = 'M6 3h12l3 6-9 12L3 9zM3 9h18M9 3l3 18M15 3l-3 18'; IC.spotWinners = 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4'; IC.spotPrizes = 'M3 7h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4zM14 7v12'; IC.spotVoters = IC.customers; IC.spotTools = IC.settings;
   var AV = [['#E6F4F3', '#134E4A'], ['#E6FCF3', '#0A6B47'], ['#FFF8E1', '#7A5600'], ['#FFEEEE', '#C23B3B'], ['#134E4A', '#1EF2A0'], ['#DDEFED', '#1D706A']];
-  var MODS = ['all', 'food', 'grocery', 'pets', 'spots'];
-  var ML = { all: ['All modules', 'كل الأقسام'], food: ['Food', 'طعام'], grocery: ['Grocery', 'بقالة'], pets: ['Pets', 'حيوانات أليفة'], spots: ['Waddy Spots', 'أماكن ودي'], other: ['Other', 'أخرى'] };
-  var MSUB = { all: ['Everything in Maadi', 'كل شيء في المعادي'], food: ['Restaurants, cafés & bakeries', 'مطاعم ومقاهي ومخابز'], grocery: ['Supermarkets & fresh produce', 'سوبرماركت ومنتجات طازجة'], pets: ['Pet shops, vets & grooming', 'متاجر وعيادات وتجميل'], spots: ['Weekly vote, draw & vouchers', 'تصويت أسبوعي وسحب وقسائم'] };
+  var MODS = ['all', 'food', 'grocery', 'pets'];
+  var SPOT = BOOT.section.indexOf('spot') === 0; // this section belongs to Waddy Spots
+  var ML = { all: ['All kinds', 'كل الأنواع'], food: ['Food', 'طعام'], grocery: ['Grocery', 'بقالة'], pets: ['Pets', 'حيوانات أليفة'], spots: ['Waddy Spots', 'أماكن ودّي'], other: ['Other', 'أخرى'] };
   var MC = { all: '#CDEBE8', food: '#FF6B6B', grocery: '#1EF2A0', pets: '#FFBE0B', spots: '#7ECAC3' };
   var TONES = { ok: ['#E6FCF3', '#0A6B47'], info: ['#E6F4F3', '#134E4A'], warn: ['#FFF8E1', '#7A5600'], danger: ['#FFEEEE', '#C23B3B'], muted: ['#F5F7F6', '#6B7876'] };
   var MODTONES = { food: ['#FFEEEE', '#C23B3B'], grocery: ['#E6FCF3', '#0A6B47'], pets: ['#FFF8E1', '#7A5600'], spots: ['#E6F4F3', '#134E4A'], all: ['#F5F7F6', '#6B7876'], other: ['#F5F7F6', '#6B7876'] };
@@ -27,16 +27,13 @@
     published: ['Published', 'منشور', 'ok'], flagged: ['Flagged', 'مُبلغ عنه', 'danger'],
     invited: ['Invited', 'تمت الدعوة', 'info'], disabled: ['Disabled', 'معطل', 'muted']
   };
-  var NAV = [[['Overview', 'نظرة عامة'], ['home']], [['Operations', 'العمليات'], ['orders', 'appointments', 'couriers', 'zones', 'tickets']], [['Catalog', 'الكتالوج'], ['merchants', 'verification', 'products', 'reviews', 'promotions']], [['People', 'الأشخاص'], ['customers', 'admins']], [['Finance', 'المالية'], ['payouts']], [['System', 'النظام'], ['settings']]];
-  var SPOTS_NAV = [[['Overview', 'نظرة عامة'], ['home']], [['This week', 'هذا الأسبوع'], ['spotPlaces', 'spotVotes', 'spotReviews', 'spotSubmissions']], [['Weekly draw', 'السحب الأسبوعي'], ['spotWinners', 'spotPrizes', 'spotVoters']], [['People', 'الأشخاص'], ['customers', 'tickets']], [['System', 'النظام'], ['spotTools']]];
-  var NL = { home: ['Home', 'الرئيسية'], orders: ['Orders', 'الطلبات'], appointments: ['Appointments', 'المواعيد'], couriers: ['Couriers', 'المندوبين'], zones: ['Zones & fees', 'المناطق والرسوم'], tickets: ['Support', 'الدعم'], merchants: ['Merchants', 'المتاجر'], verification: ['Verification', 'التحقق'], products: ['Products', 'المنتجات'], reviews: ['Reviews', 'التقييمات'], promotions: ['Promotions', 'العروض'], customers: ['Customers', 'العملاء'], admins: ['Admin users', 'المشرفين'], payouts: ['Payouts', 'المدفوعات'], settings: ['Settings', 'الإعدادات'], spotPlaces: ['Places', 'الأماكن'], spotVotes: ['Votes', 'الأصوات'], spotReviews: ['Reviews', 'التقييمات'], spotSubmissions: ['Submissions', 'الاقتراحات'], spotWinners: ['Hall of Fame', 'قاعة المشاهير'], spotPrizes: ['Vouchers', 'القسائم'], spotVoters: ['Top voters', 'أكثر المصوتين'], spotTools: ['Race settings', 'إعدادات السباق'] };
+  var NL = { home: ['Home', 'الرئيسية'], orders: ['Orders', 'الطلبات'], appointments: ['Appointments', 'المواعيد'], couriers: ['Riders', 'المندوبين'], zones: ['Zones & fees', 'المناطق والرسوم'], tickets: ['Support', 'الدعم'], merchants: ['Stores', 'المتاجر'], verification: ['Verification', 'التحقق'], products: ['Products', 'المنتجات'], reviews: ['Reviews', 'التقييمات'], promotions: ['Promotions', 'العروض'], customers: ['Customers', 'العملاء'], admins: ['Admins', 'المشرفين'], payouts: ['Payouts', 'المدفوعات'], settings: ['Settings', 'الإعدادات'], spotPlaces: ['Places', 'الأماكن'], spotVotes: ['Votes', 'الأصوات'], spotReviews: ['Reviews', 'التقييمات'], spotSubmissions: ['Submissions', 'الاقتراحات'], spotWinners: ['Hall of Fame', 'قاعة المشاهير'], spotPrizes: ['Vouchers', 'القسائم'], spotVoters: ['Top voters', 'أكثر المصوتين'], spotTools: ['Race settings', 'إعدادات السباق'] };
   var NLM = { merchants: { food: ['Restaurants', 'المطاعم'], grocery: ['Stores', 'المتاجر'], pets: ['Pet stores & vets', 'متاجر وعيادات'] }, products: { food: ['Menu items', 'قوائم الطعام'], grocery: ['Catalog', 'الكتالوج'], pets: ['Pet products', 'منتجات الحيوانات'] } };
-  var KIND = { spotVotes: 'live', spotReviews: 'alert', spotSubmissions: 'warn', spotPrizes: 'live', orders: 'live', tickets: 'alert', merchants: 'warn', verification: 'warn', products: 'warn', payouts: 'warn' };
   var CC = ['#134E4A', '#1EF2A0', '#1D706A', '#7ECAC3', '#D5E0DD'];
 
   var T = {
-    en: { adminSub: 'Admin', liveOps: 'Live ops dashboard', moduleLbl: 'Module', quickSearch: 'Quick search', search: 'Search', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', openLive: 'Open live ops', hToday: 'Orders today', hRev: 'Revenue today', hEta: 'Avg. delivery', hOn: 'Couriers online', dailyOrders: 'Daily orders', last30: 'Last 30 days', attention: 'Needs attention', recentOrders: 'Latest orders', viewAll: 'View all', byModule: 'Orders by module', byCategory: 'Orders by category', orders30: 'orders · 30d', orders30s: 'Orders · 30d', liveNowS: 'Active now', noResults: 'No results match your filters', prev: 'Previous', next: 'Next', of: 'of', showing: 'Showing', edit: 'Edit', del: 'Delete', confirmDel: 'Confirm delete', cancel: 'Cancel', save: 'Save changes', create: 'Create', newX: 'New', saveChanges: 'Save settings', discard: 'Discard', unsaved: 'Unsaved changes', saved: 'Settings saved', replyPh: 'Write a reply to the customer…', send: 'Send reply', replySent: 'Reply sent', yes: 'Yes', no: 'No', deleted: 'Deleted', savedRow: 'Saved', created: 'Created', required: 'is required', kRev: 'Revenue · 30 days', kOrd: 'Orders · 30 days', kCust: 'New customers · 30 days', kMerch: 'Active merchants', newStores: 'new this month', pendingStores: 'Merchants awaiting approval', openTickets: 'Open support tickets', refunds: 'Refund requests', pendingPay: 'Payout requests to review', outStock: 'Items out of stock', all: 'All', date: 'Date', zone: 'Zone', merchant: 'Merchant', anyTime: 'Any time', today: 'Today', d7: 'Last 7 days', d30: 'Last 30 days', custom: 'Custom range', from: 'From', to: 'To', allZones: 'All', allMerchants: 'All', zonesN: 'zones', clear: 'Clear filters', exportCsv: 'Export CSV', exported: 'Exported', rows: 'rows', results: 'results', cmdPh: 'Search pages, orders, stores, customers…', cmdHint: '↑ ↓ to move · Enter to open · Esc to close · ⌘K anywhere', goTo: 'Go to page', noMatch: 'No matches', sections: 'Page', switchTo: 'Switch module', heroAll: 'Here is how Waddy is doing across Maadi today.', heroMod: 'Showing only {m} — switch modules from the sidebar.', liveNew: 'new order just came in', cairo: 'Cairo time', locksIn: 'This week locks', dd: 'days', hh: 'hours', mm: 'min', ss: 'sec', sVotes: 'Votes this week', sPlaces: 'Places in race', sGap: 'Lead over #2', liveBoard: "This week's race", viewBoard: 'All places', lastDraw: 'Last draw', champion: 'Champion', pool: 'Draw pool', vouchers: 'Vouchers', poolNote: 'Voters of the champion, minus flagged votes and anyone who won in the last {c} days. {w} picked at random.', pushNote: 'Every entrant got the same “see if the claw picked you” push, so the claw reveals the result.', noDraw: 'No week has been crowned yet.', vActive: 'Active', vRedeemed: 'Redeemed', vExpired: 'Expired', vRate: 'Redemption rate', unusedNote: '{n} vouchers are still active. Each expires {v} days after the draw. No reissue, no extension.', moderation: 'Moderation queue', modReviews: 'Flagged reviews', modSubs: 'Pending submissions', modVotes: 'Flagged votes', jobs: 'Scheduled jobs', nextRun: 'Next:', runNow: 'Run now', hourly: 'Hourly', onDemand: 'On demand', jobClose: 'Crown last week, run the draw, push all entrants', jobFinal: 'Push every scope where #1 leads #2 by {g} or less', jobExpire: 'Expire old vouchers, remind when under 24 h', jobCache: 'Forget leaderboard and top-voter caches', gapPush: 'Gap is {g}: final-hours push fires {when}', gapNoPush: 'Gap is {g}: no final-hours push', health: 'Health checks', hTie: 'Tie-break has no data', hTieOk: 'Tie-break has data', hTieNow: 'Places in the top 3 are tied right now.', hTieD: 'Ties sort by votes_avg_rating, and no vote this week carries a rating (reviews moved to place_reviews on 09-03), so row order picks the champion.', hTieOkD: 'Votes this week carry ratings, so ties sort by average rating.', hMal: 'Malformed periods', hMalD: '{n} rows in history ({p}). Vouchers on these periods can’t be replayed in the claw.', hMalOk: 'Every period in the Hall of Fame is a valid ISO week.', hEn: 'Race pushes are English-only', hEnD: 'Lead-change and final-hours text is hard-coded in PlacePushService.', hClock: 'App countdown uses device time', hClockD: 'The server locks on Cairo time, so phones in another timezone show a different deadline.', rule1: '1 vote per user per week', rWinners: '{n} winners', rCool: '{n}-day cooldown', rValid: '{n}-day vouchers', uniform: 'Uniform odds', drawOff: 'Weekly draw is off', classic: 'Classic admin', openClassic: 'Open in classic', logout: 'Log out', vsPrev: 'vs previous 30 days', loadFail: 'Could not load this page.', retry: 'Retry', minS: 'min', noOrders: 'No orders yet.', late: 'Late {n}', denied: 'You do not have access to this page.' },
-    ar: { adminSub: 'لوحة الإدارة', liveOps: 'لوحة العمليات المباشرة', moduleLbl: 'القسم', quickSearch: 'بحث سريع', search: 'بحث', morning: 'صباح الخير', afternoon: 'مساء الخير', evening: 'مساء الخير', openLive: 'فتح العمليات المباشرة', hToday: 'طلبات اليوم', hRev: 'إيرادات اليوم', hEta: 'متوسط التوصيل', hOn: 'مندوبين متصلين', dailyOrders: 'الطلبات اليومية', last30: 'آخر ٣٠ يوم', attention: 'يحتاج إلى متابعة', recentOrders: 'أحدث الطلبات', viewAll: 'عرض الكل', byModule: 'الطلبات حسب القسم', byCategory: 'الطلبات حسب الفئة', orders30: 'طلب · ٣٠ يوم', orders30s: 'طلبات · ٣٠ يوم', liveNowS: 'نشط الآن', noResults: 'لا توجد نتائج مطابقة', prev: 'السابق', next: 'التالي', of: 'من', showing: 'عرض', edit: 'تعديل', del: 'حذف', confirmDel: 'تأكيد الحذف', cancel: 'إلغاء', save: 'حفظ التغييرات', create: 'إنشاء', newX: 'إضافة', saveChanges: 'حفظ الإعدادات', discard: 'تجاهل', unsaved: 'تغييرات غير محفوظة', saved: 'تم حفظ الإعدادات', replyPh: 'اكتب ردًا للعميل…', send: 'إرسال الرد', replySent: 'تم إرسال الرد', yes: 'نعم', no: 'لا', deleted: 'تم الحذف', savedRow: 'تم الحفظ', created: 'تمت الإضافة', required: 'مطلوب', kRev: 'الإيرادات · ٣٠ يوم', kOrd: 'الطلبات · ٣٠ يوم', kCust: 'عملاء جدد · ٣٠ يوم', kMerch: 'المتاجر النشطة', newStores: 'جديد هذا الشهر', pendingStores: 'متاجر بانتظار الاعتماد', openTickets: 'تذاكر دعم مفتوحة', refunds: 'طلبات استرداد', pendingPay: 'طلبات سحب للمراجعة', outStock: 'منتجات نفد مخزونها', all: 'الكل', date: 'التاريخ', zone: 'المنطقة', merchant: 'المتجر', anyTime: 'أي وقت', today: 'اليوم', d7: 'آخر ٧ أيام', d30: 'آخر ٣٠ يوم', custom: 'فترة مخصصة', from: 'من', to: 'إلى', allZones: 'الكل', allMerchants: 'الكل', zonesN: 'مناطق', clear: 'مسح الفلاتر', exportCsv: 'تصدير CSV', exported: 'تم التصدير', rows: 'صف', results: 'نتيجة', cmdPh: 'ابحث في الصفحات والطلبات والمتاجر والعملاء…', cmdHint: '↑ ↓ للتنقل · Enter للفتح · Esc للإغلاق · ⌘K من أي مكان', goTo: 'الانتقال إلى الصفحة', noMatch: 'لا توجد نتائج', sections: 'صفحة', switchTo: 'تبديل القسم', heroAll: 'هذا أداء ودي في المعادي اليوم.', heroMod: 'يتم عرض {m} فقط — بدّل القسم من القائمة الجانبية.', liveNew: 'طلب جديد وصل الآن', cairo: 'بتوقيت القاهرة', locksIn: 'يُغلق الأسبوع', dd: 'يوم', hh: 'ساعة', mm: 'دقيقة', ss: 'ثانية', sVotes: 'أصوات الأسبوع', sPlaces: 'أماكن في السباق', sGap: 'الفارق عن الثاني', liveBoard: 'سباق هذا الأسبوع', viewBoard: 'كل الأماكن', lastDraw: 'آخر سحب', champion: 'البطل', pool: 'مجموعة السحب', vouchers: 'القسائم', poolNote: 'المصوتون للبطل بعد استبعاد الأصوات المُبلغ عنها ومن فاز خلال {c} يومًا. يتم اختيار {w} عشوائيًا.', pushNote: 'وصل لكل المشاركين نفس التنبيه، لتكشف الآلة النتيجة.', noDraw: 'لم يتم تتويج أي أسبوع بعد.', vActive: 'نشطة', vRedeemed: 'مستخدمة', vExpired: 'منتهية', vRate: 'نسبة الاستخدام', unusedNote: '{n} قسائم ما زالت نشطة. تنتهي كل قسيمة بعد {v} أيام من السحب. لا إعادة إصدار ولا تمديد.', moderation: 'قائمة المراجعة', modReviews: 'تقييمات مُبلغ عنها', modSubs: 'اقتراحات معلقة', modVotes: 'أصوات مُبلغ عنها', jobs: 'المهام المجدولة', nextRun: 'التالي:', runNow: 'تشغيل الآن', hourly: 'كل ساعة', onDemand: 'عند الطلب', jobClose: 'تتويج الأسبوع الماضي وإجراء السحب وتنبيه المشاركين', jobFinal: 'تنبيه حيث يتقدم الأول على الثاني بـ{g} أو أقل', jobExpire: 'إنهاء القسائم القديمة والتذكير قبل ٢٤ ساعة', jobCache: 'مسح ذاكرة لوحات الترتيب', gapPush: 'الفارق {g}: تنبيه الساعات الأخيرة {when}', gapNoPush: 'الفارق {g}: لا تنبيه للساعات الأخيرة', health: 'فحوصات', hTie: 'كسر التعادل بلا بيانات', hTieOk: 'كسر التعادل يعمل', hTieNow: 'هناك تعادل في المراكز الثلاثة الأولى الآن.', hTieD: 'التعادل يُحسم بـ votes_avg_rating، ولا يحمل أي صوت هذا الأسبوع تقييمًا، فترتيب الصفوف يحدد البطل.', hTieOkD: 'أصوات هذا الأسبوع تحمل تقييمات، فالتعادل يُحسم بمتوسط التقييم.', hMal: 'فترات غير صالحة', hMalD: '{n} صفوف في السجل ({p}). قسائم هذه الفترات لا يمكن إعادة عرضها.', hMalOk: 'كل فترات قاعة المشاهير أسابيع صحيحة.', hEn: 'تنبيهات السباق بالإنجليزية فقط', hEnD: 'نص تغيير الصدارة والساعات الأخيرة مكتوب ثابتًا في PlacePushService.', hClock: 'العد التنازلي بتوقيت الجهاز', hClockD: 'الخادم يغلق بتوقيت القاهرة، فالهواتف في مناطق زمنية أخرى تعرض موعدًا مختلفًا.', rule1: 'صوت واحد لكل مستخدم أسبوعيًا', rWinners: '{n} فائزين', rCool: 'انتظار {n} يومًا', rValid: 'قسائم {n} أيام', uniform: 'فرص متساوية', drawOff: 'السحب الأسبوعي متوقف', classic: 'اللوحة الكلاسيكية', openClassic: 'فتح في الكلاسيكية', logout: 'تسجيل الخروج', vsPrev: 'مقارنة بالـ٣٠ يومًا السابقة', loadFail: 'تعذر تحميل الصفحة.', retry: 'إعادة المحاولة', minS: 'د', noOrders: 'لا توجد طلبات بعد.', late: 'متأخر {n}', denied: 'ليست لديك صلاحية لهذه الصفحة.' }
+    en: { jobClose: 'Crown last week, run the draw, push all entrants', jobFinal: 'Push every scope where #1 leads #2 by {g} or less', jobExpire: 'Expire old vouchers, remind when under 24 h', jobCache: 'Forget leaderboard and top-voter caches', moduleLbl: 'Kind of store', search: 'Search', morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', openLive: 'Open live ops', hToday: 'Orders today', hRev: 'Revenue today', hEta: 'Avg. delivery', hOn: 'Riders online', dailyOrders: 'Daily orders', last30: 'Last 30 days', attention: 'Needs attention', recentOrders: 'Latest orders', viewAll: 'View all', byModule: 'Orders by kind of store', byCategory: 'Orders by category', orders30: 'orders · 30d', orders30s: 'Orders · 30d', liveNowS: 'Active now', noResults: 'No results match your filters', prev: 'Previous', next: 'Next', of: 'of', showing: 'Showing', edit: 'Edit', del: 'Delete', confirmDel: 'Confirm delete', cancel: 'Cancel', save: 'Save changes', create: 'Create', newX: 'New', saveChanges: 'Save settings', discard: 'Discard', unsaved: 'Unsaved changes', saved: 'Settings saved', replyPh: 'Write a reply to the customer…', send: 'Send reply', replySent: 'Reply sent', yes: 'Yes', no: 'No', deleted: 'Deleted', savedRow: 'Saved', created: 'Created', required: 'is required', kRev: 'Revenue · 30 days', kOrd: 'Orders · 30 days', kCust: 'New customers · 30 days', kMerch: 'Active stores', newStores: 'new this month', pendingStores: 'Stores awaiting approval', openTickets: 'Open support tickets', refunds: 'Refund requests', pendingPay: 'Payout requests to review', outStock: 'Items out of stock', all: 'All', date: 'Date', zone: 'Zone', merchant: 'Store', anyTime: 'Any time', today: 'Today', d7: 'Last 7 days', d30: 'Last 30 days', custom: 'Custom range', from: 'From', to: 'To', allZones: 'All', allMerchants: 'All', zonesN: 'zones', clear: 'Clear filters', exportCsv: 'Export CSV', exported: 'Exported', rows: 'rows', results: 'results', heroAll: 'Here is how Waddy is doing today.', heroMod: 'Showing only {m} — change the kind at the top.', cairo: 'Cairo time', locksIn: 'This week locks', dd: 'days', hh: 'hours', mm: 'min', ss: 'sec', sVotes: 'Votes this week', sPlaces: 'Places in race', sGap: 'Lead over #2', liveBoard: "This week's race", viewBoard: 'All places', lastDraw: 'Last draw', champion: 'Champion', pool: 'Draw pool', vouchers: 'Vouchers', poolNote: 'Voters of the champion, minus flagged votes and anyone who won in the last {c} days. {w} picked at random.', pushNote: 'Every entrant got the same “see if the claw picked you” push, so the claw reveals the result.', noDraw: 'No week has been crowned yet.', vActive: 'Active', vRedeemed: 'Redeemed', vExpired: 'Expired', vRate: 'Redemption rate', unusedNote: '{n} vouchers are still active. Each expires {v} days after the draw. No reissue, no extension.', moderation: 'Moderation queue', modReviews: 'Flagged reviews', modSubs: 'Pending submissions', modVotes: 'Flagged votes', jobs: 'Scheduled jobs', nextRun: 'Next:', runNow: 'Run now', hourly: 'Hourly', onDemand: 'On demand', gapPush: 'Gap is {g}: final-hours push fires {when}', gapNoPush: 'Gap is {g}: no final-hours push', health: 'Health checks', hTie: 'Tie-break has no data', hTieOk: 'Tie-break has data', hTieNow: 'Places in the top 3 are tied right now.', hTieD: 'Ties sort by votes_avg_rating, and no vote this week carries a rating (reviews moved to place_reviews on 09-03), so row order picks the champion.', hTieOkD: 'Votes this week carry ratings, so ties sort by average rating.', hMal: 'Malformed periods', hMalD: '{n} rows in history ({p}). Vouchers on these periods can’t be replayed in the claw.', hMalOk: 'Every period in the Hall of Fame is a valid ISO week.', hEn: 'Race pushes are English-only', hEnD: 'Lead-change and final-hours text is hard-coded in PlacePushService.', hClock: 'App countdown uses device time', hClockD: 'The server locks on Cairo time, so phones in another timezone show a different deadline.', rule1: '1 vote per user per week', rWinners: '{n} winners', rCool: '{n}-day cooldown', rValid: '{n}-day vouchers', uniform: 'Uniform odds', drawOff: 'Weekly draw is off', openClassic: 'Open in classic', loadFail: 'Could not load this page.', retry: 'Retry', noOrders: 'No orders yet.', late: 'Late {n}', denied: 'You do not have access to this page.' },
+    ar: { jobClose: 'تتويج الأسبوع الماضي وإجراء السحب وتنبيه المشاركين', jobFinal: 'تنبيه حيث يتقدم الأول على الثاني بـ{g} أو أقل', jobExpire: 'إنهاء القسائم القديمة والتذكير قبل ٢٤ ساعة', jobCache: 'مسح ذاكرة لوحات الترتيب', moduleLbl: 'نوع المتجر', search: 'بحث', morning: 'صباح الخير', afternoon: 'مساء الخير', evening: 'مساء الخير', openLive: 'فتح العمليات المباشرة', hToday: 'طلبات اليوم', hRev: 'إيرادات اليوم', hEta: 'متوسط التوصيل', hOn: 'مندوبين متصلين', dailyOrders: 'الطلبات اليومية', last30: 'آخر ٣٠ يوم', attention: 'يحتاج إلى متابعة', recentOrders: 'أحدث الطلبات', viewAll: 'عرض الكل', byModule: 'الطلبات حسب نوع المتجر', byCategory: 'الطلبات حسب الفئة', orders30: 'طلب · ٣٠ يوم', orders30s: 'طلبات · ٣٠ يوم', liveNowS: 'نشط الآن', noResults: 'لا توجد نتائج مطابقة', prev: 'السابق', next: 'التالي', of: 'من', showing: 'عرض', edit: 'تعديل', del: 'حذف', confirmDel: 'تأكيد الحذف', cancel: 'إلغاء', save: 'حفظ التغييرات', create: 'إنشاء', newX: 'إضافة', saveChanges: 'حفظ الإعدادات', discard: 'تجاهل', unsaved: 'تغييرات غير محفوظة', saved: 'تم حفظ الإعدادات', replyPh: 'اكتب ردًا للعميل…', send: 'إرسال الرد', replySent: 'تم إرسال الرد', yes: 'نعم', no: 'لا', deleted: 'تم الحذف', savedRow: 'تم الحفظ', created: 'تمت الإضافة', required: 'مطلوب', kRev: 'الإيرادات · ٣٠ يوم', kOrd: 'الطلبات · ٣٠ يوم', kCust: 'عملاء جدد · ٣٠ يوم', kMerch: 'المتاجر النشطة', newStores: 'جديد هذا الشهر', pendingStores: 'متاجر بانتظار الاعتماد', openTickets: 'تذاكر دعم مفتوحة', refunds: 'طلبات استرداد', pendingPay: 'طلبات سحب للمراجعة', outStock: 'منتجات نفد مخزونها', all: 'الكل', date: 'التاريخ', zone: 'المنطقة', merchant: 'المتجر', anyTime: 'أي وقت', today: 'اليوم', d7: 'آخر ٧ أيام', d30: 'آخر ٣٠ يوم', custom: 'فترة مخصصة', from: 'من', to: 'إلى', allZones: 'الكل', allMerchants: 'الكل', zonesN: 'مناطق', clear: 'مسح الفلاتر', exportCsv: 'تصدير CSV', exported: 'تم التصدير', rows: 'صف', results: 'نتيجة', heroAll: 'هذا أداء ودّي اليوم.', heroMod: 'يتم عرض {m} فقط — غيّر نوع المتجر من الأعلى.', cairo: 'بتوقيت القاهرة', locksIn: 'يُغلق الأسبوع', dd: 'يوم', hh: 'ساعة', mm: 'دقيقة', ss: 'ثانية', sVotes: 'أصوات الأسبوع', sPlaces: 'أماكن في السباق', sGap: 'الفارق عن الثاني', liveBoard: 'سباق هذا الأسبوع', viewBoard: 'كل الأماكن', lastDraw: 'آخر سحب', champion: 'البطل', pool: 'مجموعة السحب', vouchers: 'القسائم', poolNote: 'المصوتون للبطل بعد استبعاد الأصوات المُبلغ عنها ومن فاز خلال {c} يومًا. يتم اختيار {w} عشوائيًا.', pushNote: 'وصل لكل المشاركين نفس التنبيه، لتكشف الآلة النتيجة.', noDraw: 'لم يتم تتويج أي أسبوع بعد.', vActive: 'نشطة', vRedeemed: 'مستخدمة', vExpired: 'منتهية', vRate: 'نسبة الاستخدام', unusedNote: '{n} قسائم ما زالت نشطة. تنتهي كل قسيمة بعد {v} أيام من السحب. لا إعادة إصدار ولا تمديد.', moderation: 'قائمة المراجعة', modReviews: 'تقييمات مُبلغ عنها', modSubs: 'اقتراحات معلقة', modVotes: 'أصوات مُبلغ عنها', jobs: 'المهام المجدولة', nextRun: 'التالي:', runNow: 'تشغيل الآن', hourly: 'كل ساعة', onDemand: 'عند الطلب', gapPush: 'الفارق {g}: تنبيه الساعات الأخيرة {when}', gapNoPush: 'الفارق {g}: لا تنبيه للساعات الأخيرة', health: 'فحوصات', hTie: 'كسر التعادل بلا بيانات', hTieOk: 'كسر التعادل يعمل', hTieNow: 'هناك تعادل في المراكز الثلاثة الأولى الآن.', hTieD: 'التعادل يُحسم بـ votes_avg_rating، ولا يحمل أي صوت هذا الأسبوع تقييمًا، فترتيب الصفوف يحدد البطل.', hTieOkD: 'أصوات هذا الأسبوع تحمل تقييمات، فالتعادل يُحسم بمتوسط التقييم.', hMal: 'فترات غير صالحة', hMalD: '{n} صفوف في السجل ({p}). قسائم هذه الفترات لا يمكن إعادة عرضها.', hMalOk: 'كل فترات قاعة المشاهير أسابيع صحيحة.', hEn: 'تنبيهات السباق بالإنجليزية فقط', hEnD: 'نص تغيير الصدارة والساعات الأخيرة مكتوب ثابتًا في PlacePushService.', hClock: 'العد التنازلي بتوقيت الجهاز', hClockD: 'الخادم يغلق بتوقيت القاهرة، فالهواتف في مناطق زمنية أخرى تعرض موعدًا مختلفًا.', rule1: 'صوت واحد لكل مستخدم أسبوعيًا', rWinners: '{n} فائزين', rCool: 'انتظار {n} يومًا', rValid: 'قسائم {n} أيام', uniform: 'فرص متساوية', drawOff: 'السحب الأسبوعي متوقف', openClassic: 'فتح في الكلاسيكية', loadFail: 'تعذر تحميل الصفحة.', retry: 'إعادة المحاولة', noOrders: 'لا توجد طلبات بعد.', late: 'متأخر {n}', denied: 'ليست لديك صلاحية لهذه الصفحة.' }
   };
 
   // ------------------------------------------------------------------------ state
@@ -46,13 +43,13 @@
   };
   function resetF() { return { q: '', fStatus: [], fZones: [], fMerchant: '', fDate: 'all', dFrom: '', dTo: '', openMenu: null, page: 0, sort: null }; }
   var S = Object.assign({
-    lang: store.get('lang', BOOT.lang), mod: store.get('mod', 'all'), modOpen: false, sec: 'home', navOpen: false,
+    lang: BOOT.lang, mod: SPOT ? 'spots' : store.get('mod', 'all'), sec: BOOT.section === 'spots' ? 'home' : BOOT.section,
     counts: {}, home: null, homeFor: null, list: null, listBusy: false, err: null,
     sel: null, detail: null, mode: 'view', draft: {}, confirmDel: false, reply: '', acting: false, fieldErr: null,
     settings: null, sDraft: null, race: null, rDraft: null,
-    toast: null, toastBad: false, cmdOpen: false, cmdQ: '', cmdIdx: 0, cmdRecords: [], pulseAt: 0
+    toast: null, toastBad: false, pulseAt: 0
   }, resetF());
-  if (MODS.indexOf(S.mod) < 0) S.mod = 'all';
+  if (MODS.indexOf(S.mod) < 0 && !SPOT) S.mod = 'all';
 
   // ---------------------------------------------------------------------- helpers
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -108,9 +105,7 @@
   function late(x) { return x && x.late ? '<span class="late">' + esc(fill(t().late, { n: dur(x.late) })) + '</span>' : ''; }
   function cairo(iso) { return new Date(iso).toLocaleString(S.lang === 'ar' ? 'ar-EG' : 'en-GB', { timeZone: 'Africa/Cairo', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
   function secLabel(k, mod) { var m = NLM[k]; return L((m && m[mod || S.mod]) || NL[k]); }
-  function navFor(mod) { return mod === 'spots' ? SPOTS_NAV : NAV; }
   function exists(k) { return k === 'home' || (k === 'spotTools' && !!BOOT.race) || (k === 'settings' && !!BOOT.settings) || !!RES[k]; }
-  function navVisible(k, mod) { return exists(k) && navFor(mod).some(function (g) { return g[1].indexOf(k) >= 0; }); }
   function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 
   // -------------------------------------------------------------------------- api
@@ -142,6 +137,8 @@
 
   // ------------------------------------------------------------------- loaders
   var seq = 0;
+  /** The red numbers in the frame's menu. */
+  function tellFrame() { window.dispatchEvent(new Event('wd-counts')); }
   function loadCounts() {
     return api('GET', 'counts' + qs({ mod: S.mod })).then(function (c) {
       var prev = S.counts.latestOrder;
@@ -189,20 +186,29 @@
   }
 
   // ---------------------------------------------------------------- navigation
+  /** Every section has a page of its own; the open record and the kind of store are after the #. */
+  function address(sec, mod, sel) {
+    var name = sec === 'home' ? (mod === 'spots' ? 'spots' : '') : sec;
+    return BOOT.base + (name ? '/' + name : '') + '#/' + mod + '/' + sec + (sel ? '/' + encodeURIComponent(sel) : '');
+  }
   function syncHash() {
     var h = '#/' + S.mod + '/' + S.sec + (S.sel ? '/' + S.sel : '');
     if (location.hash !== h) history.replaceState(null, '', h);
   }
   function go(sec, preset, sel) {
-    Object.assign(S, resetF(), { sec: sec, fStatus: preset ? [preset] : [], sel: sel || null, detail: null, mode: 'view', confirmDel: false, reply: '', modOpen: false, navOpen: false, list: null, err: null });
+    if (sec !== S.sec) {
+      if (preset) store.set('preset', sec + ':' + preset);
+      location.href = address(sec, sec.indexOf('spot') === 0 ? 'spots' : SPOT ? 'all' : S.mod, sel);
+      return;
+    }
+    Object.assign(S, resetF(), { fStatus: preset ? [preset] : [], sel: sel || null, detail: null, mode: 'view', confirmDel: false, reply: '', list: null, err: null });
     syncHash(); render(); load();
     if (sel) loadDetail(sel);
     window.scrollTo(0, 0);
   }
   function setMod(m) {
-    var sec = navVisible(S.sec, m) ? S.sec : 'home';
     S.mod = m; store.set('mod', m);
-    Object.assign(S, { modOpen: false, fStatus: [], fMerchant: '', fZones: [], page: 0, sel: null, detail: null, sec: sec, list: null, navOpen: false });
+    Object.assign(S, { fStatus: [], fMerchant: '', fZones: [], page: 0, sel: null, detail: null, list: null });
     syncHash(); render(); load(); loadCounts();
   }
   function flash(msg, bad) {
@@ -211,51 +217,18 @@
   }
 
   // ----------------------------------------------------------------------- views
-  function sidebar() {
-    var mod = S.mod, c = S.counts, live = Date.now() - S.pulseAt < 2600, h = '';
-    h += '<aside class="side">';
-    h += '<div class="brand"><span class="brand-tile"><img src="' + esc(BOOT.logo) + '" alt="Waddy"></span><span class="brand-txt"><b>Waddy</b><span>' + esc(t().adminSub) + '</span></span></div>';
-    h += '<div class="modsw"><button class="u modsw-btn" data-a="toggleMod"><span class="modsw-tile" style="background:' + MC[mod] + '">' + icon(mod, 20, 1.9) + '</span><span class="modsw-txt"><small>' + esc(t().moduleLbl) + '</small><b>' + esc(L(ML[mod])) + '</b></span><span class="modsw-caret">▾</span></button>';
-    if (S.modOpen) {
-      h += '<div class="scrim-clear" data-a="toggleMod"></div><div class="modsw-pop">';
-      MODS.forEach(function (m) {
-        h += '<button class="u modsw-opt' + (m === mod ? ' on' : '') + '" data-a="setMod" data-v="' + m + '"><span class="modsw-opt-tile" style="background:' + (m === 'all' ? '#E6F4F3' : MC[m]) + '">' + icon(m, 18, 1.9) + '</span><span class="modsw-opt-txt"><b>' + esc(L(ML[m])) + '</b><small>' + esc(L(MSUB[m])) + '</small></span><span class="modsw-check">' + (m === mod ? '✓' : '') + '</span></button>';
-      });
+  function header() {
+    // The menu's own name for the page, unless one kind of store is chosen and has a name of its own.
+    var own = NLM[S.sec] && NLM[S.sec][S.mod];
+    var title = own ? L(own) : (S.sec === BOOT.section && BOOT.title) || secLabel(S.sec);
+    var h = '<header class="top"><h1>' + esc(title) + '</h1>';
+    // The kind of store is a filter, where the list knows it.
+    if (!SPOT && (S.sec === 'home' || (RES[S.sec] && RES[S.sec].modKey))) {
+      h += '<div class="kinds" role="group" aria-label="' + esc(t().moduleLbl) + '">';
+      MODS.forEach(function (m) { h += '<button class="u' + (m === S.mod ? ' on' : '') + '" data-a="setMod" data-v="' + m + '" aria-pressed="' + (m === S.mod) + '">' + esc(m === 'all' ? t().all : L(ML[m])) + '</button>'; });
       h += '</div>';
     }
-    h += '</div>';
-    h += '<button class="u qs" data-a="openCmd">' + icon('search', 16, 1.9) + '<span>' + esc(t().quickSearch) + '</span><span class="kbd">⌘K</span></button>';
-    h += '<nav class="nav">';
-    navFor(mod).forEach(function (g) {
-      var items = g[1].filter(function (k) { return navVisible(k, mod); });
-      if (!items.length) return;
-      h += '<div class="nav-group"><span class="nav-title">' + esc(L(g[0])) + '</span>';
-      items.forEach(function (k) {
-        var on = S.sec === k, b = c[k] || 0, kind = KIND[k], pulse = k === 'orders' && live;
-        var cls = pulse ? 'pulse' : kind || 'live';
-        h += '<button class="u nav-item' + (on ? ' on' : '') + '" data-a="go" data-v="' + k + '"' + (pulse ? ' title="' + esc(t().liveNew) + '"' : '') + '>' + icon(k, 18) + '<span class="lbl">' + esc(secLabel(k)) + '</span>';
-        if (b > 0) h += '<span class="badge ' + cls + '">' + (kind === 'live' ? '<i></i>' : '') + n(b) + '</span>';
-        h += '</button>';
-      });
-      h += '</div>';
-    });
-    h += '</nav>';
-    h += '<a class="liveops" href="' + esc(BOOT.live) + '"><span><span class="liveops-dot"></span>' + esc(t().liveOps) + '</span><span class="liveops-go">↗</span></a>';
-    h += '<div class="side-foot"><a href="' + esc(BOOT.classic) + '">' + esc(t().classic) + '</a><a href="' + esc(BOOT.logout) + '">' + esc(t().logout) + '</a></div>';
-    return h + '</aside>';
-  }
-
-  function header() {
-    var mod = S.mod, ar = S.lang === 'ar', title = S.sec === 'home' ? (mod === 'all' ? L(NL.home) : L(ML[mod])) : secLabel(S.sec);
-    var a = av(BOOT.admin.name);
-    var h = '<header class="top"><div style="display:flex;align-items:center;gap:12px"><button class="u burger" data-a="toggleNav">' + icon('menu', 20) + '</button><div class="crumbs">';
-    h += '<span class="crumb"><i style="background:' + (mod === 'all' ? '#134E4A' : MC[mod]) + '"></i>' + esc(L(ML[mod])) + ' <em>/</em> ' + esc(secLabel(S.sec)) + '</span>';
-    h += '<h1>' + esc(title) + '</h1></div></div><div class="top-tools">';
-    h += '<button class="u hsearch" data-a="openCmd">' + icon('search', 17, 1.9) + '<span>' + esc(t().search) + '…</span><span class="kbd">⌘K</span></button>';
-    if (RES.tickets) h += '<button class="u bell" data-a="goTickets">' + icon('bell', 19) + (S.counts.tickets ? '<i></i>' : '') + '</button>';
-    h += '<div class="seg"><button class="u' + (!ar ? ' on' : '') + '" data-a="lang" data-v="en">EN</button><button class="u' + (ar ? ' on' : '') + '" data-a="lang" data-v="ar">عربي</button></div>';
-    h += '<span class="avatar" title="' + esc(BOOT.admin.name) + '">' + esc(a.ini) + '</span>';
-    return h + '</div></header>';
+    return h + '</header>';
   }
 
   function failBox() {
@@ -641,40 +614,9 @@
     return h + '</aside>';
   }
 
-  // ------------------------------------------------------------------------ ⌘K
-  var cmdList = [];
-  function cmdResults() {
-    var qq = S.cmdQ.trim().toLowerCase(), res = [], mod = S.mod;
-    navFor(mod).forEach(function (g) {
-      g[1].filter(function (k) { return navVisible(k, mod); }).forEach(function (k) {
-        var label = secLabel(k);
-        if (!qq || label.toLowerCase().indexOf(qq) >= 0 || L(NL[k]).toLowerCase().indexOf(qq) >= 0) res.push({ kind: t().sections, title: label, sub: t().goTo, icon: k, tint: '#E6F4F3', ink: '#134E4A', run: function () { S.cmdOpen = false; go(k); } });
-      });
-    });
-    if (qq) MODS.forEach(function (m) { var label = L(ML[m]); if (label.toLowerCase().indexOf(qq) >= 0) res.push({ kind: t().switchTo, title: label, sub: L(MSUB[m]), icon: m, tint: m === 'all' ? '#E6F4F3' : MC[m], ink: '#134E4A', run: function () { S.cmdOpen = false; setMod(m); } }); });
-    if (qq.length >= 2) S.cmdRecords.forEach(function (r) {
-      var R = RES[r.sec]; if (!R) return; var a = av(r.title);
-      res.push({ img: r.img, kind: L(NL[r.sec]), title: r.title, sub: r.id + (r.sub ? ' · ' + fmt(r.sub) : '') + (r.module && r.module !== 'all' && r.module !== 'other' ? ' · ' + fmt(r.module, 'module') : ''), icon: r.sec, tint: a.bg, ink: a.fg, run: function () { S.cmdOpen = false; openRecord(r.sec, r.id, r.module); } });
-    });
-    cmdList = res.slice(0, qq ? 12 : 9);
-    return cmdList;
-  }
-  function cmd() {
-    if (!S.cmdOpen) return '';
-    var list = cmdResults(), h = '<div class="cscrim" data-a="closeCmd"></div><div class="cmd"><div class="cmd-in">' + icon('search', 20, 1.9) + '<input id="cmdq" data-input="cmdQ" value="' + esc(S.cmdQ) + '" placeholder="' + esc(t().cmdPh) + '" autocomplete="off"><span>Esc</span></div><div class="cmd-list">';
-    list.forEach(function (r, i) {
-      h += '<button class="u cres' + (i === S.cmdIdx ? ' on' : '') + '" data-a="cmdRun" data-v="' + i + '" data-hover="' + i + '">' + (r.img && !broken[r.img] ? avatar(r.title, r.img, 'width:36px;height:36px;border-radius:11px;font-size:12px') : '<span class="tile" style="background:' + r.tint + ';color:' + r.ink + '">' + icon(r.icon, 18) + '</span>') + '<span><b>' + esc(r.title) + '</b><small>' + esc(r.sub) + '</small></span><em>' + esc(r.kind) + '</em></button>';
-    });
-    if (!list.length) h += '<div class="cmd-empty">' + esc(t().noMatch) + '</div>';
-    return h + '</div><div class="cmd-hint">' + esc(t().cmdHint) + '</div></div>';
-  }
   function openRecord(sec, id, module) {
     var R = RES[sec]; if (!R) return;
-    var spot = sec.indexOf('spot') === 0, mod = S.mod;
-    var keep = spot ? mod === 'spots' : (!R.modKey || mod === 'all' || !module || module === mod || module === 'all');
-    var target = keep ? mod : (spot ? 'spots' : 'all');
-    if (!navVisible(sec, target)) target = spot ? 'spots' : 'all';
-    if (target !== S.mod) { S.mod = target; store.set('mod', target); loadCounts(); }
+    if (sec !== S.sec || (!SPOT && RES[sec].modKey && S.mod !== 'all' && module !== S.mod)) { if (!SPOT) S.mod = 'all'; }
     go(sec, null, id);
   }
 
@@ -685,10 +627,9 @@
     else if (S.sec === 'settings' || S.sec === 'spotTools') page = settingsPage();
     else if (RES[S.sec]) page = listPage();
     else page = '<div class="card empty-card">' + esc(t().denied) + '</div>';
-    var h = '<div class="shell' + (S.navOpen ? ' nav-open' : '') + '">' + sidebar() + '<main class="main">' + header() + page + '</main>';
+    var h = '<div class="shell"><div class="main">' + header() + page + '</div>';
     if (S.openMenu) h += '<div style="position:fixed;inset:0;z-index:50" data-a="closeMenus"></div>';
-    if (S.navOpen) h += '<div class="scrim" style="z-index:25" data-a="toggleNav"></div>';
-    h += drawer() + cmd();
+    h += drawer();
     if (S.toast) h += '<div class="toast' + (S.toastBad ? ' bad' : '') + '"><span>' + (S.toastBad ? '!' : '✓') + '</span>' + esc(S.toast) + '</div>';
     return h + '</div>';
   }
@@ -716,13 +657,10 @@
     if (queued) return; queued = true;
     requestAnimationFrame(function () {
       queued = false;
-      document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
       var tpl = document.createElement('template'); tpl.innerHTML = view();
       var next = tpl.content.firstElementChild;
       if (!root.firstElementChild || root.firstElementChild.className.indexOf('shell') < 0) { root.innerHTML = ''; root.appendChild(next); }
       else morph(root.firstElementChild, next);
-      if (S.cmdOpen) { var ci = document.getElementById('cmdq'); if (ci && document.activeElement !== ci && !render.cmdFocused) { ci.focus(); render.cmdFocused = true; } }
-      else render.cmdFocused = false;
     });
   }
 
@@ -741,22 +679,15 @@
   }
   function afterChange(msg) {
     flash(msg);
-    loadList(true); loadCounts();
+    loadList(true); loadCounts(); tellFrame();
     if (S.sel) loadDetail(S.sel);
   }
 
   var A = {
-    toggleMod: function () { S.modOpen = !S.modOpen; },
     setMod: function (v) { setMod(v); },
-    toggleNav: function () { S.navOpen = !S.navOpen; },
-    openCmd: function () { S.cmdOpen = true; S.cmdQ = ''; S.cmdIdx = 0; S.cmdRecords = []; },
-    closeCmd: function () { S.cmdOpen = false; },
-    cmdRun: function (v) { var r = cmdList[+v]; if (r) r.run(); },
     go: function (v) { go(v); },
     goPreset: function (v, el) { go(v, el.getAttribute('data-p') || null); },
-    goTickets: function () { go('tickets', 'open'); },
     openRecord: function (v, el) { openRecord(v, el.getAttribute('data-id')); },
-    lang: function (v) { S.lang = v; store.set('lang', v); },
     reload: function () { load(); },
     closeMenus: function () { S.openMenu = null; },
     toggleMenu: function (v) { S.openMenu = S.openMenu === v ? null : v; },
@@ -795,14 +726,14 @@
       var isNew = S.mode === 'new';
       api(isNew ? 'POST' : 'PUT', 'res/' + S.sec + (isNew ? '' : '/' + encodeURIComponent(S.sel)), { data: S.draft, mod: S.mod }).then(function (r) {
         S.acting = false; S.fieldErr = null;
-        if (isNew) { S.mode = 'view'; S.detail = null; Object.assign(S, resetF()); flash(r.message || t().created); loadList(); loadCounts(); }
+        if (isNew) { S.mode = 'view'; S.detail = null; Object.assign(S, resetF()); flash(r.message || t().created); loadList(); loadCounts(); tellFrame(); }
         else { S.mode = 'view'; afterChange(r.message || t().savedRow); }
       }).catch(function (e) { S.acting = false; flash(e.message, true); });
     },
     onDelete: function () {
       if (!S.confirmDel) { S.confirmDel = true; return; }
       api('DELETE', 'res/' + S.sec + '/' + encodeURIComponent(S.sel) + qs({ mod: S.mod })).then(function (r) {
-        S.sel = null; S.detail = null; S.confirmDel = false; syncHash(); flash(r.message || t().deleted); loadList(true); loadCounts();
+        S.sel = null; S.detail = null; S.confirmDel = false; syncHash(); flash(r.message || t().deleted); loadList(true); loadCounts(); tellFrame();
       }).catch(function (e) { S.confirmDel = false; flash(e.message, true); });
     },
     rowAction: function (v) {
@@ -851,23 +782,12 @@
       (el.parentNode.classList.contains('dphoto') ? el.parentNode : el).remove();
     }
   }, true);
-  document.addEventListener('mouseover', function (e) {
-    var el = e.target.closest('[data-hover]');
-    if (el && S.cmdOpen && +el.getAttribute('data-hover') !== S.cmdIdx) { S.cmdIdx = +el.getAttribute('data-hover'); render(); }
-  });
-  var cmdTimer = null;
   document.addEventListener('input', function (e) {
     var el = e.target, k = el.getAttribute('data-input');
     if (!k) return;
     if (k === 'q') { S.q = el.value; S.page = 0; loadListSoon(); }
     else if (k === 'reply') S.reply = el.value;
-    else if (k === 'cmdQ') {
-      S.cmdQ = el.value; S.cmdIdx = 0;
-      clearTimeout(cmdTimer);
-      var q = el.value.trim();
-      if (q.length >= 2) cmdTimer = setTimeout(function () { api('GET', 'search' + qs({ q: q, mod: S.mod })).then(function (r) { if (S.cmdQ.trim() === q) { S.cmdRecords = r; render(); } }).catch(function () {}); }, 180);
-      else S.cmdRecords = [];
-    } else if (k === 'field') setField(el);
+    else if (k === 'field') setField(el);
     render();
   });
   document.addEventListener('change', function (e) {
@@ -883,42 +803,38 @@
     if (S.fieldErr === key) S.fieldErr = null;
   }
   window.addEventListener('keydown', function (e) {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (S.cmdOpen) S.cmdOpen = false; else A.openCmd(); render(); return; }
-    if (!S.cmdOpen) {
-      if (e.key === 'Escape') { if (S.openMenu || S.modOpen) { S.openMenu = null; S.modOpen = false; } else if (S.sel || S.mode === 'new') A.closeDrawer(); render(); }
-      return;
-    }
-    var count = cmdList.length;
-    if (e.key === 'Escape') S.cmdOpen = false;
-    else if (e.key === 'ArrowDown') { e.preventDefault(); S.cmdIdx = Math.min(S.cmdIdx + 1, count - 1); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); S.cmdIdx = Math.max(S.cmdIdx - 1, 0); }
-    else if (e.key === 'Enter') { var r = cmdList[S.cmdIdx]; if (r) r.run(); }
-    else return;
+    if (e.key !== 'Escape') return;
+    if (S.openMenu) S.openMenu = null;
+    else if (S.sel || S.mode === 'new') A.closeDrawer();
     render();
   });
 
   // ---------------------------------------------------------------------- boot
   function readHash() {
     var p = location.hash.replace(/^#\/?/, '').split('/');
-    return { mod: MODS.indexOf(p[0]) >= 0 ? p[0] : S.mod, sec: p[1] || 'home', sel: p[2] ? decodeURIComponent(p[2]) : null };
+    var sec = p[1] || S.sec, spot = p[0] === 'spots' || sec.indexOf('spot') === 0;
+    return { mod: spot ? 'spots' : MODS.indexOf(p[0]) >= 0 ? p[0] : S.mod, sec: sec, sel: p[2] ? decodeURIComponent(p[2]) : null };
   }
-  (function fromHash() {
-    var h = readHash();
-    S.mod = h.mod;
-    if (navVisible(h.sec, S.mod)) S.sec = h.sec;
-    if (h.sel && RES[S.sec]) S.sel = h.sel;
-  })();
+  /** Links from before the sections had pages: admin/panel#/all/orders/12. */
+  function elsewhere(h) { return exists(h.sec) && (h.sec !== S.sec || (h.sec === 'home' && (h.mod === 'spots') !== SPOT)); }
+  var asked = readHash();
+  if (elsewhere(asked)) { location.replace(address(asked.sec, asked.mod, asked.sel)); return; }
+  if (!SPOT) S.mod = asked.mod === 'spots' ? 'all' : asked.mod;
+  if (asked.sel && RES[S.sec]) S.sel = asked.sel;
+  var preset = store.get('preset', '').split(':'); // the filter of the link that led here
+  store.set('preset', '');
+  if (preset[1] && preset[0] === S.sec) S.fStatus = [preset[1]];
   // Back/forward and pasted links: follow the hash when it differs from the page shown.
   window.addEventListener('hashchange', function () {
     var h = readHash();
     if (h.mod === S.mod && h.sec === S.sec && String(h.sel) === String(S.sel)) return;
-    if (h.mod !== S.mod) { S.mod = h.mod; store.set('mod', h.mod); loadCounts(); }
-    if (h.sec === S.sec && RES[S.sec]) { if (h.sel) A.openRow(h.sel); else A.closeDrawer(); render(); return; }
-    go(navVisible(h.sec, S.mod) ? h.sec : 'home', null, h.sel && RES[h.sec] ? h.sel : null);
+    if (elsewhere(h)) { location.replace(address(h.sec, h.mod, h.sel)); return; }
+    if (h.mod !== S.mod && !SPOT && h.mod !== 'spots') { setMod(h.mod); return; }
+    if (RES[S.sec]) { if (h.sel) A.openRow(h.sel); else A.closeDrawer(); render(); }
   });
   render(); load(); loadCounts();
   if (S.sel) loadDetail(S.sel);
   setInterval(function () { if (!document.hidden) loadCounts(); }, 15000);
-  setInterval(function () { if (S.mod === 'spots' && S.sec === 'home' && !S.cmdOpen) render(); }, 1000);
+  setInterval(function () { if (S.mod === 'spots' && S.sec === 'home') render(); }, 1000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) loadCounts(); });
 })();

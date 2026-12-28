@@ -135,7 +135,7 @@
 @push('script_2')
 <script>
     $(document).on('ready', function () {
-        let module_id = {{Config::get('module.current_module_id')}};
+        let module_id = {{Config::get('module.current_module_id') ?: 'null'}};
 
         // Same store picker the create form and the coupon page use.
         $('.js-data-example-ajax').select2({

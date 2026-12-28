@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <!-- Required Meta Tags Always Come First -->
     <meta charset="utf-8">
@@ -8,10 +8,8 @@
     <!-- Title -->
     <title>{{translate('messages.error')}} 500 | {{\App\Models\BusinessSetting::where(['key'=>'business_name'])->first()->value??'Waddy'}}</title>
 
-    <!-- Favicon -->
-    <link rel="shortcut icon" href="favicon.ico">
 
-    @if (request()->is('vendor-panel*'))
+    @if (request()->is('vendor-panel*', 'admin', 'admin/*'))
         @include('layouts.vendor.partials._look')
     @else
     <!-- Font -->
@@ -28,7 +26,7 @@
     @endif
 </head>
 
-<body class="{{ request()->is('vendor-panel*') ? 'wd wd-auth' : '' }}">
+<body class="{{ request()->is('vendor-panel*', 'admin', 'admin/*') ? 'wd wd-auth' : '' }}">
 
 <!-- Content -->
 <div class="container">
@@ -42,7 +40,7 @@
 
             <div class="col-sm-6 col-md-4 text-center text-sm-left">
                 <h1 class="display-1 mb-0">500</h1>
-                <p class="lead">{{ request()->is('vendor-panel*') ? __('panel.broken') : translate('messages.500_warning_message') }}</p>
+                <p class="lead">{{ request()->is('vendor-panel*', 'admin', 'admin/*') ? __('panel.broken') : translate('messages.500_warning_message') }}</p>
                 <a class="btn btn-primary" href="{{url()->current()}}">{{translate('messages.reload_page')}}</a>
             </div>
         </div>
@@ -62,8 +60,6 @@
 <!-- End Footer -->
 
 
-<!-- JS Front -->
-<script src="{{asset('public/assets/admin')}}/js/theme.min.js"></script>
 </body>
 
 </html>

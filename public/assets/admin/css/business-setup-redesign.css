@@ -1,135 +1,35 @@
-/* ===============================================================
-   ReUse Market — Business Setup Page Redesign
-   Matches home screen: Warm & Crafted · Fraunces + DM Sans · Earthy palette
-   =============================================================== */
-
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=DM+Sans:wght@400;500;600;700&display=swap');
-
+/* The Business settings page. It goes when the page is redesigned (AD-8). */
 :root {
-    --rd-forest:           #2D6A4F;
-    --rd-forest-dark:      #1B4332;
-    --rd-forest-light:     #D8F3DC;
-    --rd-forest-50:        rgba(45,106,79,0.07);
-    --rd-sage:             #74A68D;
-    --rd-terracotta:       #C17B5A;
-    --rd-terracotta-light: #F5E6DC;
-    --rd-cream:            #FAF6F1;
-    --rd-cream-dark:       #F0E9DF;
-    --rd-warm-white:       #FDFCFA;
-    --rd-text:             #2C2416;
-    --rd-text-secondary:   #6B5E50;
-    --rd-text-muted:       #9C917F;
-    --rd-border:           #E8E0D4;
-    --rd-dark:             #1B4332;
-    --rd-radius:           10px;
-    --rd-radius-lg:        14px;
-    --rd-shadow:           0 4px 16px rgba(44,36,22,0.07);
-    --rd-shadow-lg:        0 12px 40px rgba(44,36,22,0.10);
-    --rd-font-display:     'Fraunces', 'Georgia', serif;
-    --rd-font-body:        'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --rd-forest:           #134E4A;
+    --rd-forest-dark:      #0E3B38;
+    --rd-forest-light:     #E6F4F3;
+    --rd-forest-50:        #E6F4F3;
+    --rd-sage:             #1D706A;
+    --rd-terracotta:       #134E4A;
+    --rd-terracotta-light: #C5FBE5;
+    --rd-cream:            #fff;
+    --rd-cream-dark:       #F5F7F6;
+    --rd-warm-white:       #fff;
+    --rd-text:             #1A1F1E;
+    --rd-text-secondary:   #3D4744;
+    --rd-text-muted:       #5A6765;
+    --rd-border:           #E4ECEA;
+    --rd-dark:             #134E4A;
+    --rd-radius:           12px;
+    --rd-radius-lg:        20px;
+    --rd-shadow:           0 4px 14px rgba(19, 78, 74, .10);
+    --rd-shadow-lg:        0 4px 14px rgba(19, 78, 74, .10);
+    --rd-font-display:     var(--wd-font);
+    --rd-font-body:        var(--wd-font);
     --rd-ease:             cubic-bezier(0.16, 1, 0.3, 1);
-    --rd-transition:       0.3s var(--rd-ease);
+    --rd-transition:       0.2s var(--rd-ease);
 }
 
-/* ── Page shell ── */
-.bsr-page {
-    font-family: var(--rd-font-body);
-    color: var(--rd-text);
-    background: var(--rd-cream);
-    min-height: 100vh;
-    -webkit-font-smoothing: antialiased;
-}
-
-/* Override the default content padding */
-.bsr-page .content.container-fluid {
-    background: var(--rd-cream);
-    padding-top: 0 !important;
-}
-
-/* ── Page header ── */
-.bsr-header {
-    background: var(--rd-dark);
-    padding: 32px 32px 28px;
-    position: relative;
-    overflow: hidden;
-    margin-bottom: 0;
-}
-
-.bsr-header::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background:
-        radial-gradient(ellipse 60% 80% at 90% 50%, rgba(45,106,79,0.40) 0%, transparent 65%),
-        radial-gradient(ellipse 40% 60% at 5%  80%, rgba(193,123,90,0.12) 0%, transparent 55%);
-    pointer-events: none;
-}
-
-.bsr-header__inner {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 16px;
-}
-
-.bsr-header__title {
-    font-family: var(--rd-font-display);
-    font-size: clamp(22px, 2.5vw, 30px);
-    font-weight: 600;
-    color: #fff;
-    margin: 0;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-}
-
-.bsr-header__title em {
-    color: #95D5B2;
-    font-style: normal;
-}
-
-.bsr-header__sub {
-    font-size: 13px;
-    color: rgba(255,255,255,0.55);
-    margin-top: 4px;
-    font-family: var(--rd-font-body);
-}
-
-/* ── Tab nav (General tab) ── */
-.bsr-tabs {
-    background: var(--rd-dark);
-    padding: 0 32px;
-    border-bottom: 1px solid rgba(255,255,255,0.08);
-    position: relative;
-    z-index: 1;
-    margin-bottom: 28px;
-}
-
-.bsr-tabs .nav-menu-link,
-.bsr-tabs a {
-    color: rgba(255,255,255,0.55) !important;
-    font-family: var(--rd-font-body);
-    font-size: 13px;
-    font-weight: 600;
-    padding: 14px 16px !important;
-    border-bottom: 2px solid transparent !important;
-    transition: color var(--rd-transition), border-color var(--rd-transition) !important;
-    text-decoration: none !important;
-    display: inline-block;
-}
-
-.bsr-tabs .nav-menu-link:hover,
-.bsr-tabs a:hover {
-    color: rgba(255,255,255,0.85) !important;
-}
-
-.bsr-tabs .nav-menu-link.active,
-.bsr-tabs a.active {
-    color: #fff !important;
-    border-bottom-color: #52B788 !important;
-}
+.bsr-page { padding-top: 20px; font-family: var(--rd-font-body); color: var(--rd-text); }
+.bsr-header, .bsr-tabs { padding: 0 24px 14px; }
+.bsr-header__title { margin: 0; color: var(--rd-dark); font-size: 26px; font-weight: 800; line-height: 1.3; }
+.bsr-header__title em { font-style: normal; }
+.bsr-header__sub { display: none; }
 
 /* ── Body area ── */
 .bsr-body {

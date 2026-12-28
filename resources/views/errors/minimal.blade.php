@@ -1,3 +1,23 @@
+@php($waddy = request()->is('vendor-panel*', 'admin', 'admin/*'))
+@if ($waddy)
+<!DOCTYPE html>
+<html lang="{{ app()->getLocale() }}" dir="{{ app()->getLocale() === 'ar' ? 'rtl' : 'ltr' }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>@yield('title')</title>
+        @include('layouts.vendor.partials._look')
+    </head>
+    <body class="wd wd-auth">
+        <main class="d-flex flex-column align-items-center justify-content-center text-center px-3" style="min-height: 100vh">
+            <img src="{{ asset('public/assets/admin/svg/illustrations/think.svg') }}" alt="">
+            <h1 class="display-1 mb-0 mt-3">@yield('code')</h1>
+            <p class="lead">@hasSection('waddy') @yield('waddy') @else @yield('message') @endif</p>
+            <a class="btn btn-primary" href="{{ url(request()->is('vendor-panel*') ? 'vendor-panel' : 'admin') }}">{{ __('admin.home') }}</a>
+        </main>
+    </body>
+</html>
+@else
 <!DOCTYPE html>
 <html lang="en">
     <head>
@@ -60,3 +80,4 @@
         </div>
     </body>
 </html>
+@endif

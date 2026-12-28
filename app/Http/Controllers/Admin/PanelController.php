@@ -11,30 +11,34 @@ use App\Services\AdminPanel\Resources\TicketsResource;
 use App\Services\AdminPanel\Scope;
 use App\Services\AdminPanel\Settings;
 use App\Services\StoreDocumentService;
+use App\Support\AdminMenu;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * The redesigned admin panel (design handoff v4): one page that talks to
- * this controller's JSON endpoints, plus the live-ops screen.
+ * The panel's sections: one page each that talks to this controller's JSON
+ * endpoints, plus the live-ops screen.
  */
 class PanelController extends Controller
 {
-    public function index(): View
+    public function index(string $section = 'home'): View
     {
-        $admin = auth('admin')->user();
+        abort_unless($section === 'home' || Panel::allowed(in_array($section, ['spots', 'spotTools'], true) ? 'spots' : $section), 403);
+
         return view('admin-views.panel.index', [
+            'title' => AdminMenu::title(),
             'boot' => [
+                'section' => $section,
+                'title' => AdminMenu::title(),
                 'resources' => Panel::config(),
                 'settings' => Panel::allowed('settings') ? ['groups' => Settings::groups()] : null,
                 'race' => Panel::allowed('spots') ? ['groups' => Settings::raceGroups()] : null,
-                'admin' => ['name' => trim($admin->f_name . ' ' . $admin->l_name), 'first' => $admin->f_name],
+                'admin' => ['first' => auth('admin')->user()->f_name],
                 'base' => url('admin/panel'),
                 'live' => route('admin.panel.live'),
-                'classic' => route('admin.dashboard'),
-                'logout' => route('logout'),
+                'logo' => asset('public/assets/vendor/w.png'),
                 'lang' => app()->getLocale() === 'ar' ? 'ar' : 'en',
             ],
         ]);
@@ -50,12 +54,6 @@ class PanelController extends Controller
         $mod = Scope::normalize($request->query('mod'));
         abort_if($mod === 'spots' && !Panel::allowed('spots'), 403);
         return response()->json($mod === 'spots' ? Panel::spotsHome() : Panel::home($mod));
-    }
-
-    public function search(Request $request): JsonResponse
-    {
-        $term = trim((string) $request->query('q'));
-        return response()->json(mb_strlen($term) < 2 ? [] : Panel::search($term, Scope::normalize($request->query('mod'))));
     }
 
     // ----------------------------------------------------------- resources
@@ -173,10 +171,11 @@ class PanelController extends Controller
 
     public function live(): View
     {
+        abort_unless(Panel::allowed('orders'), 403);
+
         return view('admin-views.panel.live', [
             'boot' => [
                 'base' => url('admin/panel'),
-                'panel' => route('admin.panel.index'),
                 'lang' => app()->getLocale() === 'ar' ? 'ar' : 'en',
                 'canDispatch' => Panel::allowed('orders'),
             ],

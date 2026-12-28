@@ -1038,7 +1038,7 @@ class ItemController extends Controller
             if ($request->data) {
                 $res .= in_array($row->id, $request->data) ? 'selected ' : '';
             }
-            $res .= '>' . $row->name . ' (' . $row->store->name . ')' . '</option>';
+            $res .= '>' . $row->name . ' (' . $row->store?->name . ')' . '</option>';
         }
         return response()->json([
             'options' => $res,
@@ -1070,7 +1070,7 @@ class ItemController extends Controller
             if ($request->data) {
                 $res .= in_array($row->id, $request->data) ? 'selected ' : '';
             }
-            $res .= '>' . $row->name . ' (' . $row->store->name . ')' . '</option>';
+            $res .= '>' . $row->name . ' (' . $row->store?->name . ')' . '</option>';
         }
         return response()->json([
             'options' => $res,

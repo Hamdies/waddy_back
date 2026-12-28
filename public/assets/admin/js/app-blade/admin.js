@@ -9,14 +9,6 @@ setTimeout(() => {
     $(".blinkings").removeClass("open-shadow");
 }, 5000);
 
-$(document).on("click", ".next-tour", function () {
-    next_tour();
-});
-
-function next_tour() {
-    tour.next();
-}
-
 $(function () {
     let owl = $(".single-item-slider");
     owl.owlCarousel({
@@ -340,84 +332,6 @@ $(document).on("ready", function () {
         let clipboard = $.HSCore.components.HSClipboard.init(this);
     });
 });
-let tour = new Tour({
-    backdrop: true,
-    delay: true,
-    redirect: true,
-    name: "tour",
-    steps: [
-        {
-            element: "#tourb-0",
-            title: "Module",
-            placement: "right",
-            content: "From here you can switch to multiple modules.",
-        },
-        {
-            element: "#tourb-1",
-            title: "Module Selection",
-            content: "You can select a module from here.",
-        },
-        {
-            element: "#navbar-vertical-content",
-            title: "Module Sidebar",
-            content: "This is the module wise sidebar.",
-        },
-        {
-            element: "#tourb-3",
-            title: "Settings",
-            content: "From here you can go to settings option.",
-        },
-        {
-            element: "#tourb-4",
-            title: "Settings Menu",
-            content: "From here you can select any settings option.",
-        },
-        {
-            element: "#navbar-vertical-content",
-            title: "Settings Sidebar",
-            content: "This is the settings sidebar. Different from module",
-        },
-        {
-            element: "#tourb-6",
-            title: "User Section",
-            content: "You can manage all the users by selecting this option.",
-        },
-        {
-            element: "#tourb-7",
-            title: "Transaction and Report",
-            content:
-                "You can manage all the Transaction and Report by selecting this option.",
-        },
-        {
-            element: "#tourb-8",
-            title: "Dispatch Management",
-            content:
-                "You can manage all dispatch orders by selecting this option.",
-        },
-        {
-            element: "#tourb-9",
-            title: "Profile and Logout",
-            content: "You can visit your profile or logut from this panel.",
-            placement: "top",
-        },
-    ],
-    onEnd: function () {
-        $("body").css("overflow", "");
-    },
-    onShow: function () {
-        $("body").css("overflow", "hidden");
-    },
-});
-$(document).on("click", ".instruction-Modal-Close", function () {
-    $("#instruction-modal").hide();
-    tour.init();
-    tour.start();
-});
-
-$(document).on("click", ".email-Modal-Close", function () {
-    $("#email-modal").hide();
-});
-
 $(".store-filter").on("change", function () {
     const id = $(this).val();
     const url = $(this).data("url");

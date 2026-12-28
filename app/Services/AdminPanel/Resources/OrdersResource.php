@@ -43,7 +43,7 @@ class OrdersResource extends Resource
             'columns' => [
                 ['key' => 'id', 'label' => self::L('Order', 'الطلب'), 'w' => '0.8fr', 'strong' => true, 'sort' => 'id'],
                 ['key' => 'customer', 'label' => self::L('Customer', 'العميل'), 'sub' => 'merchant', 'w' => '1.7fr', 'sort' => 'customer'],
-                ['key' => 'module', 'label' => self::L('Module', 'القسم'), 'fmt' => 'module', 'w' => '0.8fr', 'allOnly' => true, 'sort' => 'module'],
+                ['key' => 'module', 'label' => self::L('Kind', 'النوع'), 'fmt' => 'module', 'w' => '0.8fr', 'allOnly' => true, 'sort' => 'module'],
                 ['key' => 'zone', 'label' => self::L('Zone', 'المنطقة'), 'w' => '1fr', 'sort' => 'zone'],
                 ['key' => 'total', 'label' => self::L('Total', 'الإجمالي'), 'fmt' => 'egp', 'w' => '0.9fr', 'sort' => 'total'],
                 ['key' => 'status', 'label' => self::L('Status', 'الحالة'), 'fmt' => 'status', 'w' => '1fr'],
@@ -52,10 +52,10 @@ class OrdersResource extends Resource
             'fields' => [
                 ['key' => 'customer', 'label' => self::L('Customer', 'العميل'), 'readonly' => true, 'link' => ['customers', 'customer_id']],
                 ['key' => 'phone', 'label' => self::L('Phone', 'الهاتف'), 'readonly' => true, 'tel' => true],
-                ['key' => 'merchant', 'label' => self::L('Merchant', 'المتجر'), 'readonly' => true, 'link' => ['merchants', 'merchant_id']],
-                ['key' => 'module', 'label' => self::L('Module', 'القسم'), 'readonly' => true, 'mod' => true],
+                ['key' => 'merchant', 'label' => self::L('Store', 'المتجر'), 'readonly' => true, 'link' => ['merchants', 'merchant_id']],
+                ['key' => 'module', 'label' => self::L('Kind', 'النوع'), 'readonly' => true, 'mod' => true],
                 ['key' => 'zone', 'label' => self::L('Zone', 'المنطقة'), 'readonly' => true],
-                ['key' => 'courier_id', 'label' => self::L('Courier', 'المندوب'), 'type' => 'select', 'show' => 'courier'],
+                ['key' => 'courier_id', 'label' => self::L('Rider', 'المندوب'), 'type' => 'select', 'show' => 'courier'],
                 ['key' => 'payment', 'label' => self::L('Payment', 'الدفع'), 'readonly' => true],
                 ['key' => 'subtotal', 'label' => self::L('Items subtotal', 'المجموع الفرعي'), 'fmt' => 'egp', 'readonly' => true],
                 ['key' => 'fee', 'label' => self::L('Delivery fee', 'رسوم التوصيل'), 'fmt' => 'egp', 'readonly' => true],

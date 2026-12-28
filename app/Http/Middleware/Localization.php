@@ -43,7 +43,7 @@ class Localization
                 session()->put('vendor_site_direction', $direction);
                 App::setLocale($lang);
             }
-        }elseif($request->is('admin*')){
+        }elseif($request->is('admin*', 'taxvat*')){
             if (session()->has('local')) {
                 App::setLocale(session()->get('local'));
             }

@@ -35,7 +35,7 @@ class ProductsResource extends Resource
             'filter' => ['key' => 'status', 'options' => ['active', 'out', 'pending', 'hidden']],
             'columns' => [
                 ['key' => 'name', 'label' => self::L('Item', 'المنتج'), 'sub' => 'merchant', 'w' => '1.9fr', 'strong' => true, 'sort' => 'name'],
-                ['key' => 'module', 'label' => self::L('Module', 'القسم'), 'fmt' => 'module', 'w' => '0.8fr', 'allOnly' => true, 'sort' => 'module'],
+                ['key' => 'module', 'label' => self::L('Kind', 'النوع'), 'fmt' => 'module', 'w' => '0.8fr', 'allOnly' => true, 'sort' => 'module'],
                 ['key' => 'category', 'label' => self::L('Category', 'الفئة'), 'w' => '0.9fr', 'muted' => true, 'sort' => 'category'],
                 ['key' => 'price', 'label' => self::L('Price', 'السعر'), 'fmt' => 'egp', 'w' => '0.8fr', 'sort' => 'price'],
                 ['key' => 'stock', 'label' => self::L('Stock', 'المخزون'), 'fmt' => 'int', 'w' => '0.6fr', 'sort' => 'stock'],
@@ -43,8 +43,8 @@ class ProductsResource extends Resource
             ],
             'fields' => [
                 ['key' => 'name', 'label' => self::L('Name', 'الاسم'), 'required' => true, 'wide' => true],
-                ['key' => 'module', 'label' => self::L('Module', 'القسم'), 'readonly' => true, 'mod' => true],
-                ['key' => 'merchant', 'label' => self::L('Merchant', 'المتجر'), 'readonly' => true],
+                ['key' => 'module', 'label' => self::L('Kind', 'النوع'), 'readonly' => true, 'mod' => true],
+                ['key' => 'merchant', 'label' => self::L('Store', 'المتجر'), 'readonly' => true],
                 ['key' => 'category', 'label' => self::L('Category', 'الفئة'), 'readonly' => true],
                 ['key' => 'price', 'label' => self::L('Price (EGP)', 'السعر (ج.م)'), 'type' => 'number', 'fmt' => 'egp', 'required' => true],
                 ['key' => 'stock', 'label' => self::L('Stock', 'المخزون'), 'type' => 'number', 'fmt' => 'int'],

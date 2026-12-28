@@ -34,7 +34,7 @@ class PromotionsResource extends Resource
             'filter' => ['key' => 'status', 'options' => ['active', 'scheduled', 'paused', 'expired']],
             'columns' => [
                 ['key' => 'code', 'label' => self::L('Code', 'الكود'), 'sub' => 'type', 'w' => '1.3fr', 'strong' => true, 'sort' => 'code'],
-                ['key' => 'module', 'label' => self::L('Module', 'القسم'), 'fmt' => 'module', 'w' => '0.9fr', 'sort' => 'module'],
+                ['key' => 'module', 'label' => self::L('Kind', 'النوع'), 'fmt' => 'module', 'w' => '0.9fr', 'sort' => 'module'],
                 ['key' => 'valueLabel', 'label' => self::L('Value', 'القيمة'), 'w' => '0.7fr'],
                 ['key' => 'minOrder', 'label' => self::L('Min. order', 'الحد الأدنى'), 'fmt' => 'egp', 'w' => '0.9fr', 'sort' => 'minOrder'],
                 ['key' => 'uses', 'label' => self::L('Uses', 'الاستخدام'), 'fmt' => 'int', 'w' => '0.6fr', 'sort' => 'uses'],
@@ -44,7 +44,7 @@ class PromotionsResource extends Resource
             'fields' => [
                 ['key' => 'code', 'label' => self::L('Code', 'الكود'), 'required' => true],
                 ['key' => 'title', 'label' => self::L('Title shown in app', 'العنوان في التطبيق'), 'required' => true],
-                ['key' => 'module_id', 'label' => self::L('Module', 'القسم'), 'type' => 'select', 'show' => 'moduleName'],
+                ['key' => 'module_id', 'label' => self::L('Kind', 'النوع'), 'type' => 'select', 'show' => 'moduleName'],
                 ['key' => 'coupon_type', 'label' => self::L('Coupon type', 'نوع الكوبون'), 'type' => 'select', 'show' => 'type'],
                 ['key' => 'discount_type', 'label' => self::L('Discount type', 'نوع الخصم'), 'type' => 'select', 'show' => 'discountLabel'],
                 ['key' => 'value', 'label' => self::L('Value', 'القيمة'), 'type' => 'number'],

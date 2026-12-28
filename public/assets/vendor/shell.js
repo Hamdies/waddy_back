@@ -93,8 +93,8 @@
         live.forEach((row) => row.remove());
         live = (rows || []).map(make);
         const typed = $('wd-q').value.trim();
-        // Among the pages when something is typed; first when the window has just opened.
-        $('wd-results').querySelector(typed ? '[data-wd-query]' : ':scope > *')?.before(...live);
+        // Among the pages when something is typed (after them all in the admin); first when the window has just opened.
+        $('wd-results').querySelector(typed ? '[data-wd-query], :scope > p' : ':scope > *')?.before(...live);
         if (rows) mark(plain(typed));
     };
     const ask = () => {

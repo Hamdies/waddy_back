@@ -306,7 +306,7 @@
     <script src="{{asset('public/assets/admin')}}/js/view-pages/banner-index.js"></script>
     <script>
         "use strict";
-        var module_id = {{Config::get('module.current_module_id')}};
+        var module_id = {{Config::get('module.current_module_id') ?: 'null'}};
 
         function get_items()
         {
@@ -328,7 +328,7 @@
 
         $(document).on('ready', function () {
 
-            module_id = {{Config::get('module.current_module_id')}};
+            module_id = {{Config::get('module.current_module_id') ?: 'null'}};
             get_items();
 
             $('.js-data-example-ajax').select2({

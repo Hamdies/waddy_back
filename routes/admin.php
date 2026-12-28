@@ -17,14 +17,18 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         //dashboard
         Route::get('/', 'DashboardController@dashboard')->name('dashboard');
 
-        // Redesigned admin panel: one page, JSON endpoints, and live ops.
+        // The frame around every page: counts in the menu, search.
+        Route::get('frame/counts', 'FrameController@counts')->name('frame.counts');
+        Route::get('frame/find', 'FrameController@find')->name('frame.find');
+
+        // Redesigned admin panel: one page per section, JSON endpoints, and live ops.
         Route::group(['prefix' => 'panel', 'as' => 'panel.'], function () {
             Route::get('/', 'PanelController@index')->name('index');
             Route::get('live', 'PanelController@live')->name('live');
+            Route::get('{section}', 'PanelController@index')->name('section')->whereIn('section', \App\Support\AdminMenu::sections());
             Route::group(['prefix' => 'api'], function () {
                 Route::get('counts', 'PanelController@counts')->name('counts');
                 Route::get('home', 'PanelController@home')->name('home');
-                Route::get('search', 'PanelController@search')->name('search');
                 Route::get('settings', 'PanelController@settings')->name('settings');
                 Route::post('settings', 'PanelController@saveSettings')->name('settings.save');
                 Route::get('race', 'PanelController@race')->name('race');

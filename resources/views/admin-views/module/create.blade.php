@@ -32,7 +32,7 @@
         </div>
         <!-- <div class="mt-2 d-flex">
             <div class="d-flex flex-wrap justify-content-end align-items-center flex-grow-1 p--10">
-                <div class="blinkings active">
+                <div class="blinkings">
                     <i class="tio-info-outined"></i>
                     <div class="business-notes">
                         <h6><img src="{{asset('/public/assets/admin/img/notes.png')}}" alt=""> {{translate('Note')}}</h6>
@@ -280,7 +280,6 @@
     });
 
     $(document).ready(function () {
-        $('.ckeditor').ckeditor();
     });
 
         $('#reset_btn').click(function(){

@@ -1,50 +1,19 @@
-/* Waddy live ops — design handoff v4 (Waddy Maadi Dashboard). */
-* { box-sizing: border-box; }
-html, body { margin: 0; }
-body { background: #FAFAF8; font-family: 'Alexandria', sans-serif; color: #1A1F1E; }
-a { color: #134E4A; }
-a:hover { color: #1D706A; }
+/* The map and its riders, inside the admin's frame (vendor/shell.css). */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: #E4ECEA; border-radius: 8px; }
 button, select { font-family: inherit; }
 .u { all: unset; cursor: pointer; box-sizing: border-box; }
 .loading { padding: 60px; text-align: center; color: #9EAAA8; font-size: 14px; }
 
-.shell { display: flex; min-height: 100vh; background: #FAFAF8; }
-.side { width: 232px; flex: none; background: #134E4A; color: #fff; display: flex; flex-direction: column; gap: 32px; padding: 24px 14px; position: sticky; top: 0; height: 100vh; }
-.brand { display: flex; align-items: center; gap: 12px; padding: 0 10px; text-decoration: none; color: #fff; }
-.brand:hover { color: #fff; }
-.brand img { width: 38px; height: auto; display: block; border-radius: 10px; background: #fff; padding: 4px; }
-.brand div { display: flex; flex-direction: column; gap: 2px; }
-.brand b { font-weight: 700; font-size: 19px; letter-spacing: -.01em; }
-.brand span { font-size: 12px; color: #7ECAC3; }
-.nav { display: flex; flex-direction: column; gap: 4px; }
-.nav button { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; font-size: 14px; font-weight: 500; color: #CDEBE8; }
-.nav button i { width: 8px; height: 8px; border-radius: 50%; flex: none; background: #3E7A74; }
-.nav button.on { background: rgba(30,242,160,.14); color: #1EF2A0; }
-.nav button.on i { background: #1EF2A0; }
-.nav button:hover { background: rgba(255,255,255,.06); }
-.shift { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: #1D706A; }
-.shift small { font-size: 12px; color: #CDEBE8; }
-.shift div:nth-child(2) { display: flex; align-items: baseline; gap: 6px; }
-.shift b { font-size: 26px; font-weight: 600; }
-.shift div:nth-child(2) span { font-size: 13px; color: #CDEBE8; }
-.shift .bar { height: 6px; border-radius: 6px; background: #134E4A; overflow: hidden; }
-.shift .bar div { height: 100%; border-radius: 6px; background: #1EF2A0; }
-.back { font-size: 12px; color: #7ECAC3; text-decoration: none; padding: 0 10px; }
-.back:hover { color: #fff; }
-
-.main { flex: 1; min-width: 0; padding: 24px 28px 48px; display: flex; flex-direction: column; gap: 20px; }
+.shell .main { display: flex; flex-direction: column; gap: 18px; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.top h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
 .liveline { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #6B7876; margin-top: 6px; }
 .liveline i { width: 8px; height: 8px; border-radius: 50%; background: #1EF2A0; box-shadow: 0 0 0 4px #E6FCF3; }
 .tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.tools select { font-size: 13px; color: #1A1F1E; padding: 9px 12px; border-radius: 10px; border: 1px solid #E4ECEA; background: #fff; cursor: pointer; }
-.seg { display: flex; padding: 3px; border-radius: 10px; background: #fff; border: 1px solid #E4ECEA; }
-.seg button { padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 500; color: #3D4744; }
+.tools select { min-height: 42px; font-size: 14px; color: #1A1F1E; padding: 0 12px; border-radius: 10px; border: 1px solid #E4ECEA; background: #fff; cursor: pointer; }
+.seg { display: flex; padding: 3px; border-radius: 13px; background: #fff; border: 1px solid #E4ECEA; }
+.seg button { min-height: 40px; padding: 0 14px; display: grid; place-items: center; border-radius: 10px; font-size: 14px; font-weight: 600; color: #3D4744; }
 .seg button.on { background: #134E4A; color: #fff; }
-.seg.mob { display: none; }
 
 .stack { display: flex; flex-direction: column; gap: 16px; }
 .row { display: flex; gap: 16px; flex-wrap: wrap; }
@@ -166,9 +135,3 @@ button, select { font-family: inherit; }
 .df .alt { text-align: center; padding: 13px 16px; border-radius: 12px; font-size: 14px; font-weight: 500; border: 1px solid #E4ECEA; color: #134E4A; }
 .df button[disabled] { opacity: .5; cursor: wait; }
 .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 3000; padding: 12px 18px; border-radius: 12px; background: #1A1F1E; color: #fff; font-size: 13px; box-shadow: 0 8px 24px rgba(19,78,74,.25); max-width: calc(100vw - 32px); }
-
-@media (max-width: 900px) {
-  .side { display: none; }
-  .main { padding: 16px; }
-  .seg.mob { display: flex; }
-}

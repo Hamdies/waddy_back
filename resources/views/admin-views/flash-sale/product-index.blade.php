@@ -200,7 +200,7 @@
 @push('script_2')
     <script>
         let zone_id = [];
-        let module_id = {{Config::get('module.current_module_id')}};
+        let module_id = {{Config::get('module.current_module_id') ?: 'null'}};
 
         function get_items()
         {
@@ -221,7 +221,7 @@
         }
         $(document).on('ready', function () {
 
-            module_id = {{Config::get('module.current_module_id')}};
+            module_id = {{Config::get('module.current_module_id') ?: 'null'}};
             get_items();
 
 

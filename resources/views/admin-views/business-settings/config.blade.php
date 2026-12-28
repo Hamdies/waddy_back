@@ -31,7 +31,7 @@
                 <h5 class="card-title align-items-center text--title">
                     {{translate('Google Map API Setup')}}
                 </h5>
-                <div class="blinkings active lg-top">
+                <div class="blinkings lg-top">
                     <i class="tio-info-outined"></i>
                     <div class="business-notes">
                         <h6><img src="{{asset('/public/assets/admin/img/notes.png')}}" alt=""> {{translate('Note')}}</h6>

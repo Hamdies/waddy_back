@@ -83,8 +83,6 @@
                             <input type="tel" value="{{ $phone->value ?? '' }}" id="phone" name="phone"
                                 class="bsr-input" placeholder="{{ translate('messages.Ex: +3264124565') }}" required>
                         </div>
-                                <div class="col-sm-6 col-md-4 col-xl-3">
-                                    <div class="form-group mb-0">
                         <div class="bsr-form-group">
                             <label class="bsr-label" for="country">{{ translate('messages.country') }} <span class="req">*</span></label>
                             <select id="country" name="country" class="bsr-select js-select2-custom">
