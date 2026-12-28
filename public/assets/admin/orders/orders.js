@@ -32,7 +32,7 @@
             return location.reload();
         }
         say(said);
-        if (side.open) open(side.dataset.id);
+        if (side?.open) open(side.dataset.id);
         if (board) load();
         if (list) again();
     };

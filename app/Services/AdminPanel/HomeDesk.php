@@ -9,7 +9,6 @@ use App\Models\Order;
 use App\Models\Refund;
 use App\Models\Store;
 use App\Models\TempProduct;
-use App\Models\WithdrawRequest;
 use App\Scopes\StoreScope;
 use App\Services\StoreDocumentService;
 use App\Services\StoreHome;
@@ -64,7 +63,7 @@ class HomeDesk
             AdminAccess::can('admin.users.delivery-man.new') ? $this->riders() : null,
             ...(Panel::allowed('verification') ? $this->papers() : []),
             AdminAccess::can('admin.item.approval_list') ? $this->approvals() : null,
-            Panel::allowed('payouts') ? $this->payouts() : null,
+            AdminAccess::can('admin.money.payouts') ? $this->payouts() : null,
         ]));
     }
 
@@ -252,14 +251,13 @@ class HomeDesk
 
     private function payouts(): ?array
     {
-        if (!$count = Panel::resource('payouts')->statusCount('all', 'pending')) {
+        ['count' => $count, 'sum' => $sum] = PayoutDesk::total();
+        if (!$count) {
             return null;
         }
-        $zone = Scope::adminZone();
-        $sum = WithdrawRequest::withoutGlobalScopes()->where('approved', 0)->when($zone, fn ($q) => $q->whereIn('vendor_id', Store::withoutGlobalScopes()->where('zone_id', $zone)->select('vendor_id')))->sum('amount');
 
         return self::line('payouts', 'money', '', __('admin.need_payouts', ['count' => $count]), __('admin.need_payouts_about', ['amount' => StoreOrderBoard::money($sum)]),
-            ['text' => __('admin.need_decide'), 'url' => route('admin.panel.section', ['section' => 'payouts', 'status' => 'pending'])]);
+            ['text' => __('admin.need_decide'), 'url' => route('admin.money.payouts')]);
     }
 
     // --------------------------------------------------------------------- today
@@ -267,7 +265,7 @@ class HomeDesk
     /** Null for a person without the right. The amount only for those who may see reports. */
     public function today(): ?array
     {
-        $sales = AdminAccess::can('admin.transactions.report.day-wise-report');
+        $sales = AdminAccess::can('admin.money.reports');
         if (!$sales && !AdminAccess::can('admin.orders.board')) {
             return null;
         }

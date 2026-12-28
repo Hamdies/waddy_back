@@ -505,6 +505,8 @@ return [
     'range_today' => 'اليوم',
     'range_week' => '7 أيام',
     'range_month' => '30 يومًا',
+    'range_this_month' => 'هذا الشهر',
+    'range_last_month' => 'الشهر الماضي',
     'range_quarter' => '90 يومًا',
     'range_year' => 'سنة',
     'range_all' => 'الكل',

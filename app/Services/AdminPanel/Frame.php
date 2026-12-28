@@ -40,7 +40,7 @@ class Frame
             'approvals' => $can('admin.item.approval_list', fn () => TempProduct::withoutGlobalScope(StoreScope::class)->where('is_rejected', 0)->count()),
             'support' => $can('admin.message.list', fn () => SupportInbox::waiting()->count()),
             'said' => $can('admin.message.list', fn () => (int) SupportInbox::waiting()->max('last_message_id')),
-            'payouts' => $of('payouts', 'pending'),
+            'payouts' => $can('admin.money.payouts', fn () => PayoutDesk::total()['count']),
         ];
     }
 

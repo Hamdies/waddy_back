@@ -2,18 +2,24 @@
 
 namespace App\Services;
 
+use App\Models\AccountTransaction;
+use App\Models\Admin;
+use App\Models\AdminWallet;
 use App\Models\DeliveryManWallet;
+use App\Models\Disbursement;
 use App\Models\DisbursementDetails;
 use App\Models\ProvideDMEarning;
 use App\Models\StoreWallet;
 use App\Models\WithdrawRequest;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Waddy's side of paying out: deciding a withdrawal a store asked for, and
- * marking automatic payouts (stores and riders). Each locks the wallet first,
- * so two clicks, or two people, cannot book the same money twice.
+ * marking automatic payouts (stores and riders), handing a rider earnings, and
+ * taking in cash that riders and stores hold. Each locks the wallet first, so
+ * two clicks, or two people, cannot book the same money twice.
  * The store's side is StoreMoney.
  */
 class Payouts
@@ -50,6 +56,7 @@ class Payouts
             $wallet->save();
             $request->approved = $to;
             $request->transaction_note = $note;
+            $request->admin_id = self::who();
             $request->save();
 
             return self::DONE;
@@ -84,7 +91,18 @@ class Payouts
             return $stopped;
         }
 
+        self::settleLists($ids);
+
         return [self::DONE, null];
+    }
+
+    /** The state of the lists these lines are on follows their lines. */
+    private static function settleLists(Collection $ids): void
+    {
+        foreach (DisbursementDetails::whereIn('id', $ids)->distinct()->pluck('disbursement_id') as $list) {
+            $states = DisbursementDetails::where('disbursement_id', $list)->distinct()->pluck('status');
+            Disbursement::whereKey($list)->update(['status' => $states->count() === 1 ? $states->first() : 'partially_completed']);
+        }
     }
 
     private static function markOne(int $id, string $to, ?string &$whose): string
@@ -123,6 +141,7 @@ class Payouts
         }
         $wallet->save();
         $line->status = $to;
+        $line->admin_id = $to === 'pending' ? null : self::who();
         $line->save();
         $store ? self::storeRecord($line, $store->vendor_id, $from, $to) : self::riderRecord($line, $from, $to);
 
@@ -144,6 +163,7 @@ class Payouts
             $paid->approved = 1;
             $paid->transaction_note = $line->id;
             $paid->type = 'disbursement';
+            $paid->admin_id = self::who();
             $paid->save();
         }
     }
@@ -159,6 +179,7 @@ class Payouts
             $paid->delivery_man_id = $line->delivery_man_id;
             $paid->method = $line->withdraw_method?->method_name;
             $paid->ref = $line->id;
+            $paid->admin_id = self::who();
             $paid->amount = $line->disbursement_amount;
             $paid->save();
         }
@@ -169,7 +190,7 @@ class Payouts
     {
         return DB::transaction(function () use ($riderId, $amount, $method, $ref) {
             $wallet = DeliveryManWallet::where('delivery_man_id', $riderId)->lockForUpdate()->first();
-            if (!$wallet || round($wallet->total_earning - $wallet->total_withdrawn, 2) < round($amount, 2)) {
+            if (!$wallet || round($amount, 2) <= 0 || round($wallet->total_earning - $wallet->total_withdrawn - $wallet->pending_withdraw, 2) < round($amount, 2)) {
                 return false;
             }
             $paid = new ProvideDMEarning();
@@ -177,6 +198,7 @@ class Payouts
             $paid->method = $method;
             $paid->ref = $ref;
             $paid->amount = $amount;
+            $paid->admin_id = self::who();
             $paid->save();
             $wallet->total_withdrawn += $amount;
             $wallet->save();
@@ -185,7 +207,43 @@ class Payouts
         });
     }
 
-    private static function over(Model $wallet): bool
+    /**
+     * Takes in cash that a rider ("deliveryman") or a store (by its vendor) holds for Waddy.
+     * Null when it is more than they hold.
+     */
+    public static function collect(string $from, int $id, float $amount, string $method, ?string $ref): ?AccountTransaction
+    {
+        $amount = round($amount, 2);
+
+        return DB::transaction(function () use ($from, $id, $amount, $method, $ref) {
+            $wallet = ($from === 'store' ? StoreWallet::where('vendor_id', $id) : DeliveryManWallet::where('delivery_man_id', $id))->lockForUpdate()->first();
+            if (!$wallet || $amount <= 0 || round($wallet->collected_cash, 2) < $amount) {
+                return null;
+            }
+            $taken = new AccountTransaction();
+            $taken->type = 'collected';
+            $taken->from_type = $from;
+            $taken->from_id = $id;
+            $taken->method = $method;
+            $taken->ref = $ref;
+            $taken->amount = $amount;
+            $taken->current_balance = $wallet->collected_cash;
+            $taken->admin_id = self::who();
+            $taken->save();
+            $wallet->decrement('collected_cash', $amount);
+            AdminWallet::where('admin_id', Admin::where('role_id', 1)->value('id'))->increment('manual_received', $amount);
+
+            return $taken;
+        });
+    }
+
+    /** Whose hand it was; the automatic payouts run without anybody. */
+    private static function who(): ?int
+    {
+        return auth('admin')->id();
+    }
+
+    public static function over(Model $wallet): bool
     {
         return round($wallet->total_earning, 2) < round($wallet->total_withdrawn + $wallet->pending_withdraw, 2);
     }

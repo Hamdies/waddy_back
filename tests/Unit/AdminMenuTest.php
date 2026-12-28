@@ -111,7 +111,7 @@ class AdminMenuTest extends VendorApiTestCase
         foreach (Route::getRoutes() as $route) {
             $name = (string) $route->getName();
             if (!in_array('admin', (array) $route->middleware(), true) || !in_array('GET', $route->methods(), true)
-                || str_starts_with($name, 'admin.panel.') || str_starts_with($name, 'admin.frame.') || in_array($name, self::NO_PAGE, true) || preg_match(self::HIDDEN, $route->uri())) {
+                || str_starts_with($name, 'admin.panel.') || str_starts_with($name, 'admin.frame.') || str_starts_with($name, 'admin.moved.') || in_array($name, self::NO_PAGE, true) || preg_match(self::HIDDEN, $route->uri())) {
                 continue;
             }
             if (!AdminMenu::knows($name)) {

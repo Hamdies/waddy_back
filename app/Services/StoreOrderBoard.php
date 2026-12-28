@@ -284,6 +284,20 @@ class StoreOrderBoard
         return self::whole(($amount < 0 ? '−' : '') . Helpers::format_currency(abs($amount)));
     }
 
+    /** The same for money somebody is about to send or count: with its piastres when it has any, whatever the setting says. */
+    public static function exact($amount): string
+    {
+        $digits = config('round_up_to_digit');
+        if (abs($amount - round($amount)) >= .005) {
+            config(['round_up_to_digit' => max(2, (int) $digits)]);
+        }
+        try {
+            return self::money($amount);
+        } finally {
+            config(['round_up_to_digit' => $digits]);
+        }
+    }
+
     /** Words in either language that keep their own direction (Unicode isolate marks). */
     private static function whole(string $words): string
     {

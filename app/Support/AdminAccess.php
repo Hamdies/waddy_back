@@ -85,16 +85,20 @@ class AdminAccess
         'admin.dispatch.dashboard' => ['order'],
 
         // Money.
-        'admin.transactions.dashboard' => ['report', 'withdraw_list'],
         'admin.transactions.order.*' => ['order', 'report'],
         'admin.transactions.parcel.order.details' => ['parcel', 'order', 'report'],
         'admin.transactions.customer.view' => ['customer_management', 'report'],
         'admin.transactions.item.view' => ['item', 'report'],
-        'admin.transactions.export-deliveryman-earning' => ['provide_dm_earning'],
-        'admin.transactions.search-deliveryman-earning' => ['provide_dm_earning'],
         'admin.transactions.store.view' => ['store'],
-        'admin.transactions.store.*' => ['withdraw_list'],
-        'admin.transactions.withdraw-method.*' => ['settings'],
+        'admin.money.payouts.give' => ['provide_dm_earning'],
+        'admin.money.payouts.sent' => ['account', 'disbursement'],
+        'admin.money.payouts.decide' => ['withdraw_list', 'account', 'disbursement'],
+        'admin.money.payouts*' => ['withdraw_list', 'provide_dm_earning', 'account', 'disbursement'],
+        'admin.money.cash*' => ['collect_cash'],
+        'admin.money.methods*' => ['settings'],
+        'admin.money.reports' => ['report'],
+        'admin.money.taxes' => ['report'],
+        'admin.moved.*' => self::ANYONE, // they only lead on
 
         // Settings.
         'admin.maintenance-mode' => ['settings'],

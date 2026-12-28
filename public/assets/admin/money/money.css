@@ -1,0 +1,48 @@
+/* Money in the admin (AD-4). Stands on the store dashboard's money.css and the admin's orders.css. */
+.mo .wh-card { margin: 0; } .mo > .wh-card + .wh-card, .mo > :is(.wm-tiles, .wh-card) { margin: 0 0 18px !important; }
+.mo .ao-head { justify-content: space-between; }
+.mo-who b { min-width: 24px; padding: 0 7px; border-radius: 12px; background: var(--wd-soft); font-size: 13px; line-height: 24px; text-align: center; }
+
+/* Payouts: the list, and one at its side */
+.mo-two { display: grid; grid-template-columns: minmax(300px, 415px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.mo-side, .mo-one { min-width: 0; display: grid; gap: 18px; } .mo-side .wh-card, .mo-one .wh-card { margin: 0 !important; }
+.mo-list { padding: 10px; } .mo-list ul { margin: 0; padding: 0; list-style: none; }
+.mo-show { padding: 4px; margin-bottom: 8px; display: flex; gap: 2px; border-radius: 16px; background: var(--wd-raised); } .mo-show a { flex: 1; min-height: 42px; display: grid; place-items: center; border-radius: 13px; color: var(--wd-teal); font-weight: 600; text-decoration: none; } .mo-show [aria-current] { background: #fff; box-shadow: var(--wd-lift); font-weight: 800; }
+.mo .mo-find { width: auto; max-width: none; margin: 0 0 8px; }
+.mo-list li a { min-height: 70px; padding: 10px; display: flex; align-items: center; gap: 12px; border: 1.5px solid transparent; border-radius: 18px; color: inherit; text-decoration: none; } .mo-list li a:hover { background: var(--wd-raised); } .mo-list li a[aria-current] { border-color: var(--wd-teal); background: var(--wd-soft); }
+.mo-list li span { min-width: 0; } .mo-list li span:not(.mo-sum) { flex: 1; } .mo-list li :is(b, small) { display: block; } .mo-list li b { font-weight: 800; overflow-wrap: anywhere; } .mo-list small { color: var(--wd-light); font-size: 13px; }
+.mo-sum { flex: none; max-width: 46%; display: grid; justify-items: end; gap: 3px; text-align: end; font-variant-numeric: tabular-nums; } .mo-sum b { white-space: nowrap; } .mo em.wm-state { font-style: normal; } .mo-sum em.wm-state { padding: 2px 9px; border-radius: 9px; white-space: normal; }
+.mo i.ao-letter { font-style: normal; } .mo-file { margin: 8px 10px 4px; gap: 8px; } .mo-none { margin: 26px 10px !important; }
+.mo-auto h2 { margin: 0; } .mo-auto p { margin: 6px 0 12px; color: var(--wd-mid); }
+
+.mo-one header { display: flex; align-items: center; gap: 12px; } .mo-one header > div { flex: 1; min-width: 0; } .mo-one header h2 { margin: 0; overflow-wrap: anywhere; } .mo-one header small { color: var(--wd-light); font-size: 13px; }
+.mo-one header .wb-square { display: grid; place-items: center; } .mo-asks { margin: 16px 0 14px; color: var(--wd-mid); } .mo-asks strong { display: block; color: var(--wd-teal); font-size: 34px; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.mo-hint { margin-bottom: 10px; } .mo-hint > .wd-i { flex: none; width: 24px; height: 24px; } .mo-hint[data-tone=""] { background: var(--wd-soft); color: var(--wd-teal); } .mo-hint b { font-weight: 800; }
+.mo-do { margin-top: 14px; } .mo-do .wb-go:disabled { opacity: .45; cursor: default; } .mo-do .wb-plain { min-height: 50px; padding: 0 20px; } .mo-one:has(.wb-ask:not([hidden])) .mo-do { display: none; }
+.mo-one .wb-ask { margin-top: 14px; background: var(--wd-raised); } .mo-one .wb-ask small, .mo-give small { color: var(--wd-mid); font-size: 14px; } .mo-one .wb-ask label :is(select, input) { margin-top: 5px; font-weight: 500; } .mo-one .wb-ask .wb-go { flex: 1; } .mo-one .wb-ask .wb-plain { min-height: 48px; }
+.mo-give { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; } .mo-give > :is(.wb-go, small, .ao-wrong) { grid-column: 1 / -1; margin: 0; }
+:is(.mo-give, .mo-dialog) label { margin: 0; color: var(--wd-teal); font-weight: 700; } :is(.mo-give, .mo-dialog) label :is(input:not([type=checkbox]), select) { width: 100%; min-height: 50px; margin-top: 5px; padding: 0 14px; border: 1.5px solid var(--wd-edge); border-radius: 14px; background: #fff; color: var(--wd-ink); font-size: 16px !important; font-weight: 500 !important; } :is(.mo-give, .mo-dialog) label :is(input, select):focus { border-color: var(--wd-teal); outline: 3px solid var(--wd-fresh); }
+:is(.mo-give, .mo-dialog) input[name=amount] { font-size: 22px !important; font-weight: 800 !important; } [dir=rtl] :is(.mo-give, .mo-dialog) input[name=amount] { text-align: right; }
+.mo-parts { margin: 8px 0 0; } .mo-parts div { min-height: 48px; padding: 9px 0; display: flex; align-items: center; justify-content: space-between; gap: 6px 16px; border-top: 1px solid var(--wd-line); } .mo-parts div:first-child { border-top: 0; } .mo-parts dt { min-width: 0; font-weight: 500; } .mo-parts dd { margin: 0; font-weight: 700; text-align: end; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; } .mo-parts .mo-strong { border-top: 2px solid var(--wd-teal); color: var(--wd-teal); } .mo-strong :is(dt, dd) { font-size: 16px; font-weight: 800 !important; }
+.mo-parts button { margin-inline-start: 12px; padding: 0; border: 0; background: none; } .mo-back { display: none !important; } .mo-back .wd-i { transform: rotate(90deg); } [dir=rtl] .mo-back .wd-i { transform: rotate(-90deg); }
+
+/* Cash, methods */
+.mo-take button { min-height: 44px; } .mo .wm-tiles .wh-card { margin: 0 !important; } .mo .wm-over .wm-search { margin-inline-start: auto; }
+.mo-fields { margin: 10px 0 16px; color: var(--wd-mid); } .mo-fields b { color: var(--wd-ink); } .mo-add { min-height: 46px; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px; border-radius: 16px; }
+.mo-dialog h3 { margin: 6px 0 0; color: var(--wd-teal); font-size: 16px; font-weight: 800; } #mo-fields { display: grid; gap: 12px; } #mo-fields fieldset { min-width: 0; margin: 0; padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; border: 0; border-radius: 18px; background: var(--wd-raised); } .mo-wide { grid-column: 1 / -1; }
+.mo-dialog .mo-check { min-height: 44px; display: flex; align-items: center; gap: 10px; color: var(--wd-ink); font-weight: 600; } .mo-check input { width: 22px; height: 22px; accent-color: var(--wd-teal); } #mo-fields .wp-link { justify-self: end; }
+
+/* Reports */
+.mo-filter { margin: 0 0 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; } .mo-filter form { flex: 1 1 auto; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; } .mo-filter select { min-height: 46px; max-width: 220px; padding: 0 14px; border: 1.5px solid transparent; border-radius: 16px; background: #fff; color: var(--wd-ink); font: 600 16px var(--wd-font); box-shadow: var(--wd-lift); } .mo-filter .wp-search { flex: 1 1 220px; max-width: 360px; margin: 0; }
+.mo-chip { display: inline-flex; align-items: center; gap: 8px; } .mo-chip .wd-i { width: 18px; height: 18px; } .mo-chart { margin-bottom: 18px !important; }
+.mo-rates { margin: 0; } .mo-pick { display: flex; flex-wrap: wrap; gap: 6px; } .mo-pick label { position: relative; margin: 0; } .mo-pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .mo-pick label span { min-height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 6px; border: 1.5px solid var(--wd-edge); border-radius: 14px; font-weight: 600; } .mo-pick :checked + span { border-color: var(--wd-teal); background: var(--wd-fresh); color: var(--wd-teal); font-weight: 800; } .mo-pick :focus-visible + span { outline: 3px solid #1D706A; outline-offset: 2px; }
+[dir=rtl] :is(.mo, .mo-dialog) [dir=auto] { text-align: right; } [dir=ltr] :is(.mo, .mo-dialog) [dir=auto] { text-align: left; } .mo .mo-parts dd[dir=auto] { text-align: end; }
+.mo a:focus-visible, .mo button:focus-visible { outline: 3px solid #1D706A; outline-offset: 2px; }
+
+@media (max-width: 1150px) and (min-width: 761px) { .mo .wm-list { overflow-x: auto; } .mo .wm-table th { white-space: normal; vertical-align: bottom; } .mo .wm-table :is(th, td) { padding-inline: 5px; } .mo .wm-table td { font-size: 14px; } .mo .wm-table th { font-size: 12px; } .mo .wm-table :is(th, td):first-child { min-width: 120px; padding-inline-start: 0; } }
+@media (max-width: 1023px) and (min-width: 761px) { .mo-two { grid-template-columns: minmax(260px, 310px) minmax(0, 1fr); } .mo-two i.ao-letter { width: 38px; height: 38px; } .mo-list li a { padding: 8px; gap: 9px; } .mo-one header { flex-wrap: wrap; } }
+@media (max-width: 760px) {
+    .mo-two { grid-template-columns: minmax(0, 1fr); } .mo-two:not(.mo-open) .mo-one, .mo-open .mo-side { display: none; } .mo:has(.mo-open) .ao-head { display: none; } .mo-back { display: inline-flex !important; align-items: center; justify-self: start; gap: 6px; }
+    .mo-asks strong { font-size: 30px; } .mo-one header { flex-wrap: wrap; } .mo-filter :is(form, .wp-search) { flex-basis: 100%; max-width: none; } .mo-filter select { flex: 1 1 140px; max-width: none; } .mo .wm-over .wm-search { flex-basis: 100%; }
+    .mo-parts div { flex-wrap: wrap; } #mo-fields fieldset { grid-template-columns: 1fr; } .mo .wm-table td.mo-take { display: block; } .mo-take button { width: 100%; }
+}

@@ -505,6 +505,8 @@ return [
     'range_today' => 'Today',
     'range_week' => '7 days',
     'range_month' => '30 days',
+    'range_this_month' => 'This month',
+    'range_last_month' => 'Last month',
     'range_quarter' => '90 days',
     'range_year' => 'A year',
     'range_all' => 'All',

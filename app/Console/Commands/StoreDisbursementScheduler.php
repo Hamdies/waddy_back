@@ -18,7 +18,7 @@ class StoreDisbursementScheduler extends Command
 
     public function handle()
     {
-        app('App\Http\Controllers\Admin\StoreDisbursementController')->generate_disbursement();
+        \App\Services\AutomaticPayouts::make('store');
         $this->info('Store disbursement scheduler executed successfully.');
     }
 }

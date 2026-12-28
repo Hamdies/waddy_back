@@ -1,4 +1,4 @@
-{{-- Which dates. Needs $range and $choices; $keep holds what else the address carries, $file the download's route. --}}
+{{-- Which dates. Needs $range and $choices; $keep holds what else the address carries, $file the download's route or $sheet its whole address. --}}
 @php($keep = array_filter($keep ?? []))
 <div class="wm-dates">
     <nav class="wm-chips" aria-label="{{ __('panel.range') }}">
@@ -15,6 +15,10 @@
         <button class="wp-plain">{{ __('panel.range_show') }}</button>
     </form>
     <div class="wm-files">
+        @isset($sheet)
+            <a class="wp-plain" href="{{ $sheet }}">{{ \App\Support\VendorDesign::icon('doc') }}{{ __('panel.download_excel') }}</a>
+            <a class="wp-plain" href="{{ $sheet }}&amp;as=csv">CSV</a>
+        @endisset
         @isset($file)
             <a class="wp-plain" href="{{ route($file, $range->query() + $keep) }}">{{ \App\Support\VendorDesign::icon('doc') }}{{ __('panel.download_excel') }}</a>
             <a class="wp-plain" href="{{ route($file, $range->query() + $keep + ['as' => 'csv']) }}">CSV</a>

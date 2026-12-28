@@ -44,7 +44,7 @@ class AdminMenu
         'app_versions' => 'update version android ios تحديث إصدار',
         'team' => 'employee staff موظف موظفين',
         'roles' => 'permission صلاحيات',
-        'payouts_all' => 'withdraw withdrawal سحب',
+        'payouts_all' => 'withdraw withdrawal rider earnings disbursement automatic approve سحب أرباح المندوبين تحويل',
         'cash' => 'collect cash in hand تحصيل نقدية',
         'push' => 'notification إشعار إشعارات',
         'riders_all' => 'courier driver delivery man سائق',
@@ -206,25 +206,21 @@ class AdminMenu
         ],
         'money' => [
             'payouts' => [
-                ['payouts_all', 'panel:payouts'],
-                ['payouts_stores', 'admin.transactions.store.withdraw_list'],
-                ['payouts_stores_auto', 'admin.transactions.store-disbursement.list', ['status' => 'all']],
-                ['payouts_riders_auto', 'admin.transactions.dm-disbursement.list', ['status' => 'all']],
-                ['payouts_riders', 'admin.transactions.provide-deliveryman-earnings.index'],
-                ['payout_methods', 'admin.transactions.withdraw-method.list'],
+                ['payouts_all', 'admin.money.payouts'],
+                ['payout_methods', 'admin.money.methods'],
             ],
-            'cash' => [['cash', 'admin.transactions.account-transaction.index']],
+            'cash' => [['cash', 'admin.money.cash']],
             'reports' => [
-                ['report_money', 'admin.transactions.report.day-wise-report'],
-                ['report_orders', 'admin.transactions.report.order-report'],
-                ['report_stores', 'admin.transactions.report.store-summary-report'],
-                ['report_products', 'admin.transactions.report.item-wise-report'],
-                ['report_expenses', 'admin.transactions.report.expense-report'],
-                ['report_payouts', 'admin.transactions.report.disbursement_report'],
+                ['report_money', 'admin.money.reports', ['which' => 'money']],
+                ['report_orders', 'admin.money.reports', ['which' => 'orders']],
+                ['report_stores', 'admin.money.reports', ['which' => 'stores']],
+                ['report_products', 'admin.money.reports', ['which' => 'products']],
+                ['report_expenses', 'admin.money.reports', ['which' => 'expenses']],
+                ['report_payouts', 'admin.money.reports', ['which' => 'payouts']],
             ],
             'taxes' => [
-                ['tax_waddy', 'admin.transactions.report.getTaxReport'],
-                ['tax_stores', 'admin.transactions.report.vendorWiseTaxes'],
+                ['tax_waddy', 'admin.money.taxes', ['which' => 'waddy']],
+                ['tax_stores', 'admin.money.taxes', ['which' => 'stores']],
                 ['tax_rates', 'taxvat.index'],
                 ['tax_settings', 'taxvat.systemTaxvat', ['type' => 'vendor']],
             ],
@@ -301,7 +297,7 @@ class AdminMenu
         'admin.orders.*' => 'orders.live', 'admin.refund.*' => 'orders.refunds', 'admin.order.offline*' => 'orders.transfers', 'admin.pos.*' => 'orders.order_add',
         'admin.order.*' => 'orders.history', 'admin.transactions.order.*' => 'orders.history',
         'admin.store.pending-requests' => 'stores.applications', 'admin.store.deny-requests' => 'stores.applications',
-        'admin.store.withdraw*' => 'money.payouts', 'admin.store.*' => 'stores.stores', 'admin.vet-clinic.*' => 'stores.stores',
+        'admin.store.*' => 'stores.stores', 'admin.vet-clinic.*' => 'stores.stores',
         'admin.transactions.store.view' => 'stores.stores', 'admin.business-settings.subscriptionackage.*' => 'stores.plans',
         'admin.item.catalog.*' => 'products.catalogue', 'admin.item.feeds.*' => 'products.files', 'admin.*.bulk-*' => 'products.files', 'admin.item.reviews*' => 'products.reviews',
         'admin.item.approval_list' => 'products.approvals', 'admin.item.requested_item_view' => 'products.approvals',
@@ -316,8 +312,8 @@ class AdminMenu
         'admin.coupon.*' => 'grow.coupons', 'admin.banner.*' => 'grow.banners', 'admin.promotional-banner.*' => 'grow.banners',
         'admin.campaign.*' => 'grow.campaigns', 'admin.flash-sale.*' => 'grow.campaigns', 'admin.advertisement.*' => 'grow.ads',
         'admin.notification.*' => 'grow.push', 'admin.places.*' => 'grow.spots',
-        'admin.transactions.account-transaction.*' => 'money.cash', '*.report.vendorTax' => 'money.taxes', 'taxvat.*' => 'money.taxes',
-        '*.report.*' => 'money.reports', 'admin.transactions.*' => 'money.payouts',
+        'admin.money.payouts*' => 'money.payouts', 'admin.money.methods*' => 'money.payouts', 'admin.money.cash*' => 'money.cash', 'admin.money.reports' => 'money.reports', 'admin.money.taxes' => 'money.taxes', 'taxvat.*' => 'money.taxes',
+        '*.report.*' => 'money.reports',
         'admin.business-settings.zone.*' => 'settings.delivery', 'admin.business-settings.language.*' => 'settings.texts',
         'admin.business-settings.offline*' => 'settings.payment', 'admin.business-settings.third-party.*' => 'settings.connections',
         'admin.business-settings.email-setup' => 'settings.messages', 'admin.business-settings.social-media.*' => 'settings.texts',
@@ -426,7 +422,7 @@ class AdminMenu
         }
         if (!str_starts_with($route, 'panel:')) {
             // The old numbers show sales: they open for everybody, but are offered only to those who may see reports.
-            return AdminAccess::can($route === 'admin.dashboard' ? 'admin.transactions.report.day-wise-report' : $route);
+            return AdminAccess::can($route === 'admin.dashboard' ? 'admin.money.reports' : $route);
         }
         $section = substr($route, 6);
 

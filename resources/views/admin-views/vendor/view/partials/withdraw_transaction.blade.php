@@ -27,7 +27,7 @@
                         @endif
                     </td>
                     <td>
-                        <a href="{{route('admin.store.withdraw_view',[$wt['id'],$store->vendor['id']])}}"
+                        <a href="{{route('admin.money.payouts', ['who' => 'store', 'open' => 'request-' . $wt['id']])}}"
                             class="btn btn--warning action-btn btn-outline-warning"><i class="tio-visible"></i>
                         </a>
                     </td>

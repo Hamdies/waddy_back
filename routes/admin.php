@@ -53,6 +53,47 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         Route::post('home/riders/{zone}', 'HomeController@riders')->name('home.riders');
         Route::post('home/papers', 'HomeController@papers')->name('home.papers');
 
+        // Money (AD-4). Who may see which payouts is asked in PayoutDesk.
+        Route::group(['prefix' => 'money', 'as' => 'money.'], function () {
+            Route::get('payouts', 'MoneyController@payouts')->name('payouts');
+            Route::get('payouts/file', 'MoneyController@payoutsFile')->name('payouts.file');
+            Route::post('payouts/decide', 'MoneyController@decide')->name('payouts.decide');
+            Route::post('payouts/sent', 'MoneyController@sent')->name('payouts.sent');
+            Route::post('payouts/give', 'MoneyController@give')->name('payouts.give');
+            Route::get('cash', 'MoneyController@cash')->name('cash');
+            Route::get('cash/file', 'MoneyController@cashFile')->name('cash.file');
+            Route::post('cash/collect', 'MoneyController@collect')->name('cash.collect');
+            Route::get('methods', 'MoneyController@methods')->name('methods');
+            Route::post('methods/save', 'MoneyController@method')->name('methods.save');
+            Route::post('methods/set', 'MoneyController@methodSet')->name('methods.set');
+            Route::get('reports/{which}', 'MoneyReportController@show')->name('reports');
+            Route::get('taxes/{which}', 'MoneyReportController@taxes')->name('taxes');
+        });
+
+        // The money pages before AD-4: bookmarks still find their way.
+        foreach ([
+            'transactions' => 'reports/money', 'report/transaction-report' => 'reports/money', 'transactions/report/day-wise-report' => 'reports/money',
+            'report/order-report' => 'reports/orders', 'transactions/report/order-report' => 'reports/orders',
+            'report/item-wise-report' => 'reports/products', 'transactions/report/item-wise-report' => 'reports/products',
+            'report/expense-report' => 'reports/expenses', 'transactions/report/expense-report' => 'reports/expenses',
+            'report/store-wise-report' => 'reports/stores', 'transactions/report/store-wise-report' => 'reports/stores',
+            'report/store-wise-sales-report' => 'reports/products', 'transactions/report/store-wise-sales-report' => 'reports/products',
+            'report/store-wise-order-report' => 'reports/orders', 'transactions/report/store-wise-order-report' => 'reports/orders',
+            'transactions/report/disbursement-report/{tab?}' => 'reports/payouts',
+            'transactions/report/get-tax-export' => 'taxes/waddy', 'transactions/report/get-tax-list' => 'taxes/waddy', 'transactions/report/get-tax-details' => 'taxes/waddy', 'transactions/report/parcel-wise-taxes' => 'taxes/waddy',
+            'transactions/report/vendor-wise-taxes' => 'taxes/stores', 'transactions/report/vendor-tax-report' => 'taxes/stores',
+            'store/withdraw_list' => 'payouts', 'transactions/store/withdraw_list' => 'payouts',
+            'store/withdraw-view/{id}/{seller}' => 'payouts', 'transactions/store/withdraw-view/{id}/{seller}' => 'payouts',
+            'transactions/store-disbursement/list' => 'payouts', 'transactions/store-disbursement/details/{id}' => 'payouts',
+            'transactions/dm-disbursement/list' => 'payouts?who=rider', 'transactions/dm-disbursement/details/{id}' => 'payouts?who=rider',
+            'transactions/provide-deliveryman-earnings' => 'payouts?who=rider', 'transactions/provide-deliveryman-earnings/{id}' => 'payouts?who=rider',
+            'transactions/account-transaction/list' => 'cash', 'transactions/account-transaction/details/{id}' => 'cash?show=taken',
+            'transactions/withdraw-method/list' => 'methods', 'transactions/withdraw-method/create' => 'methods', 'transactions/withdraw-method/edit/{id}' => 'methods',
+            'panel/payouts' => 'payouts',
+        ] as $before => $now) {
+            Route::redirect($before, "/admin/money/$now")->name('moved.' . md5($before));
+        }
+
         // Pets module: vet clinics, their own records apart from Spots.
         Route::group(['prefix' => 'vet-clinics', 'as' => 'vet-clinic.'], function () {
             Route::get('/', 'VetClinicController@index')->name('index');
@@ -286,14 +327,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 //Store shcedule
                 Route::post('add-schedule', 'VendorController@add_schedule')->name('add-schedule');
                 Route::get('remove-schedule/{store_schedule}', 'VendorController@remove_schedule')->name('remove-schedule');
-            });
-
-            Route::group(['middleware' => ['module:withdraw_list']], function () {
-                Route::post('withdraw-status/{id}', 'VendorController@withdrawStatus')->name('withdraw_status');
-                Route::get('withdraw_list', 'VendorController@withdraw')->name('withdraw_list');
-                Route::post('withdraw_search', 'VendorController@withdraw_search')->name('withdraw_search');
-                Route::get('withdraw_export', 'VendorController@withdraw_export')->name('withdraw_export');
-                Route::get('withdraw-view/{withdraw_id}/{seller_id}', 'VendorController@withdraw_view')->name('withdraw_view');
             });
 
             // message
@@ -634,29 +667,9 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
 
         Route::group(['prefix' => 'report', 'as' => 'report.', 'middleware' => ['module:report']], function () {
-            Route::get('transaction-report', 'ReportController@day_wise_report')->name('transaction-report');
-            Route::get('item-wise-report', 'ReportController@item_wise_report')->name('item-wise-report');
-            Route::get('item-wise-export', 'ReportController@item_wise_export')->name('item-wise-export');
-            Route::post('item-wise-report-search', 'ReportController@item_search')->name('item-wise-report-search');
-            Route::post('day-wise-report-search', 'ReportController@day_search')->name('day-wise-report-search');
-            Route::get('day-wise-report-export', 'ReportController@day_wise_export')->name('day-wise-report-export');
             Route::post('set-date', 'ReportController@set_date')->name('set-date');
             Route::get('stock-report', 'ReportController@stock_report')->name('stock-report');
-            Route::get('stock-wise-report-search', 'ReportController@stock_wise_export')->name('stock-wise-report-export');
-            Route::get('order-report', 'ReportController@order_report')->name('order-report');
-            Route::post('order-report-search', 'ReportController@search_order_report')->name('search_order_report');
-            Route::get('order-report-export', 'ReportController@order_report_export')->name('order-report-export');
-            Route::get('store-wise-report', 'ReportController@store_summary_report')->name('store-summary-report');
-            Route::post('store-summary-report-search', 'ReportController@store_summary_search')->name('store-summary-report-search');
-            Route::get('store-summary-report-export', 'ReportController@store_summary_export')->name('store-summary-report-export');
-            Route::get('store-wise-sales-report', 'ReportController@store_sales_report')->name('store-sales-report');
-            Route::get('store-wise-sales-report-export', 'ReportController@store_sales_export')->name('store-sales-report-export');
-            Route::get('store-wise-order-report', 'ReportController@store_order_report')->name('store-order-report');
-            Route::post('store-wise-order-report-search', 'ReportController@store_order_search')->name('store-order-report-search');
-            Route::get('store-wise-order-report-export', 'ReportController@store_order_export')->name('store-order-report-export');
-            Route::get('expense-report', 'ReportController@expense_report')->name('expense-report');
-            Route::get('expense-export', 'ReportController@expense_export')->name('expense-export');
-            Route::post('expense-report-search', 'ReportController@expense_search')->name('expense-report-search');
+            Route::get('stock-wise-report-search', 'ReportController@low_stock_wise_export')->name('stock-wise-report-export');
             Route::get('generate-statement/{id}', 'ReportController@generate_statement')->name('generate-statement');
         });
 
@@ -793,110 +806,23 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
         });
         Route::group(['prefix' => 'transactions', 'as' => 'transactions.'], function () {
-            Route::get('/', 'DashboardController@transaction_dashboard')->name('dashboard');
             Route::get('order/details/{id}', 'OrderController@details')->name('order.details');
             Route::get('parcel/order/details/{id}', 'ParcelController@order_details')->name('parcel.order.details');
             Route::get('order/generate-invoice/{id}', 'OrderController@generate_invoice')->name('order.generate-invoice');
             Route::get('customer/view/{user_id}', 'CustomerController@view')->name('customer.view');
             Route::get('item/view/{id}', 'ItemController@view')->name('item.view');
             Route::group(['prefix' => 'report', 'as' => 'report.', 'middleware' => ['module:report']], function () {
-                Route::get('day-wise-report', 'ReportController@day_wise_report')->name('day-wise-report');
-                Route::get('item-wise-report', 'ReportController@item_wise_report')->name('item-wise-report');
-                Route::get('item-wise-export', 'ReportController@item_wise_export')->name('item-wise-export');
-                Route::post('item-wise-report-search', 'ReportController@item_search')->name('item-wise-report-search');
-                Route::post('day-wise-report-search', 'ReportController@day_search')->name('day-wise-report-search');
-                Route::get('day-wise-report-export', 'ReportController@day_wise_export')->name('day-wise-report-export');
                 Route::post('set-date', 'ReportController@set_date')->name('set-date');
                 Route::get('stock-report', 'ReportController@stock_report')->name('stock-report');
-                Route::get('stock-wise-report-search', 'ReportController@stock_wise_export')->name('stock-wise-report-export');
-                Route::get('order-report', 'ReportController@order_report')->name('order-report');
-                Route::post('order-report-search', 'ReportController@search_order_report')->name('search_order_report');
-                Route::get('order-report-export', 'ReportController@order_report_export')->name('order-report-export');
-                Route::get('store-wise-report', 'ReportController@store_summary_report')->name('store-summary-report');
-                Route::post('store-summary-report-search', 'ReportController@store_summary_search')->name('store-summary-report-search');
-                Route::get('store-summary-report-export', 'ReportController@store_summary_export')->name('store-summary-report-export');
-                Route::get('store-wise-sales-report', 'ReportController@store_sales_report')->name('store-sales-report');
-                Route::get('store-wise-sales-report-export', 'ReportController@store_sales_export')->name('store-sales-report-export');
-                Route::get('store-wise-order-report', 'ReportController@store_order_report')->name('store-order-report');
-                Route::post('store-wise-order-report-search', 'ReportController@store_order_search')->name('store-order-report-search');
-                Route::get('store-wise-order-report-export', 'ReportController@store_order_export')->name('store-order-report-export');
-                Route::get('expense-report', 'ReportController@expense_report')->name('expense-report');
-                Route::get('expense-export', 'ReportController@expense_export')->name('expense-export');
-                Route::post('expense-report-search', 'ReportController@expense_search')->name('expense-report-search');
+                Route::get('stock-wise-report-search', 'ReportController@low_stock_wise_export')->name('stock-wise-report-export');
                 Route::get('low-stock-report', 'ReportController@low_stock_report')->name('low-stock-report');
                 Route::post('low-stock-report', 'ReportController@low_stock_search')->name('low-stock-search');
                 Route::get('low-stock-wise-report-search', 'ReportController@low_stock_wise_export')->name('low-stock-wise-report-export');
-                Route::get('disbursement-report/{tab?}', 'ReportController@disbursement_report')->name('disbursement_report');
-                Route::get('disbursement-report-export/{type}/{tab?}', 'ReportController@disbursement_report_export')->name('disbursement_report_export');
-
-                Route::get('vendor-wise-taxes', 'VendorTaxReportController@vendorWiseTaxes')->name('vendorWiseTaxes');
-                Route::get('vendor-wise-taxes-export', 'VendorTaxReportController@vendorWiseTaxExport')->name('vendorWiseTaxExport');
-                Route::get('vendor-tax-report', 'VendorTaxReportController@vendorTax')->name('vendorTax');
-                Route::get('vendor-tax-export', 'VendorTaxReportController@vendorTaxExport')->name('vendorTaxExport');
-
-                Route::get('get-tax-export', 'AdminTaxReportController@getTaxReport')->name('getTaxReport');
-                Route::get('get-tax-list', 'AdminTaxReportController@getTaxList')->name('getTaxList');
-                Route::get('get-tax-details', 'AdminTaxReportController@getTaxDetails')->name('getTaxDetails');
-                Route::get('tax-details-report-export', 'AdminTaxReportController@adminTaxDetailsExport')->name('getTaxDetailsExport');
-                Route::get('admin-tax-report-export', 'AdminTaxReportController@adminTaxReportExport')->name('adminTaxReportExport');
-
-                Route::get('parcel-wise-taxes', 'AdminTaxReportController@parcelWiseTaxes')->name('parcel-wise-taxes');
-                Route::get('parcel-wise-taxes-export', 'AdminTaxReportController@parcelWiseTaxExport')->name('parcel-wise-tax-export');
-
             });
 
-            Route::group(['prefix' => 'account-transaction', 'as' => 'account-transaction.', 'middleware' => ['module:collect_cash']], function () {
-                Route::get('list', 'AccountTransactionController@index')->name('index');
-                Route::post('store', 'AccountTransactionController@store')->name('store');
-                Route::get('details/{id}', 'AccountTransactionController@show')->name('view');
-                Route::post('search', 'EmployeeController@search')->name('search');
-                Route::get('export', 'AccountTransactionController@export_account_transaction')->name('export');
-                Route::post('search', 'AccountTransactionController@search_account_transaction')->name('search');
-            });
-
-            Route::resource('provide-deliveryman-earnings', 'ProvideDMEarningController')->middleware('module:provide_dm_earning');
-            Route::get('export-deliveryman-earnings', 'ProvideDMEarningController@dm_earning_list_export')->name('export-deliveryman-earning');
-            Route::post('deliveryman-earnings-search', 'ProvideDMEarningController@search_deliveryman_earning')->name('search-deliveryman-earning');
-
-            Route::group(['prefix' => 'store', 'as' => 'store.'], function () {
-                Route::get('view/{store}/{tab?}/{sub_tab?}', 'VendorController@view')->name('view');
-                Route::post('status-filter', 'VendorController@status_filter')->name('status-filter');
-                Route::post('withdraw-status/{id}', 'VendorController@withdrawStatus')->name('withdraw_status');
-                Route::get('withdraw_list', 'VendorController@withdraw')->name('withdraw_list');
-                Route::post('withdraw_search', 'VendorController@withdraw_search')->name('withdraw_search');
-                Route::get('withdraw_export', 'VendorController@withdraw_export')->name('withdraw_export');
-                Route::get('withdraw-view/{withdraw_id}/{seller_id}', 'VendorController@withdraw_view')->name('withdraw_view');
-                Route::get('get-Withdraw-Details', 'VendorController@getWithdrawDetails')->name('getWithdrawDetails');
-
-            });
-
-            Route::group(['prefix' => 'withdraw-method', 'as' => 'withdraw-method.'], function () {
-                Route::get('list', 'WithdrawalMethodController@list')->name('list');
-                Route::get('create', 'WithdrawalMethodController@create')->name('create');
-                Route::post('store', 'WithdrawalMethodController@store')->name('store');
-                Route::get('edit/{id}', 'WithdrawalMethodController@edit')->name('edit');
-                Route::put('update', 'WithdrawalMethodController@update')->name('update');
-                Route::delete('delete/{id}', 'WithdrawalMethodController@delete')->name('delete');
-                Route::post('status-update', 'WithdrawalMethodController@status_update')->name('status-update');
-                Route::post('default-status-update', 'WithdrawalMethodController@default_status_update')->name('default-status-update');
-                Route::get('get-method-info', 'WithdrawalMethodController@getMethodInfo')->name('getMethodInfo');
-            });
-
-            Route::group(['prefix' => 'store-disbursement', 'as' => 'store-disbursement.', 'middleware' => ['module:account']], function () {
-                Route::get('list', 'StoreDisbursementController@list')->name('list');
-                Route::get('details/{id}', 'StoreDisbursementController@view')->name('view');
-                Route::get('status', 'StoreDisbursementController@status')->name('status');
-                Route::get('change-status/{id}/{status}', 'StoreDisbursementController@statusById')->name('change-status');
-                Route::get('export/{id}/{type?}', 'StoreDisbursementController@export')->name('export');
-            });
-            Route::group(['prefix' => 'dm-disbursement', 'as' => 'dm-disbursement.', 'middleware' => ['module:account']], function () {
-                Route::get('list', 'DeliveryManDisbursementController@list')->name('list');
-                Route::get('details/{id}', 'DeliveryManDisbursementController@view')->name('view');
-                Route::get('export/{id}/{type?}', 'DeliveryManDisbursementController@export')->name('export');
-                Route::get('status', 'DeliveryManDisbursementController@status')->name('status');
-                Route::get('change-status/{id}/{status}', 'DeliveryManDisbursementController@statusById')->name('change-status');
-                Route::get('export/{id}/{type?}', 'DeliveryManDisbursementController@export')->name('export');
-            });
+            // The store page before AD-5 still takes cash in here.
+            Route::post('account-transaction/store', 'AccountTransactionController@store')->name('account-transaction.store')->middleware('module:collect_cash');
+            Route::get('store/view/{store}/{tab?}/{sub_tab?}', 'VendorController@view')->name('store.view');
         });
     });
 });

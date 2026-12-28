@@ -24,10 +24,10 @@ class AdminAccessTest extends VendorApiTestCase
             'admins' => 'f_name l_name email phone password image role_id zone_id remember_token login_remember_token is_logged_in',
             'admin_roles' => 'name modules status',
             'store_wallets' => 'vendor_id', 'delivery_man_wallets' => 'delivery_man_id',
-            'withdraw_requests' => 'vendor_id approved transaction_note withdrawal_method_id withdrawal_method_fields type delivery_man_id',
-            'provide_d_m_earnings' => 'delivery_man_id method ref',
+            'withdraw_requests' => 'vendor_id approved transaction_note withdrawal_method_id withdrawal_method_fields type delivery_man_id admin_id',
+            'provide_d_m_earnings' => 'delivery_man_id method ref admin_id',
             'disbursements' => 'title status created_for',
-            'disbursement_details' => 'disbursement_id store_id delivery_man_id payment_method status',
+            'disbursement_details' => 'disbursement_id store_id delivery_man_id payment_method status admin_id',
         ] as $name => $columns) {
             Schema::create($name, function ($t) use ($columns) {
                 $t->id();
@@ -126,13 +126,13 @@ class AdminAccessTest extends VendorApiTestCase
     public function test_links_follow_the_permissions(): void
     {
         $this->as(4);
-        $this->assertTrue(AdminAccess::can('admin.transactions.store.withdraw_list'));
-        $this->assertTrue(AdminAccess::can('admin.transactions.report.day-wise-report'));
+        $this->assertTrue(AdminAccess::can('admin.money.payouts'));
+        $this->assertTrue(AdminAccess::can('admin.money.reports'));
         $this->assertFalse(AdminAccess::can('admin.banner.add-new'));
         $this->assertFalse(AdminAccess::can('admin.places.index'));
         $this->as(2);
         $this->assertTrue(AdminAccess::can('admin.banner.add-new'));
-        $this->assertNull(AdminAccess::first(['admin.transactions.store.withdraw_list', 'admin.places.index']));
+        $this->assertNull(AdminAccess::first(['admin.money.payouts', 'admin.places.index']));
     }
 
     public function test_a_change_needs_a_click_on_our_own_page(): void
@@ -168,8 +168,6 @@ class AdminAccessTest extends VendorApiTestCase
         $this->assertSame([400.0, 0.0], $this->wallet());
         $this->assertSame(Payouts::DECIDED, Payouts::decide(9, 1, 'again'));
         $this->assertSame(Payouts::DECIDED, Payouts::decide(9, 2, 'no'));
-        $this->post('/admin/transactions/store/withdraw-status/9', ['approved' => 1, 'note' => 'x'])->assertRedirect(route('admin.transactions.store.withdraw_list'));
-        $this->assertSame([400.0, 0.0], $this->wallet());
         $this->assertSame('ok', DB::table('withdraw_requests')->where('id', 9)->value('transaction_note'));
         $this->assertSame(Payouts::MISSING, Payouts::decide(77, 1, null));
     }
@@ -227,8 +225,10 @@ class AdminAccessTest extends VendorApiTestCase
 
     public function test_a_rider_is_not_given_more_than_the_balance(): void
     {
-        $this->assertTrue(Payouts::giveRider(1, 400, 'cash', 'a'));
+        // 500 earned, of which 200 are already on their way.
         $this->assertFalse(Payouts::giveRider(1, 400, 'cash', 'a'));
+        $this->assertTrue(Payouts::giveRider(1, 300, 'cash', 'a'));
+        $this->assertFalse(Payouts::giveRider(1, 300, 'cash', 'a'));
         $this->assertSame(1, DB::table('provide_d_m_earnings')->count());
     }
 

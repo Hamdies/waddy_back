@@ -12,7 +12,6 @@ use App\Models\Vendor;
 use App\Models\Message;
 use App\Models\UserInfo;
 use App\Scopes\StoreScope;
-use App\Models\AdminWallet;
 use App\Models\DataSetting;
 use App\Models\StoreConfig;
 use App\Models\StoreWallet;
@@ -24,7 +23,6 @@ use Illuminate\Http\Request;
 use App\Models\StoreSchedule;
 use App\CentralLogics\Helpers;
 use App\Services\StoreNews;
-use App\Services\Payouts;
 use App\Services\StorePushService;
 use App\Models\VendorEmployee;
 use Illuminate\Support\Carbon;
@@ -45,7 +43,6 @@ use Maatwebsite\Excel\Facades\Excel;
 use Modules\Rental\Entities\TripTransaction;
 use Rap2hpoutre\FastExcel\FastExcel;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 use App\Exports\DisbursementHistoryExport;
@@ -53,10 +50,8 @@ use App\Exports\StoreWiseItemReviewExport;
 use App\Exports\StoreCashTransactionExport;
 use App\Exports\StoreOrderTransactionExport;
 use MatanYadaev\EloquentSpatial\Objects\Point;
-use App\Exports\StoreWithdrawTransactionExport;
 use App\Exports\StoreWiseWithdrawTransactionExport;
 use Modules\Rental\Emails\ProviderWithdrawRequestMail;
-
 
 class VendorController extends Controller
 {
@@ -386,12 +381,9 @@ class VendorController extends Controller
             return back();
         }
 
-
         Helpers::check_and_delete('vendor/' , $store->vendor['image']);
 
-
         Helpers::check_and_delete('store/' , $store->logo);
-
 
         Helpers::check_and_delete('store/cover/' , $store->cover_photo);
 
@@ -399,14 +391,12 @@ class VendorController extends Controller
 
             Helpers::check_and_delete('delivery-man/' , $dm['image']);
 
-
             foreach (json_decode($dm['identity_image'], true) as $img) {
 
                 Helpers::check_and_delete('delivery-man/' , $img);
 
             }
         }
-
 
         $store?->deliverymen()?->delete();
         $store?->discount()?->delete();
@@ -555,7 +545,6 @@ class VendorController extends Controller
             return view('admin-views.vendor.view.disbursement', compact('store','disbursements'));
         } else if ($tab == 'business_plan') {
 
-
             $store= Store::where('id',$store->id)->with([
                 'store_sub_update_application.package','vendor','store_sub_update_application.last_transcations','module:id,module_type'
             ])->withcount('items')
@@ -571,8 +560,6 @@ class VendorController extends Controller
                 $index= 2;
             }
             return view('admin-views.vendor.view.subscription',compact('store','packages','business_name','admin_commission','index'));
-
-
 
         }
         return view('admin-views.vendor.view.index', compact('store', 'wallet'));
@@ -837,10 +824,7 @@ class VendorController extends Controller
         }
         return Excel::download(new StoreListExport($data), $fileName . '.xlsx');
 
-
     }
-
-
 
     public function get_stores(Request $request){
         $zone_ids = isset($request->zone_ids)?(count($request->zone_ids)>0?$request->zone_ids:[]):0;
@@ -963,7 +947,6 @@ class VendorController extends Controller
                     ]);
                 }
 
-
                 if ( config('mail.status') && Helpers::get_mail_status('unsuspend_mail_status_store') == '1' &&  Helpers::getNotificationStatusData('store','store_account_unblock','mail_status',$store?->id)) {
                     Mail::to( $vendor?->email)->send(new \App\Mail\VendorStatus('unsuspended', $vendor?->f_name.' '.$vendor?->l_name));
                 }
@@ -1051,7 +1034,6 @@ class VendorController extends Controller
             'minimum_delivery_time' => 'required|min:1|max:2',
             'maximum_delivery_time' => 'required|min:1|max:2|gt:minimum_delivery_time',
         ]);
-
 
         $store->minimum_order = $request->minimum_order;
         $store->order_place_to_schedule_interval = $request->order_place_to_schedule_interval;
@@ -1181,172 +1163,21 @@ class VendorController extends Controller
         return back();
     }
 
-    public function withdraw(Request $request)
+    /** Tells the store that its payout was approved or refused, the ways it chose. */
+    public function tellPayout(WithdrawRequest $withdraw): void
     {
-        $key = isset($request['search']) ? explode(' ', $request['search']) : [];
-        $all = session()->has('withdraw_status_filter') && session('withdraw_status_filter') == 'all' ? 1 : 0;
-        $active = session()->has('withdraw_status_filter') && session('withdraw_status_filter') == 'approved' ? 1 : 0;
-        $denied = session()->has('withdraw_status_filter') && session('withdraw_status_filter') == 'denied' ? 1 : 0;
-        $pending = session()->has('withdraw_status_filter') && session('withdraw_status_filter') == 'pending' ? 1 : 0;
-
-        $withdraw_req =WithdrawRequest::with(['vendor.stores'])
-            ->when($all, function ($query) {
-                return $query;
-            })
-            ->when($active, function ($query) {
-                return $query->where('approved', 1);
-            })
-            ->when($denied, function ($query) {
-                return $query->where('approved', 2);
-            })
-            ->when($pending, function ($query) {
-                return $query->where('approved', 0);
-            })
-            ->when(isset($key), function ($query) use ($key) {
-                return $query->whereHas('vendor', function ($query) use ($key) {
-                    $query->whereHas('stores', function ($q) use ($key) {
-                        foreach ($key as $value) {
-                            $q->where('name', 'like', "%{$value}%");
-                        }
-                    });
-                });
-            })
-            ->latest()
-            ->paginate(config('default_pagination'));
-
-            if(!Helpers::module_permission_check('withdraw_list')){
-                return view('admin-views.wallet.withdraw-dashboard');
-            }
-
-        return view('admin-views.wallet.withdraw', compact('withdraw_req'));
-    }
-    public function withdraw_export(Request $request)
-    {
-        $key = isset($request['search']) ? explode(' ', $request['search']) : [];
-        $all = session()->has('withdraw_status_filter') && session('withdraw_status_filter') == 'all' ? 1 : 0;
-        $active = session()->has('withdraw_status_filter') && session('withdraw_status_filter') == 'approved' ? 1 : 0;
-        $denied = session()->has('withdraw_status_filter') && session('withdraw_status_filter') == 'denied' ? 1 : 0;
-        $pending = session()->has('withdraw_status_filter') && session('withdraw_status_filter') == 'pending' ? 1 : 0;
-
-        $withdraw_req =WithdrawRequest::with(['vendor'])
-            ->when($all, function ($query) {
-                return $query;
-            })
-            ->when($active, function ($query) {
-                return $query->where('approved', 1);
-            })
-            ->when($denied, function ($query) {
-                return $query->where('approved', 2);
-            })
-            ->when($pending, function ($query) {
-                return $query->where('approved', 0);
-            })
-            ->when(isset($key), function ($query) use ($key) {
-                return $query->whereHas('vendor', function ($query) use ($key) {
-                    $query->whereHas('stores', function ($q) use ($key) {
-                        foreach ($key as $value) {
-                            $q->where('name', 'like', "%{$value}%");
-                        }
-                    });
-                });
-            })
-            ->latest()->get();
-
-        $data = [
-            'withdraw_requests'=>$withdraw_req,
-            'search'=>$request->search??null,
-            'request_status'=>session()->has('withdraw_status_filter')?session('withdraw_status_filter'):null,
-
-        ];
-
-        if ($request->type == 'excel') {
-            return Excel::download(new StoreWithdrawTransactionExport($data), 'WithdrawRequests.xlsx');
-        } else if ($request->type == 'csv') {
-            return Excel::download(new StoreWithdrawTransactionExport($data), 'WithdrawRequests.csv');
+        $vendor = $withdraw->vendor;
+        if (!$store = $vendor?->stores->first()) {
+            return;
         }
-    }
-
-    public function getWithdrawDetails(Request $request)
-    {
-        $withdraw = WithdrawRequest::with(['vendor.stores'])->where(['id' => $request->withdraw_id])->first();
-        return response()->json([
-            'view' => view('admin-views.wallet.partials._side_view', compact('withdraw'))->render(),
-        ]);
-    }
-
-    public function withdraw_search(Request $request){
-        $key = explode(' ', $request['search']);
-        $withdraw_req = WithdrawRequest::whereHas('vendor', function ($query) use ($key) {
-            $query->whereHas('stores', function ($q) use ($key) {
-                foreach ($key as $value) {
-                    $q->where('name', 'like', "%{$value}%");
-                }
-            });
-        })->get();
-        $total=$withdraw_req->count();
-        return response()->json([
-            'view'=>view('admin-views.wallet.partials._table',compact('withdraw_req'))->render(), 'total'=>$total
-        ]);
-    }
-
-    public function withdraw_view($withdraw_id, $seller_id)
-    {
-        $wr = WithdrawRequest::with(['vendor'])->where(['id' => $withdraw_id])->first();
-        return view('admin-views.wallet.withdraw-view', compact('wr'));
-    }
-
-    public function status_filter(Request $request){
-        session()->put('withdraw_status_filter',$request['withdraw_status_filter']);
-        return response()->json(session('withdraw_status_filter'));
-    }
-
-    public function withdrawStatus(Request $request, $id)
-    {
-        $request->validate([
-            'note' => 'max:200',
-        ]);
-        WithdrawRequest::findOrFail($id);
-        $result = Payouts::decide((int) $id, (int) $request->approved, $request['note']);
-        if ($result !== Payouts::DONE) {
-            Toastr::error(translate([
-                Payouts::DECIDED => 'messages.payout_already_decided',
-                Payouts::SHORT => 'messages.Blalnce_mismatched_total_earning_is_too_low',
-            ][$result] ?? 'messages.not_found'));
-            return redirect()->route('admin.transactions.store.withdraw_list');
-        }
-        $withdraw = WithdrawRequest::find($id);
-
-        $vendor= $withdraw->vendor;
-        $store = $withdraw->vendor?->stores[0];
-        $moduleType = $store?->module?->module_type;
-
-
-        if ($request->approved == 1) {
-            $push_notification_status = $moduleType == 'rental' ? Helpers::getRentalNotificationStatusData('provider','provider_withdraw_approve','push_notification_status',$store->id) : Helpers::getNotificationStatusData('store','store_withdraw_approve','push_notification_status',$store->id);
-            $push_notification_status = $push_notification_status == 1 && ($vendor?->firebase_token || $store) ? 1 : 0;
-
-
-
-            $mail_status= $moduleType == 'rental' ? (config('mail.status') &&  Helpers::get_mail_status('rental_withdraw_approve_mail_status_provider') == '1' &&  Helpers::getRentalNotificationStatusData('provider','provider_withdraw_approve','mail_status',$store->id)):( config('mail.status') &&  Helpers::get_mail_status('withdraw_approve_mail_status_store') == '1' &&  Helpers::getNotificationStatusData('store','store_withdraw_approve','mail_status',$store->id));
-
-
-            $this->sentWithdrawRequestNotification($withdraw,$vendor->firebase_token,$vendor->email,'approved',$moduleType,$push_notification_status,$mail_status,$store);
-
-            Toastr::success(translate('messages.vendor_withdraw_request_approved'));
-            return redirect()->route('admin.transactions.store.withdraw_list');
-        } else {
-
-
-            $push_notification_status = $moduleType == 'rental' ? Helpers::getRentalNotificationStatusData('provider','provider_withdraw_rejaction','push_notification_status',$store->id) : Helpers::getNotificationStatusData('store','store_withdraw_rejaction','push_notification_status',$store->id);
-            $push_notification_status = $push_notification_status == 1 && ($vendor?->firebase_token || $store) ? 1 : 0;
-
-            $mail_status= $moduleType == 'rental' ? (config('mail.status') &&  Helpers::get_mail_status('rental_withdraw_deny_mail_status_provider') == '1' &&  Helpers::getRentalNotificationStatusData('provider','provider_withdraw_rejaction','mail_status',$store->id)):( config('mail.status') &&  Helpers::get_mail_status('withdraw_deny_mail_status_store') == '1' &&  Helpers::getNotificationStatusData('store','store_withdraw_rejaction','mail_status',$store->id));
-
-            $this->sentWithdrawRequestNotification($withdraw,$vendor->firebase_token,$vendor->email,'denied',$moduleType,$push_notification_status,$mail_status,$store);
-
-            Toastr::info(translate('messages.vendor_withdraw_request_denied'));
-            return redirect()->route('admin.transactions.store.withdraw_list');
-        }
+        $rental = $store->module?->module_type === 'rental';
+        [$type, $word] = $withdraw->approved == 1 ? ['approved', 'approve'] : ['denied', 'rejaction'];
+        $wants = fn (string $how) => $rental
+            ? Helpers::getRentalNotificationStatusData('provider', "provider_withdraw_$word", $how, $store->id)
+            : Helpers::getNotificationStatusData('store', "store_withdraw_$word", $how, $store->id);
+        $mail = 'withdraw_' . ($type === 'approved' ? 'approve' : 'deny') . '_mail_status_';
+        $this->sentWithdrawRequestNotification($withdraw, $vendor->firebase_token, $vendor->email, $type, $store->module?->module_type, $wants('push_notification_status') == 1 ? 1 : 0,
+            config('mail.status') && Helpers::get_mail_status($rental ? "rental_{$mail}provider" : "{$mail}store") == '1' && $wants('mail_status'), $store);
     }
 
         private function sentWithdrawRequestNotification($withdraw,$token,$email,$type='approved',$module_type='all' , $push_notification_status = '1', $mail_status = '1', $store = null){
@@ -1385,7 +1216,6 @@ class VendorController extends Controller
             }
                 return true;
         }
-
 
     public function get_addons(Request $request)
     {
@@ -1458,7 +1288,6 @@ class VendorController extends Controller
         $duplicate_phones = $collections->duplicates('phone');
         $duplicate_emails = $collections->duplicates('email');
 
-
         if ($duplicate_emails->isNotEmpty()) {
             Toastr::error(translate('messages.duplicate_data_on_column', ['field' => translate('messages.email')]));
             return back();
@@ -1473,8 +1302,6 @@ class VendorController extends Controller
         $phone= $collections->pluck('phone')->toArray();
 
         if($request->button == 'import'){
-
-
 
             if(Store::whereIn('email', $email)->orWhereIn('phone', $phone)->exists()
             ){
@@ -1529,8 +1356,6 @@ class VendorController extends Controller
                     Toastr::error('messages.Enter_valid_Maximum_Delivery_Fee');
                     return back();
                 }
-
-
 
                 array_push($vendors, [
                     'id'=>$vendor_id+$key+1,
@@ -1630,7 +1455,6 @@ class VendorController extends Controller
             return back();
         }
 
-
         $vendors = [];
             $stores = [];
             $vendor = Vendor::orderBy('id', 'desc')->first('id');
@@ -1678,8 +1502,6 @@ class VendorController extends Controller
                     Toastr::error('messages.Enter_valid_Maximum_Delivery_Fee');
                     return back();
                 }
-
-
 
                 array_push($vendors, [
                     'id'=>$collection['ownerId'],
@@ -1732,7 +1554,6 @@ class VendorController extends Controller
                 $chunkSize = 100;
                 $chunk_stores= array_chunk($stores,$chunkSize);
                 $chunk_vendors= array_chunk($vendors,$chunkSize);
-
 
                 DB::beginTransaction();
 
@@ -1926,7 +1747,6 @@ class VendorController extends Controller
         ]);
     }
 
-
     public function cash_export(Request $request, $type,$store_id)
     {
         $store = Store::find($store_id);
@@ -2064,7 +1884,6 @@ class VendorController extends Controller
         return back();
     }
 
-
     public function get_all_stores(Request $request){
         $key = explode(' ', $request['name']);
         $stores= Store::withcount(['orders' ,'items'])->where('module_id',Config::get('module.current_module_id') )
@@ -2122,8 +1941,6 @@ class VendorController extends Controller
         return back();
     }
 
-
-
     public function get_store_ratings(Request $request)
     {
 
@@ -2132,7 +1949,6 @@ class VendorController extends Controller
         if(!$request->store_id){
             return response()->json($data);
         }
-
 
         $store =  Store::where('id',$request->store_id)->first();
         if(!$store){

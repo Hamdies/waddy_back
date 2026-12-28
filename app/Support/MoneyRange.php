@@ -31,6 +31,13 @@ final class MoneyRange
         }
         $key = in_array($request->query('period'), $choices, true) ? $request->query('period') : $choices[0];
 
+        if ($key === 'last_month') {
+            return new self($key, $now->copy()->startOfMonth()->subMonth(), $now->copy()->startOfMonth()->subSecond());
+        }
+        if ($key === 'this_month') {
+            return new self($key, $now->copy()->startOfMonth(), $now);
+        }
+
         return new self($key, $key === 'all' ? Carbon::create(2000, 1, 1, 0, 0, 0, AppClock::timezone()) : $now->copy()->startOfDay()->subDays(self::DAYS[$key] - 1), $now);
     }
 

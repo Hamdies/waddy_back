@@ -18,7 +18,7 @@ class DeliveryManDisbursementScheduler extends Command
 
     public function handle()
     {
-        app('App\Http\Controllers\Admin\DeliveryManDisbursementController')->generate_disbursement();
+        \App\Services\AutomaticPayouts::make('delivery_man');
         $this->info('DeliveryMan disbursement scheduler executed successfully.');
     }
 }

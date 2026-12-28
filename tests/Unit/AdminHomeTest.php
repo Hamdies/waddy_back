@@ -21,7 +21,7 @@ class AdminHomeTest extends VendorApiTestCase
         'conversations' => 'sender_id sender_type receiver_id receiver_type unread_message_count last_message_id last_message_time resolved_at priority assignee_admin_id',
         'messages' => 'conversation_id sender_id message file is_seen order_id reply_to_message_id', 'user_infos' => 'user_id vendor_id deliveryman_id admin_id f_name l_name phone email image',
         'contacts' => 'name email subject message seen', 'store_documents' => 'store_id type status expires_at file details number issued_by holder_name note reviewed_by reviewed_at file_disk',
-        'temp_products' => 'name store_id module_id is_rejected', 'withdraw_requests' => 'vendor_id delivery_man_id amount approved transaction_note withdrawal_method_id withdrawal_method_fields', 'withdrawal_methods' => 'method_name', 'store_wallets' => 'vendor_id total_earning total_withdrawn',
+        'temp_products' => 'name store_id module_id is_rejected', 'disbursement_details' => 'disbursement_id store_id delivery_man_id disbursement_amount status payment_method admin_id', 'withdraw_requests' => 'type admin_id vendor_id delivery_man_id amount approved transaction_note withdrawal_method_id withdrawal_method_fields', 'withdrawal_methods' => 'method_name', 'delivery_man_wallets' => 'delivery_man_id total_earning total_withdrawn pending_withdraw collected_cash', 'store_wallets' => 'vendor_id total_earning total_withdrawn pending_withdraw collected_cash',
         'user_notifications' => 'data user_id delivery_man_id status', 'store_devices' => 'store_id vendor_id fcm_token platform language', 'delivery_histories' => 'order_id delivery_man_id latitude longitude time', 'store_news' => 'store_id kind about_id words',
     ];
 

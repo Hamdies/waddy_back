@@ -27,7 +27,6 @@ class Panel
         'promotions' => Resources\PromotionsResource::class,
         'customers' => Resources\CustomersResource::class,
         'admins' => Resources\AdminsResource::class,
-        'payouts' => Resources\PayoutsResource::class,
         'spotPlaces' => Spots\PlacesResource::class,
         'spotVotes' => Spots\VotesResource::class,
         'spotReviews' => Spots\ReviewsResource::class,
@@ -79,7 +78,6 @@ class Panel
             $c['newOrders'] = $count('orders', 'new');
             $c['merchants'] = $count('merchants', 'pending');
             $c['products'] = $count('products', 'out');
-            $c['payouts'] = $count('payouts', 'pending');
             $c['verification'] = $count('verification', 'pending');
             $c['refunds'] = $count('orders', 'refundreq');
             $c['latestOrder'] = (int) self::orders($mod)->max('o.id');

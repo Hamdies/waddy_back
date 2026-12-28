@@ -42,7 +42,7 @@ class CurrentModule
             Config::set('module.current_module_id', null);
             Config::set('module.current_module_type', 'users');
         }
-        if (Request::is('admin/transactions*')) {
+        if (Request::is('admin/transactions*') || Request::is('admin/money*')) {
             Config::set('module.current_module_id', null);
             Config::set('module.current_module_type', 'transactions');
         }
