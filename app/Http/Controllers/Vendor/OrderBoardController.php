@@ -4,12 +4,12 @@ namespace App\Http\Controllers\Vendor;
 
 use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
-use App\Models\Conversation;
+use App\Models\Item;
 use App\Models\Order;
 use App\Models\OrderCancelReason;
-use App\Models\Store;
-use App\Models\UserInfo;
 use App\Services\OrderItemIssueService;
+use App\Services\StoreFind;
+use App\Services\StoreMenuService;
 use App\Services\StoreOrderBoard;
 use App\Services\StoreOrderStep;
 use App\Services\StoreRealtime;
@@ -54,26 +54,54 @@ class OrderBoardController extends Controller
         ]);
     }
 
-    /** One order at the side of the board. Opening it is a reaction, so its sound stops. */
+    /** One order at the side of the board. */
     public function show($id)
+    {
+        return view('vendor-views.order.partials._panel', $this->one($id));
+    }
+
+    /** The whole page of one order, running or long over (RD-7). */
+    public function details($id)
+    {
+        if (!Order::withoutGlobalScopes()->where('store_id', Helpers::get_store_id())->where('id', $id)->exists()) {
+            return to_route('vendor.order.list', 'all')->with('panel_said', __('panel.order_none'));
+        }
+        $data = $this->one($id);
+        $order = $data['order'];
+        $beside = fn (string $than, string $sort) => Order::withoutGlobalScopes()->where('store_id', $order->store_id)->StoreOrder()->NotDigitalOrder()->where('id', $than, $id)->orderBy('id', $sort)->value('id');
+        $place = $data['o']['address'];
+        $seenAt = $order->delivery_man && $data['o']['column'] === 'way' ? $order->dm_last_location : null;
+        $map = fn ($at) => filled($at['latitude'] ?? null) && filled($at['longitude'] ?? null) ? 'https://www.google.com/maps?q=' . (float) $at['latitude'] . ',' . (float) $at['longitude'] : null;
+
+        return view('vendor-views.order.details', $data + [
+            'before' => $beside('<', 'desc'), 'after' => $beside('>', 'asc'),
+            'state' => StoreFind::STATES[$order->order_status] ?? null,
+            'photos' => Item::withoutGlobalScopes()->with('storage')->whereIn('id', array_filter(array_column($data['o']['lines'], 'item')))->get()->reject(fn ($item) => in_array((string) $item->getRawOriginal('image'), StoreMenuService::NO_PHOTO, true))->mapWithKeys(fn ($item) => [$item->id => $item->image_full_url]),
+            'steps' => array_filter(['placed' => $order->created_at] + $order->only(['confirmed', 'processing', 'handover', 'picked_up', 'delivered', 'canceled', 'refunded'])),
+            'map' => $data['o']['pickup'] ? null : $map($place), 'riderMap' => $seenAt ? $map($seenAt) : null,
+            'mayProve' => (bool) $order->store->sub_self_delivery,
+            'canItems' => Helpers::employee_module_permission_check('item'),
+        ]);
+    }
+
+    /** What the side panel and the page share. Opening an order is a reaction, so its sound stops. */
+    private function one($id): array
     {
         $store = Helpers::get_store_data();
         $order = StoreOwned::inPanel(Order::with(self::shown()), $id)->setRelation('store', $store);
         StoreOrderBoard::seen([$order->id]);
         $o = StoreOrderBoard::present($order, $store);
 
-        return view('vendor-views.order.partials._panel', [
+        return [
             'o' => $o,
             'order' => $order,
             'minutes' => $o['next'] === 'accept' ? StoreOrderBoard::minutes($order, $store) : null,
             'bill' => StoreOrderBoard::bill($order, $o['lines']),
             'visits' => $order->is_guest ? null : Order::withoutGlobalScopes()->where('store_id', $store->id)->where('user_id', $order->user_id)->where('order_status', 'delivered')->count(),
-            'canChat' => !$order->is_guest && $order->customer && Helpers::employee_module_permission_check('chat'),
-            'chat' => $this->chat($order, $store),
             'needsCode' => StoreOrderStep::needsCode(),
             'reasons' => $o['cancel'] ? OrderCancelReason::where('status', 1)->where('user_type', 'store')->pluck('reason') : [],
             'canAskAboutItems' => in_array($order->order_status, OrderItemIssueService::OPEN_STATUSES, true),
-        ]);
+        ];
     }
 
     public function step(Request $request, $id): JsonResponse
@@ -134,15 +162,5 @@ class OrderBoardController extends Controller
     private static function shown(): array
     {
         return ['details', 'payments', 'customer' => fn ($query) => $query->withoutGlobalScopes(), 'delivery_man' => fn ($query) => $query->withoutGlobalScopes()];
-    }
-
-    /** The address of the conversation with this customer, when there is one. */
-    private function chat(Order $order, Store $store): ?string
-    {
-        $us = $order->is_guest ? null : UserInfo::where('vendor_id', $store->vendor_id)->value('id');
-        $them = $us ? UserInfo::where('user_id', $order->user_id)->value('id') : null;
-        $conversation = $them ? Conversation::whereConversation($us, $them)->value('id') : null;
-
-        return $conversation ? route('vendor.message.list', ['conversation' => $conversation, 'user' => $them]) : null;
     }
 }

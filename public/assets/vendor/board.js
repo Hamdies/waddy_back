@@ -177,7 +177,6 @@
         const values = Object.fromEntries(new FormData(form));
         const button = event.submitter ?? side.querySelector(`[form="${form.id}"]`) ?? form.querySelector('button');
         if (form.dataset.step) step(button, id, form.dataset.step, values);
-        else if (form.dataset.send) send(button, form.dataset.send, values, () => { form.reset(); form.hidden = true; wdToast(text.sent); });
         else send(button, config.amount, { ...values, order_id: id }, () => open(id));
     });
     $('wb-hush').addEventListener('click', ({ currentTarget }) => send(currentTarget, config.seen, { ids: [...board.querySelectorAll('[data-unseen]')].map((card) => Number(card.dataset.id)) }));

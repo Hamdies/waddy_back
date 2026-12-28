@@ -413,41 +413,6 @@
             console.error('Subscription error:', error);
         });
     }
-    function getUrlParameter(sParam) {
-            let sPageURL = window.location.search.substring(1);
-            let sURLletiables = sPageURL.split('&');
-            for (let i = 0; i < sURLletiables.length; i++) {
-                let sParameterName = sURLletiables[i].split('=');
-                if (sParameterName[0] === sParam) {
-                    return sParameterName[1];
-                }
-            }
-        }
-
-        function conversationList() {
-            $.ajax({
-                url: "{{ route('vendor.message.list') }}",
-                success: function(data) {
-                    $('#conversation-list').empty();
-                    $("#conversation-list").append(data.html);
-                    let user_id = getUrlParameter('user');
-                    $('.customer-list').removeClass('conv-active');
-                    $('#customer-' + user_id).addClass('conv-active');
-                }
-            })
-        }
-
-        function conversationView() {
-            let conversation_id = getUrlParameter('conversation');
-            let user_id = getUrlParameter('user');
-            let url= '{{url('/')}}/vendor-panel/message/view/'+conversation_id+'/' + user_id;
-            $.ajax({
-                url: url,
-                success: function(data) {
-                    $('#view-conversation').html(data.view);
-                }
-            })
-        }
         @php($order_notification_type = \App\Models\BusinessSetting::where('key', 'order_notification_type')->first())
         @php($order_notification_type = $order_notification_type ? $order_notification_type->value : 'firebase')
         let order_type = 'all';
@@ -466,24 +431,10 @@
                     $('#popup-modal').appendTo("body").modal('show');
                 @endif
             }else if(payload.data.type === 'message'){
-                if (window.location.href.includes('message/list?conversation')) {
-                    let conversation_id = getUrlParameter('conversation');
-                    let user_id = getUrlParameter('user');
-                    let url = '{{url('/')}}/vendor-panel/message/view/' + conversation_id + '/' + user_id;
-                    $.ajax({
-                        url: url,
-                        success: function (data) {
-                            $('#view-conversation').html(data.view);
-                        }
-                    })
-                }
                 toastr.success('{{ translate('messages.New message arrived') }}', {
                     CloseButton: true,
                     ProgressBar: true
                 });
-                if($('#conversation-list').scrollTop() === 0){
-                    conversationList();
-                }
             }
         });
 
@@ -527,10 +478,6 @@
             }
         });
         startFCM();
-        conversationList();
-        if(getUrlParameter('conversation')){
-            conversationView();
-        }
 
 
     const inputs = document.querySelectorAll('input[type="tel"]');

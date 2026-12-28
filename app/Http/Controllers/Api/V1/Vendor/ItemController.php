@@ -704,7 +704,7 @@ class ItemController extends Controller
         $product_approval_datas =json_decode($product_approval_datas , true);
 
         $taxIds =json_decode($request->tax_ids??'[]' , true);
-        if (Helpers::get_mail_status('product_approval') && ((data_get($product_approval_datas,'Update_anything_in_product_details',null) == 1) || (data_get($product_approval_datas,'Update_product_price',null) == 1 && $old_price !=  $request->price) || ( data_get($product_approval_datas,'Update_product_variation',null) == 1 &&  $variation_changed)) )  {
+        if (Helpers::get_mail_status('product_approval') && (!$p->is_approved || (data_get($product_approval_datas,'Update_anything_in_product_details',null) == 1) || (data_get($product_approval_datas,'Update_product_price',null) == 1 && $old_price !=  $request->price) || ( data_get($product_approval_datas,'Update_product_variation',null) == 1 &&  $variation_changed)) )  {
 
             $this->store_temp_data(data: $p, request: $request,tag_ids: $tag_ids, nutrition_ids: $nutrition_ids, allergy_ids: $allergy_ids, generic_ids: $generic_ids , update: true , taxIds: $taxIds);
             if ($p->catalog_product_id) {
@@ -1098,7 +1098,7 @@ class ItemController extends Controller
             }
             $item->image = $temp_image_name;
         }
-        else{
+        elseif ($request->temp_product != 1 || !$old_img) { // a waiting change keeps its own photo
             $oldDisk = 'public';
             if ($data->storage && count($data->storage) > 0) {
                 foreach ($data->storage as $value) {
@@ -1113,14 +1113,14 @@ class ItemController extends Controller
             $dir = 'product/';
             $newDisk = Helpers::getDisk();
 
-            if (Storage::disk($oldDisk)->exists($oldPath)) {
+            if ($data->image && Storage::disk($oldDisk)->exists($oldPath)) {
                 if (!Storage::disk($newDisk)->exists($dir)) {
                     Storage::disk($newDisk)->makeDirectory($dir);
                 }
                 $fileContents = Storage::disk($oldDisk)->get($oldPath);
                 Storage::disk($newDisk)->put($newPath, $fileContents);
             }
-            $item->image = $newFileName;
+            $item->image = Storage::disk($newDisk)->exists($newPath) ? $newFileName : $data->image;
         }
 
         $images= $request?->temp_product == 1 ?   $item->images ?? [] : $data->images ?? [];

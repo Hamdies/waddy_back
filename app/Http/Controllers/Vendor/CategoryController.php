@@ -6,31 +6,32 @@ use App\Models\Category;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
 use Illuminate\Support\Facades\DB;
+use App\Services\StoreProductAdd;
 use App\Exports\StoreCategoryExport;
 use App\Http\Controllers\Controller;
-use Brian2694\Toastr\Facades\Toastr;
 use Maatwebsite\Excel\Facades\Excel;
-use Rap2hpoutre\FastExcel\FastExcel;
 use App\Exports\StoreSubCategoryExport;
 
 class CategoryController extends Controller
 {
-    function index(Request $request)
+    /** All categories of this kind of store, with how many of the store's products are in each. */
+    public function index(Request $request)
     {
-        $key = explode(' ', $request['search']);
-        $categories=Category::where(['position'=>0])->module(Helpers::get_store_data()->module_id)
-        ->when(isset($key) , function($q) use($key){
-            $q->where(function ($q) use ($key) {
-                foreach ($key as $value) {
-                    $q->orWhere('name', 'like', "%{$value}%");
-                }
-            });
-        })
-        ->latest()->paginate(config('default_pagination'));
+        $store = Helpers::get_store_data();
+        $search = trim((string) $request->search);
+        $counts = DB::table('items')->where('store_id', $store->id)->groupBy('category_id')->selectRaw('category_id, count(*) as many')->pluck('many', 'category_id');
+        $taxes = Helpers::getTaxSystemType(false)['categoryWiseTax']
+            ? DB::table('taxables')->join('taxes', 'taxes.id', '=', 'taxables.tax_id')->where('taxable_type', Category::class)->get(['taxable_id', 'name', 'tax_rate'])->groupBy('taxable_id') : collect();
+        $fits = fn (string $name) => $search === '' || mb_stripos($name, $search) !== false;
+        $categories = StoreProductAdd::categories($store)->map(function ($one) use ($counts, $taxes, $fits) {
+            $own = (int) ($counts[$one['id']] ?? 0);
+            $subs = array_map(fn ($sub) => $sub + ['count' => (int) ($counts[$sub['id']] ?? 0)], $one['subs']);
 
-        $taxData = Helpers::getTaxSystemType();
-        $categoryWiseTax = $taxData['categoryWiseTax'];
-        return view('vendor-views.category.index',compact('categories','categoryWiseTax'));
+            return ['count' => $own + array_sum(array_column($subs, 'count')), 'tax' => ($taxes[$one['id']] ?? collect())->map(fn ($tax) => "$tax->name ($tax->tax_rate%)")->join(', '),
+                'subs' => $fits($one['name']) ? $subs : array_values(array_filter($subs, fn ($sub) => $fits($sub['name']))), 'fits' => $fits($one['name'])] + $one;
+        })->filter(fn ($one) => $one['fits'] || $one['subs']);
+
+        return view('vendor-views.category.index', compact('categories', 'search'));
     }
 
     public function get_all(Request $request){
@@ -41,58 +42,6 @@ class CategoryController extends Controller
         }
         return response()->json($data);
     }
-
-    function sub_index(Request $request)
-    {
-        $key = explode(' ', $request['search']);
-        $categories=Category::with(['parent'])
-        ->whereHas('parent',function($query){
-            $query->module(Helpers::get_store_data()->module_id);
-        })
-        ->where(['position'=>1])
-        ->when(isset($key) , function($q) use($key){
-                $q->where(function ($q) use ($key) {
-                    foreach ($key as $value) {
-                        $q->orWhere('name', 'like', "%{$value}%");
-                    }
-                });
-            })
-        ->latest()->paginate(config('default_pagination'));
-        return view('vendor-views.category.sub-index',compact('categories'));
-    }
-
-    // public function search(Request $request){
-    //     $key = explode(' ', $request['search']);
-    //     $categories=Category::where(['position'=>0])
-    //     ->module(Helpers::get_store_data()->module_id)
-    //     ->where(function ($q) use ($key) {
-    //         foreach ($key as $value) {
-    //             $q->orWhere('name', 'like', "%{$value}%");
-    //         }
-    //     })
-    //     ->latest()
-    //     ->limit(50)->get();
-    //     return response()->json([
-    //         'view'=>view('vendor-views.category.partials._table',compact('categories'))->render(),
-    //         'count'=>$categories->count()
-    //     ]);
-    // }
-
-//    public function sub_search(Request $request){
-//        $key = explode(' ', $request['search']);
-//        $categories=Category::with(['parent'])
-//        ->where(function ($q) use ($key) {
-//            foreach ($key as $value) {
-//                $q->orWhere('name', 'like', "%{$value}%");
-//            }
-//        })
-//        ->where(['position'=>1])->limit(50)->get();
-//
-//        return response()->json([
-//            'view'=>view('vendor-views.category.partials._sub_table',compact('categories'))->render(),
-//            'count'=>$categories->count()
-//        ]);
-//    }
 
     public function export_categories(Request $request){
         $key = explode(' ', $request['search']);

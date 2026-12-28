@@ -6,6 +6,7 @@ use App\CentralLogics\Helpers;
 use App\Models\Order;
 use App\Models\Store;
 use App\Support\AppClock;
+use App\Support\ProducePreference;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -223,8 +224,13 @@ class StoreOrderBoard
             $options[] = '+ ' . (($addon['quantity'] ?? 1) > 1 ? "{$addon['quantity']} × " : '') . self::whole($addon['name'] ?? '');
         }
 
+        if ($wish = ProducePreference::label($detail->preference ?? null)) {
+            $options[] = $wish; // "ripe later", for whoever picks the order
+        }
+
         return [
             'id' => $detail->id,
+            'item' => $detail->item_id,
             'quantity' => $detail->quantity,
             'name' => $name,
             'options' => $options,

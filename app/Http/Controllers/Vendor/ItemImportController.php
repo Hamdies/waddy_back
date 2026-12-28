@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Vendor;
 
 use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
+use App\Models\Attribute;
 use App\Models\ItemImport;
 use App\Services\ItemImportService;
 use App\Services\SheetDownload;
@@ -20,7 +21,10 @@ class ItemImportController extends Controller
         $module_type = Helpers::get_store_data()->module->module_type;
         $imports = ItemImport::where('store_id', Helpers::get_store_id())->latest('id')->limit(5)->get();
 
-        return view('vendor-views.product.bulk-import', compact('module_type', 'imports'));
+        $store = Helpers::get_store_data();
+        $attributes = $module_type === 'food' ? collect() : Attribute::orderBy('name')->get(['id', 'name']);
+
+        return view('vendor-views.product.bulk-import', compact('module_type', 'imports', 'store', 'attributes'));
     }
 
     public function store(Request $request)
@@ -40,13 +44,18 @@ class ItemImportController extends Controller
             ItemImport::activeFor($store->id) !== null => 'import_one_at_a_time',
             default => ItemImportService::refusal($file->getRealPath(), $extension, $request->button),
         };
+        if ($refusal && $request->expectsJson()) {
+            return response()->json(['errors' => [['code' => 'products_file', 'message' => translate("messages.$refusal")]]], 422);
+        }
         if ($refusal) {
             Toastr::error(translate("messages.$refusal"));
 
             return back();
         }
 
-        return to_route('vendor.item.bulk-import.show', ItemImportService::start($store, $file, $request->button)->id);
+        $page = route('vendor.item.bulk-import.show', ItemImportService::start($store, $file, $request->button)->id);
+
+        return $request->expectsJson() ? response()->json(['message' => __('panel.upload_started'), 'to' => $page]) : redirect($page);
     }
 
     public function show($id)

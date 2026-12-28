@@ -9,6 +9,9 @@
         'reply' => route('vendor.review-reply', 'ID'),
         'switch' => route('vendor.item.menu.status'),
         'on' => __('panel.need_off_done'),
+        'alert' => route('vendor.item.menu.low-alert'),
+        'raised' => __('panel.need_alert_done'),
+        'skip' => route('vendor.home.skip'),
     ];
 @endphp
 

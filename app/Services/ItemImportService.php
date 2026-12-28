@@ -300,6 +300,7 @@ class ItemImportService
             try {
                 if ($now) {
                     DB::table('items')->where('id', $item->id)->where('store_id', $this->store->id)->update($now + ['updated_at' => now()]);
+                    StoreTips::stockChanged($item->id, $this->store->id, (int) $item->stock, (int) ($now['stock'] ?? $item->stock));
                 }
                 if ($waits) {
                     $forApproval[$item->id] = ItemApproval::waitingCopy((object) array_merge((array) $item, $change));

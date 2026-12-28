@@ -70,6 +70,10 @@
             home.querySelector('.wh-needs li:nth-child(7) .wh-do')?.focus();
         } else if (dataset.switch) {
             send(button, config.switch, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [Number(dataset.switch)], status: true }) }, () => wdToast(config.on));
+        } else if (dataset.alert) {
+            send(button, config.alert, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ low_at: Number(dataset.alert) }) }, () => wdToast(config.raised.replace(':alert', dataset.alert)));
+        } else if (dataset.skip) {
+            send(button, config.skip, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tip: dataset.skip }) }, ({ message }) => wdToast(message));
         } else if (dataset.review) {
             const review = JSON.parse(dataset.review);
             const form = reply.querySelector('form');

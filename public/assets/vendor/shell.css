@@ -91,6 +91,7 @@ body.wd:has(#cart) .wd-new { inset-inline: calc(var(--wd-nav) + 24px) auto; }  /
 
 /* Redesigned pages */
 .wd-main { padding: 22px 24px 32px; }
+body.wd:has(> #wd-new:not([hidden])) .wd-main { padding-bottom: 112px; }  /* the last things on a page are not under the bar */
 .wd-main h1 { margin: 0; color: var(--wd-teal); font: 800 26px/1.3 var(--wd-font); letter-spacing: -.7px; }
 [lang=ar] .wd-main h1 { letter-spacing: 0; }
 .wd-lead { margin: 2px 0 20px; color: var(--wd-teal); }

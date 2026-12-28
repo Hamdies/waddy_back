@@ -12,6 +12,7 @@ use App\Models\OrderTransaction;
 use App\Models\Review;
 use App\Models\Store;
 use App\Models\UserInfo;
+use App\Services\Search\CustomerSearches;
 use App\Support\AppClock;
 use App\Support\ReviewReplies;
 use Closure;
@@ -64,7 +65,7 @@ class StoreHome
      * The most urgent first.
      *
      * @return list<array{key: string, icon: string, tone: string, title: string, about: string, button: string}>
-     *         with one of: url, status, switch (item id), review, upload (document type)
+     *         with one of: url, status, switch (item id), alert (low-stock number), review, upload (document type); and skip when it can be put away
      */
     public function needs(): array
     {
@@ -210,14 +211,34 @@ class StoreHome
 
         if ($lowAt !== null) {
             array_push($lines, ...$this->ending($menu));
+            $lines[] = $this->runsOut($menu, $lowAt);
         }
         if ($low = $menu->lowCount()) {
             $names = implode(__('panel.comma'), array_map(self::whole(...), $menu->lowNames()));
             $lines[] = self::line('low', 'products', 'warm', $low === 1 ? __('panel.low_stock_one', ['name' => $names]) : __('panel.low_stock_many', ['count' => number_format($low)]),
                 $low === 1 ? __('panel.need_low_about') : $names, __('panel.need_out_do'), ['url' => route('vendor.item.stock-limit-list')]);
         }
+        $lines[] = $this->searched();
 
-        return $lines;
+        return array_filter($lines);
+    }
+
+    /** S4: a product that keeps running out, and the alert that would have been in time. */
+    private function runsOut(StoreMenuService $menu, int $lowAt): ?array
+    {
+        $tip = StoreTips::runsOut($menu, new StoreStockSpeed($this->store), $this->store->id);
+
+        return $tip ? self::line("alert-{$tip['id']}", 'tip', '', __('panel.need_alert', ['name' => self::whole($tip['name']), 'count' => $tip['times']]),
+            __('panel.need_alert_about', ['now' => $lowAt, 'alert' => $tip['alert'], 'count' => $tip['low']]), __('panel.need_alert_do', ['alert' => $tip['alert']]), ['alert' => $tip['alert'], 'skip' => "alert:{$tip['id']}"]) : null;
+    }
+
+    /** S9: what customers near this store looked for, and it does not sell. */
+    private function searched(): ?array
+    {
+        $tip = $this->store->item_section ? CustomerSearches::missing($this->store) : null;
+
+        return $tip ? self::line('search-' . md5($tip['words']), 'search', '', __('panel.need_search', ['words' => self::quote($tip['words'])]), __('panel.need_search_about', ['count' => $tip['people']]),
+            __('panel.need_search_do'), ['url' => route('vendor.item.add-new', ['name' => $tip['words']]), 'skip' => CustomerSearches::tip($tip['words'])]) : null;
     }
 
     /** What will run out today at the speed it sells, the first one first. */
@@ -276,7 +297,7 @@ class StoreHome
 
         return self::line('messages', 'chat', '', $unread->count() === 1 ? __('panel.need_message', ['name' => self::whole($name)]) : __('panel.need_messages', ['count' => $unread->count()]),
             $last->message ? self::quote($last->message) : __('panel.need_message_photo'), __('panel.need_message_do'),
-            ['url' => route('vendor.message.list', $unread->count() === 1 ? ['conversation' => $unread->first()->id, 'user' => $last->sender_id] : [])]);
+            ['url' => route('vendor.message.list', $unread->count() === 1 ? ['conversation' => $unread->first()->id] : [])]);
     }
 
     private function reviews(): array

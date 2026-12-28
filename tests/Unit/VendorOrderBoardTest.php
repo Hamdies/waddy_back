@@ -193,19 +193,29 @@ class VendorOrderBoardTest extends VendorApiTestCase
         $this->assertSame(['confirmed', 'pending'], [$this->row(2)->order_status, $this->row(3)->order_status]);
     }
 
-    public function test_the_order_page_uses_the_same_rules_and_no_link_changes_an_order(): void
+    public function test_the_order_page_shows_everything_and_only_the_stores_own_orders(): void
     {
-        $this->order(1, ['payment_method' => 'wallet', 'payment_status' => 'paid']);
-        $this->get('/vendor-panel/order/status?id=1&order_status=confirmed')->assertStatus(405);
-        $this->assertSame('pending', $this->row(1)->order_status);
-        $this->post('/vendor-panel/order/status', ['id' => 1, 'order_status' => 'canceled', 'reason' => 'x'])->assertRedirect();
-        $this->assertSame('canceled', $this->row(1)->order_status);
-        $this->assertEquals(400, DB::table('admin_wallets')->value('digital_received'));
-        $this->post('/vendor-panel/order/status', ['id' => 1, 'order_status' => 'processing'])->assertRedirect();
-        $this->assertSame('canceled', $this->row(1)->order_status);
+        $this->order(1, ['order_status' => 'delivered', 'payment_status' => 'paid', 'transaction_reference' => 'TX-9', 'delivered' => now(), 'delivery_address' => json_encode(['address' => '9 Road 9', 'floor' => '3', 'latitude' => '29.9', 'longitude' => '31.2'])]);
         $this->order(2, ['store_id' => 2]);
-        $this->post('/vendor-panel/order/status', ['id' => 2, 'order_status' => 'confirmed'])->assertNotFound();
-        $this->assertSame('pending', $this->row(2)->order_status);
+        $this->order(3, ['order_status' => 'canceled', 'canceled' => now(), 'canceled_by' => 'store', 'cancellation_reason' => 'The kitchen is full']);
+
+        $this->get('/vendor-panel/order/details/1')->assertOk()->assertSee('Dish1')->assertSee('Mona Adel')->assertSee('TX-9')->assertSee('9 Road 9')->assertSee('q=29.9,31.2', false)
+            ->assertSee('order/details/3', false)->assertDontSee('order/details/2', false) // next: never another store's
+            ->assertSee(__('panel.order_step_delivered'))->assertDontSee(__('panel.order_on_board'))->assertDontSee('od-amount');
+        $this->get('/vendor-panel/order/details/3')->assertOk()->assertSee('The kitchen is full')->assertSee(__('panel.order_by_store'));
+        foreach ([2, 99] as $id) {
+            $this->get("/vendor-panel/order/details/$id")->assertRedirect(route('vendor.order.list', 'all'))->assertSessionHas('panel_said', __('panel.order_none'));
+        }
+        $this->get('/vendor-panel/order/list/all')->assertOk()->assertSee(__('panel.orders_canceled'))->assertDontSee('panel.orders_');
+        $this->get('/vendor-panel/order/generate-invoice/1')->assertRedirect(route('vendor.order.board.receipt', ['id' => 1, 'print' => 1]));
+    }
+
+    public function test_the_order_page_opens_a_running_order_on_the_board_and_changes_nothing(): void
+    {
+        $this->order(1, ['prescription_order' => 1]);
+        $this->get('/vendor-panel/order/details/1')->assertOk()->assertSee(route('vendor.order.board') . '#1', false)->assertSee('od-amount');
+        $this->post('/vendor-panel/order/status', ['id' => 1, 'order_status' => 'confirmed'])->assertNotFound();
+        $this->assertSame('pending', $this->row(1)->order_status);
     }
 
     public function test_nothing_of_another_stores_order_can_be_seen_or_changed(): void

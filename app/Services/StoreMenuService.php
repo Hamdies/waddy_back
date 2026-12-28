@@ -391,6 +391,7 @@ class StoreMenuService
                     $change += ['status' => 1, 'unavailable_since' => null, 'available_again_at' => null];
                 }
                 $this->products()->where('items.id', $id)->update($change);
+                StoreTips::stockChanged($id, $this->store->id, (int) $item->stock, $stock);
                 $saved[] = ['id' => $id, 'stock' => $stock, 'status' => $status];
             }
             return ['saved' => $saved, 'failed' => $failed];

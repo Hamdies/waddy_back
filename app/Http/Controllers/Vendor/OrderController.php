@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Vendor;
 
 use App\Support\StoreOwned;
 use App\Models\Order;
-use App\Models\OrderCancelReason;
 use App\Models\Store;
 use App\Models\Coupon;
 use Illuminate\Http\Request;
@@ -13,16 +12,13 @@ use App\Models\BusinessSetting;
 use App\CentralLogics\CouponLogic;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
-use App\Traits\PlaceNewOrder;
 use App\Services\SheetDownload;
 use App\Services\StoreOrderBoard;
-use App\Services\StoreOrderStep;
 use Brian2694\Toastr\Facades\Toastr;
 
 
 class OrderController extends Controller
 {
-    use PlaceNewOrder;
     /** Statuses that had a page each before the live board; old bookmarks still use them. */
     private const ON_BOARD = ['pending', 'confirmed', 'cooking', 'ready_for_delivery', 'item_on_the_way'];
 
@@ -109,86 +105,6 @@ class OrderController extends Controller
                 ];
             }
         }
-    }
-
-    public function details(Request $request,$id)
-    {
-        $order = Order::with(['details','offline_payments','customer'=>function($query){
-            return $query->withCount('orders');
-        },'delivery_man'=>function($query){
-            return $query->withCount('orders');
-        }])->where(['id' => $id, 'store_id' => Helpers::get_store_id()])->first();
-        if (isset($order)) {
-            $reasons=OrderCancelReason::where('status', 1)->where('user_type' ,'store' )->get();
-            return view('vendor-views.order.order-view', compact('order' ,'reasons'));
-        } else {
-            Toastr::info('No more orders!');
-            return back();
-        }
-    }
-
-    public function status(Request $request)
-    {
-        $request->validate([
-            'id' => 'required',
-            'order_status' => 'required|in:confirmed,processing,handover,delivered,canceled',
-            'reason' =>'required_if:order_status,canceled',
-            'processing_time' => 'nullable|integer|min:1|max:' . StoreOrderStep::MAX_MINUTES,
-        ],[
-            'id.required' => 'Order id is required!'
-        ]);
-
-        $order = StoreOwned::inPanel(Order::class, $request->id);
-        $error = StoreOrderStep::move($order, Helpers::get_store_data(), $request->order_status, [
-            'minutes' => (int) $request->processing_time, 'otp' => $request->otp, 'reason' => $request->reason,
-        ]);
-        $error ? Toastr::warning(__($error)) : Toastr::success(translate('messages.order_status_updated'));
-
-        return back();
-    }
-
-    public function update_shipping(Request $request, $id)
-    {
-        $request->validate([
-            'contact_person_name' => 'required',
-            'address_type' => 'required',
-            'contact_person_number' => 'required',
-            'address' => 'required'
-        ]);
-
-        $address = [
-            'contact_person_name' => $request->contact_person_name,
-            'contact_person_number' => $request->contact_person_number,
-            'address_type' => $request->address_type,
-            'address' => $request->address,
-            'floor' => $request->floor,
-            'road' => $request->road,
-            'house' => $request->house,
-            'longitude' => $request->longitude,
-            'latitude' => $request->latitude,
-            'created_at' => now(),
-            'updated_at' => now()
-        ];
-
-        DB::table('customer_addresses')->where('id', $id)->update($address);
-        Toastr::success('Delivery address updated!');
-        return back();
-    }
-
-    public function generate_invoice($id)
-    {
-        $order = Order::where(['id' => $id, 'store_id' => Helpers::get_store_id()])->first();
-        return view('vendor-views.order.invoice', compact('order'));
-    }
-
-    public function add_payment_ref_code(Request $request, $id)
-    {
-        Order::where(['id' => $id, 'store_id' => Helpers::get_store_id()])->update([
-            'transaction_reference' => $request['transaction_reference']
-        ]);
-
-        Toastr::success('Payment reference code is added!');
-        return back();
     }
 
     /** The order page shows a message; the live board asks in JSON. */
@@ -477,60 +393,40 @@ class OrderController extends Controller
         return self::answer(true, translate('messages.discount_amount_updated'));
     }
 
+    /** Photos that show the order was handed over, for stores that deliver themselves. */
     public function add_order_proof(Request $request, $id)
     {
         $order = StoreOwned::inPanel(Order::class, $id);
-        $img_names = $order->order_proof?json_decode($order->order_proof):[];
-        $images = [];
-        $total_file = count($request->order_proof) + count($img_names);
-        if(!$img_names){
-            $request->validate([
-                'order_proof' => 'required|array|max:5',
-            ]);
+        $proofs = json_decode($order->order_proof ?? '', true) ?: [];
+        $request->validate(['order_proof' => 'required|array', 'order_proof.*' => 'image|max:5120'], ['order_proof.*' => __('panel.add_photo_wrong')]);
+        if (count($proofs) + count($request->order_proof) > 5) {
+            return self::answer(false, translate('messages.order_proof_must_not_have_more_than_5_item'));
         }
-
-        if ($total_file>5) {
-            Toastr::error(translate('messages.order_proof_must_not_have_more_than_5_item'));
-            return back();
+        foreach ($request->file('order_proof') as $photo) {
+            $proofs[] = ['img' => Helpers::upload('order/', 'png', $photo), 'storage' => Helpers::getDisk()];
         }
-
-        if (!empty($request->file('order_proof'))) {
-            foreach ($request->order_proof as $img) {
-                $image_name = Helpers::upload('order/', 'png', $img);
-                array_push($img_names, ['img'=>$image_name, 'storage'=> Helpers::getDisk()]);
-            }
-            $images = $img_names;
-        }
-
-        if(count($images)>0){
-            $order->order_proof = json_encode($images);
-        }
+        $order->order_proof = json_encode($proofs);
         $order->save();
 
-        Toastr::success(translate('messages.order_proof_added'));
-        return back();
+        return self::answer(true, translate('messages.order_proof_added'));
     }
-
 
     public function remove_proof_image(Request $request)
     {
         $order = StoreOwned::inPanel(Order::class, $request['id']);
-        $proof = isset($order->order_proof) ? json_decode($order->order_proof, true) : [];
-        if (count($proof) < 2) {
-            Toastr::warning(translate('all_image_delete_warning'));
-            return back();
+        $proofs = json_decode($order->order_proof ?? '', true) ?: [];
+        if (count($proofs) < 2) {
+            return self::answer(false, translate('all_image_delete_warning'));
         }
-
-        // The page sends the picture as {img, storage}; older rows hold only the file name.
-        $file = fn ($image) => is_array($image) ? ($image['img'] ?? null) : $image;
+        $file = fn ($image) => is_array($image) ? ($image['img'] ?? null) : $image; // older rows hold only the file name
         $name = $file($request['name']);
-        $array = array_values(array_filter($proof, fn ($image) => $file($image) !== $name));
-        abort_if(count($array) === count($proof), 404);
+        $left = array_values(array_filter($proofs, fn ($image) => $file($image) !== $name));
+        abort_if(count($left) === count($proofs), 404);
 
-        $order->order_proof = json_encode($array);
+        $order->order_proof = json_encode($left);
         $order->save();
         Helpers::check_and_delete('order/', $name);
-        Toastr::success(translate('order_proof_image_removed_successfully'));
-        return back();
+
+        return self::answer(true, translate('order_proof_image_removed_successfully'));
     }
 }

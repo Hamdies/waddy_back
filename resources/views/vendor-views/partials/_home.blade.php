@@ -13,12 +13,15 @@
                     <li data-key="{{ $need['key'] }}">
                         <span class="wh-round" data-tone="{{ $need['tone'] }}">{{ VendorDesign::icon($need['icon']) }}</span>
                         <p><b>{{ $need['title'] }}</b><span>{{ $need['about'] }}</span></p>
+                        @isset($need['skip'])<button type="button" class="wh-skip" data-skip="{{ $need['skip'] }}">{{ __('panel.need_skip') }}</button>@endisset
                         @if (isset($need['url']))
                             <a class="wh-do" href="{{ $need['url'] }}">{{ $need['button'] }}</a>
                         @elseif (isset($need['status']))
                             <button type="button" class="wh-do" data-wd-status="{{ $need['status'] }}">{{ $need['button'] }}</button>
                         @elseif (isset($need['switch']))
                             <button type="button" class="wh-do" data-switch="{{ $need['switch'] }}">{{ $need['button'] }}</button>
+                        @elseif (isset($need['alert']))
+                            <button type="button" class="wh-do" data-alert="{{ $need['alert'] }}">{{ $need['button'] }}</button>
                         @elseif (isset($need['review']))
                             <button type="button" class="wh-do" data-review='@json($need['review'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP)'>{{ $need['button'] }}</button>
                         @elseif (isset($need['upload']))

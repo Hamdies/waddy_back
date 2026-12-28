@@ -68,7 +68,6 @@ class VendorMenu
                 $page($items, 'item_add', 'vendor.item.list', ['add' => 1]),
                 $page($items && config("module.$type.stock"), 'stock_count', 'vendor.item.stock-count'),
                 $page($can('category'), 'categories', 'vendor.category.add'),
-                $page($can('category'), 'sub_categories', 'vendor.category.add-sub-category'),
                 $page($can('addon'), 'addons', 'vendor.addon.add-new'),
                 $page($upload, 'upload', 'vendor.item.bulk-import'),
                 $page($upload, 'export', 'vendor.item.bulk-export-index'),

@@ -47,5 +47,6 @@ class EventServiceProvider extends ServiceProvider
         Module::observe(ModuleObserver::class);
         Review::observe(ReviewObserver::class);
         User::observe(UserObserver::class);
+        \App\Models\Item::observe(\App\Observers\ItemObserver::class);
     }
 }

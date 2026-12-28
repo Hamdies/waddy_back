@@ -27,6 +27,7 @@
     };
 
     window.wdToast = toast;
+    if (config.said) toast(config.said); // from the page that sent us here
 
     // Small menus: one open at a time, closed by a click elsewhere or Esc.
     const openers = [...document.querySelectorAll('[data-wd-open]')];
@@ -204,7 +205,9 @@
     });
     window.addEventListener('pagehide', endLine);
 
-    document.querySelector('.wd-tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const toTab = () => document.querySelector('.wd-tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    toTab();
+    document.fonts?.ready.then(toTab); // the names are wider in Waddy's own letters
 
     if (!config.orders) return;
 

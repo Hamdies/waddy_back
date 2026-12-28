@@ -16,6 +16,7 @@
 .wh-needs p b { font-size: 16px; font-weight: 800; line-height: 1.4; }
 .wh-needs p span { color: var(--wd-light); }
 .wh-do { flex: none; min-height: 46px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--wd-edge); border-radius: 14px; background: #fff; color: var(--wd-teal); font-weight: 800 !important; text-decoration: none; cursor: pointer; }
+.wh-skip { flex: none; min-height: 46px; padding: 0 10px; border: 0; border-radius: 14px; background: none; color: var(--wd-mid); font-weight: 600 !important; cursor: pointer; } .wh-skip:hover { background: var(--wd-raised); color: var(--wd-teal); }
 .wh-do:hover { border-color: var(--wd-teal); }
 .wh-needs li:first-child .wh-do { border-color: var(--wd-teal); background: var(--wd-mint); box-shadow: 0 2px 0 var(--wd-teal); }
 .wh-do:disabled { opacity: .55; cursor: default; }
@@ -94,6 +95,7 @@
     .wh-needs li { flex-wrap: wrap; gap: 10px 12px; }
     .wh-needs p { flex: 1 1 calc(100% - 60px); }
     .wh-do { width: 100%; }
+    .wh-skip { order: 1; width: 100%; margin-top: -6px; }
     .wh-bars { gap: 1px; }
     .wh-bars li:nth-child(even):nth-last-child(n) small { visibility: hidden; }
     .wh-today strong { font-size: 32px; }

@@ -102,13 +102,11 @@ class VendorPanelExportsTest extends VendorApiTestCase
         $this->assertSame([], array_values($all));
     }
 
-    /** jQuery comes last on the page, so a part of the page must not load a script that needs it. */
-    public function test_the_gallery_loads_the_common_script_once(): void
+    /** Another store's products only where Waddy opened the gallery to all. */
+    public function test_the_gallery_shows_only_what_waddy_opened(): void
     {
-        $html = $this->get('/vendor-panel/item/product-gallery')->assertOk()->getContent();
-
-        $this->assertStringContainsString('I1', $html);
-        $this->assertStringNotContainsString('>I2 <', $html);
-        $this->assertSame(1, substr_count($html, 'view-pages/common.js'));
+        $this->get('/vendor-panel/item/product-gallery')->assertStatus(404);
+        DB::table('business_settings')->updateOrInsert(['key' => 'product_gallery'], ['value' => '1']);
+        $this->get('/vendor-panel/item/product-gallery')->assertOk()->assertSee('I1')->assertDontSee('>I2<', false);
     }
 }

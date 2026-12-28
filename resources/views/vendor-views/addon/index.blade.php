@@ -1,333 +1,53 @@
-@extends('layouts.vendor.app')
+{{-- Extras a customer can add to a dish (RD-7). --}}
+@extends('layouts.vendor.next')
 
-@section('title', translate('messages.add_new_addon'))
+@php
+    use App\Support\VendorDesign;
+    $icon = fn ($name) => VendorDesign::icon($name);
+    $language = fn ($code) => \Illuminate\Support\Facades\Lang::has("panel.language_$code") ? __("panel.language_$code") : \App\CentralLogics\Helpers::get_language_name($code);
+    $fill = fn ($addon) => json_encode(['name' => $addon->name, 'price' => (float) $addon->price, 'category_id' => $addon->addon_category_id]
+        + collect($languages)->mapWithKeys(fn ($code) => ["names[$code]" => $addon->names[$code] ?? ''])->all() + collect($taxes)->mapWithKeys(fn ($tax) => ["taxes[$tax->id]" => in_array((int) $tax->id, $addon->taxes, true)])->all());
+@endphp
 
-@push('css_or_js')
-@endpush
+@section('title', __('panel.addons'))
+
+@include('vendor-views.store._files')
 
 @section('content')
-    <div class="content container-fluid">
-        <!-- Page Header -->
-        <div class="page-header">
-            <h1 class="page-header-title">
-                <span class="page-header-icon">
-                    <img src="{{ asset('public/assets/admin/img/addon.png') }}" class="w--26" alt="">
-                </span>
-                <span>{{ translate('messages.add_new_addon') }}</span>
-            </h1>
-        </div>
-        <!-- End Page Header -->
-        <div class="row g-3">
-            <div class="col-sm-12">
-                <div class="card">
-                    <div class="card-body">
-                        <form action="{{ route('vendor.addon.store') }}" method="post">
-                            @csrf
-                            @if ($language)
-                                <ul class="nav nav-tabs mb-4">
-                                    <li class="nav-item">
-                                        <a class="nav-link lang_link active offcanvas-close" href="#"
-                                            id="default-link">{{ translate('messages.default') }}</a>
-                                    </li>
-                                    @foreach ($language as $lang)
-                                        <li class="nav-item">
-                                            <a class="nav-link lang_link offcanvas-close" href="#"
-                                                id="{{ $lang }}-link">{{ \App\CentralLogics\Helpers::get_language_name($lang) . '(' . strtoupper($lang) . ')' }}</a>
-                                        </li>
-                                    @endforeach
-                                </ul>
-                            @endif
-                            <div class="row">
-                                <div class="col-6">
-                                    @if ($language)
-                                        <div class="form-group lang_form" id="default-form">
-                                            <label class="input-label"
-                                                for="exampleFormControlInput1">{{ translate('messages.name') }}
-                                                ({{ translate('messages.default') }})</label>
-                                            <input type="text" name="name[]" class="form-control"
-                                                placeholder="{{ translate('messages.new_addon') }}" maxlength="191">
-                                        </div>
-                                        <input type="hidden" name="lang[]" value="default">
-                                        @foreach ($language as $lang)
-                                            <div class="form-group d-none lang_form" id="{{ $lang }}-form">
-                                                <label class="input-label"
-                                                    for="exampleFormControlInput1">{{ translate('messages.name') }}
-                                                    ({{ strtoupper($lang) }})
-                                                </label>
-                                                <input type="text" name="name[]" class="form-control"
-                                                    placeholder="{{ translate('messages.new_addon') }}" maxlength="191">
-                                            </div>
-                                            <input type="hidden" name="lang[]" value="{{ $lang }}">
-                                        @endforeach
-                                    @else
-                                        <div class="form-group">
-                                            <label class="input-label"
-                                                for="exampleFormControlInput1">{{ translate('messages.name') }}</label>
-                                            <input type="text" name="name" class="form-control"
-                                                placeholder="{{ translate('messages.new_addon') }}"
-                                                value="{{ old('name') }}" maxlength="191">
-                                        </div>
-                                        <input type="hidden" name="lang[]" value="default">
-                                    @endif
-                                </div>
-
-                                <div class="col-6">
-                                    <div class="form-group">
-                                        <label class="input-label"
-                                            for="exampleFormControlInput1">{{ translate('messages.price') }}</label>
-                                        <input type="number" min="0" max="999999999999.99" name="price"
-                                            step="0.01" value="{{ old('price') }}" class="form-control"
-                                            placeholder="100" required>
-                                    </div>
-                                </div>
-
-
-                                <div class="col-6">
-                                    <div class="form-group">
-                                        <span class="mb-2 d-block title-clr fw-normal">{{ translate('Category') }}</span>
-                                        <select name="category_id" required class="form-control js-select2-custom"
-                                            placeholder="Select Category">
-                                            <option selected disabled value="">
-                                                {{ translate('messages.select_category') }}</option>
-                                            @foreach ($addonCategories as $addonCategory)
-                                                <option value="{{ $addonCategory->id }}"> {{ $addonCategory->name }}
-                                                </option>
-                                            @endforeach
-                                        </select>
-
-                                    </div>
-                                </div>
-
-
-                                @if ($productWiseTax)
-                                    <div class="col-6">
-                                        <div class="form-group">
-                                            <span
-                                                class="mb-2 d-block title-clr fw-normal">{{ translate('Select Tax Rate') }}</span>
-                                            <select name="tax_ids[]" required id="tax__rate"
-                                                class="form-control js-select2-custom" multiple="multiple"
-                                                placeholder="Type & Select Tax Rate">
-                                                @foreach ($taxVats as $taxVat)
-                                                    <option value="{{ $taxVat->id }}"> {{ $taxVat->name }}
-                                                        ({{ $taxVat->tax_rate }}%)
-                                                    </option>
-                                                @endforeach
-                                            </select>
-
-                                        </div>
-                                    </div>
-
-                                @endif
-                            </div>
-
-
-                            <div class="btn--container justify-content-end">
-                                <button type="reset" id="reset_btn"
-                                    class="btn btn--reset">{{ translate('messages.reset') }}</button>
-                                <button type="submit"
-                                    class="btn btn--primary">{{ isset($addon) ? translate('messages.update') : translate('messages.add') }}</button>
-                            </div>
-
-                        </form>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-sm-12">
-                <div class="card">
-                    <div class="card-header py-2 border-0">
-                        <div class="search--button-wrapper">
-                            <h5 class="card-title">
-                                {{ translate('messages.addon_list') }}
-                                <span class="badge badge-soft-dark ml-2" id="itemCount">{{ $addons->total() }}</span>
-                            </h5>
-                            <form id="search-form" class="search-form">
-                                <div class="input-group input--group">
-                                    <input type="text" id="column1_search" class="form-control"
-                                        placeholder="{{ translate('messages.ex_search_name') }}">
-                                    <button type="button" class="btn btn--secondary">
-                                        <i class="tio-search"></i>
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                    <!-- Table -->
-                    <div class="table-responsive datatable-custom">
-                        <table id="columnSearchDatatable"
-                            class="table table-borderless table-thead-bordered table-nowrap table-align-middle card-table"
-                            data-hs-datatables-options='{
-                                 "order": [],
-                                 "orderCellsTop": true,
-                                 "paging":false
-                               }'>
-                            <thead class="thead-light">
-                                <tr>
-                                    <th class="border-0 w-10p">{{ translate('messages.#') }}</th>
-                                    <th class="border-0 w-20p">{{ translate('messages.name') }}</th>
-                                    <th class="border-0 w-20p">{{ translate('messages.price') }}</th>
-                                    @if ($productWiseTax)
-                                        <th class="border-0 w-20p">{{ translate('messages.Vat/Tax') }}</th>
-                                    @endif
-                                    <th class="border-0 w-20p text-center">{{ translate('messages.action') }}</th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                @foreach ($addons as $key => $addon)
-                                    <tr>
-                                        <td>{{ $key + 1 }}</td>
-                                        <td>
-                                            <span class="d-block font-size-sm text-body">
-                                                {{ Str::limit($addon['name'], 20, '...') }}
-                                            </span>
-                                        </td>
-
-                                        <td>{{ \App\CentralLogics\Helpers::format_currency($addon['price']) }}</td>
-
-                                        @if ($productWiseTax)
-                                            <td>
-                                                <span class="d-block font-size-sm text-body">
-                                                    @forelse ($addon?->taxVats?->pluck('tax.name', 'tax.tax_rate')->toArray() as $key => $item)
-                                                        <span> {{ $item }} : <span class="font-bold">
-                                                                ({{ $key }}%)
-                                                            </span> </span>
-                                                        <br>
-                                                    @empty
-                                                        <span> {{ translate('messages.no_tax') }} </span>
-                                                    @endforelse
-                                                </span>
-                                            </td>
-                                        @endif
-
-                                        <td>
-                                            <div class="btn--container justify-content-center">
-
-                                                <a class="btn btn-sm text-end action-btn info--outline text--info info-hover offcanvas-trigger get_data data-info-show"
-                                                    data-target="#offcanvas__customBtn3" data-id="{{ $addon['id'] }}"
-                                                    data-url="{{ route('vendor.addon.edit', [$addon['id']]) }}"
-                                                    href="javascript:" title="{{ translate('messages.edit_addon') }}"><i
-                                                        class="tio-edit"></i></a>
-                                                <a class="btn action-btn btn--danger btn-outline-danger form-alert"
-                                                    href="javascript:" data-id="addon-{{ $addon['id'] }}"
-                                                    data-message="{{ translate('Want_to_delete_this_addon_?') }}"
-                                                    title="{{ translate('messages.delete_addon') }}"><i
-                                                        class="tio-delete-outlined"></i></a>
-                                            </div>
-                                            <form action="{{ route('vendor.addon.delete', [$addon['id']]) }}"
-                                                method="post" id="addon-{{ $addon['id'] }}">
-                                                @csrf @method('delete')
-                                            </form>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-
-                    @if (count($addons) !== 0)
-                        <hr>
-                    @endif
-                    <div class="page-area">
-                        {!! $addons->links() !!}
-                    </div>
-                    @if (count($addons) === 0)
-                        <div class="empty--data">
-                            <img src="{{ asset('/public/assets/admin/svg/illustrations/sorry.svg') }}" alt="public">
-                            <h5>
-                                {{ translate('messages.no_data_found') }}
-                            </h5>
+    <div class="wp-head"><h1>{{ __('panel.addons') }}</h1>@if ($mayEdit)<button type="button" class="wp-go" data-open="addon" data-fill="{}">{{ $icon('plus') }}{{ __('panel.addon_add') }}</button>@endif</div>
+    <p class="wp-about">{{ __('panel.addon_about') }}</p>
+    @if ($addons->total() > 10 || $search !== '')
+        <form class="wp-search wm-search ws-find" role="search">{{ $icon('search') }}<input type="search" name="search" value="{{ $search }}" placeholder="{{ __('panel.addon_find') }}" aria-label="{{ __('panel.addon_find') }}"></form>
+    @endif
+    @if ($addons->isEmpty())
+        <section class="wh-card wh-calm"><img src="{{ VendorDesign::asset('w-pale.png') }}" alt="" width="72"><p>{{ __($search === '' ? 'panel.addon_none' : 'panel.approval_none_found') }}</p></section>
+    @else
+        <section class="wh-card ws-card">
+            @foreach ($addons as $addon)
+                <div class="ws-row"><p><b dir="auto">{{ $addon->name }}</b><small>{{ \App\CentralLogics\Helpers::format_currency($addon->price) }}@if ($category = $categories->firstWhere('id', $addon->addon_category_id)) · {{ $category->name }}@endif</small></p>
+                    @if ($mayEdit)
+                        <div class="wg-acts">
+                            <button type="button" class="wp-link" data-open="addon" data-fill="{{ $fill($addon) }}" data-action="{{ route('vendor.addon.update', $addon->id) }}" data-title="{{ __('panel.addon_edit', ['name' => $addon->name]) }}">{{ __('panel.edit') }}</button>
+                            <form action="{{ route('vendor.addon.delete', $addon->id) }}" data-send data-ask="{{ __('panel.addon_delete_ask', ['name' => $addon->name]) }}">@csrf @method('DELETE')<button class="wp-link wp-bad">{{ __('panel.delete') }}</button></form>
                         </div>
                     @endif
                 </div>
-            </div>
-            <!-- End Table -->
-        </div>
-    </div>
+            @endforeach
+            @include('vendor-views.money._pages', ['list' => $addons])
+        </section>
+    @endif
 
-    <div id="offcanvas__customBtn3" class="custom-offcanvas d-flex flex-column justify-content-between">
-        <div id="data-view" class="h-100">
-        </div>
-    </div>
+    <dialog class="wd-dialog wp-dialog wg-dialog" id="addon" aria-labelledby="addon-title">
+        <form action="{{ route('vendor.addon.store') }}" data-send novalidate autocomplete="off">
+            @csrf
+            <header><h2 id="addon-title">{{ __('panel.addon_add') }}</h2><button type="button" class="wp-x" data-close aria-label="{{ __('panel.close') }}">{{ $icon('close') }}</button></header>
+            <label class="wm-field"><span>{{ __('panel.add_name') }}</span><input name="name" maxlength="191" placeholder="{{ __('panel.addon_example') }}" dir="auto"></label>
+            @foreach ($languages as $code)<label class="wm-field"><span>{{ __('panel.add_name_in', ['language' => $language($code)]) }}</span><input name="names[{{ $code }}]" maxlength="191" lang="{{ $code }}" dir="{{ $code === 'ar' ? 'rtl' : 'ltr' }}"></label>@endforeach
+            <label class="wm-field"><span>{{ __('panel.add_price', ['symbol' => \App\CentralLogics\Helpers::currency_symbol()]) }}</span><input name="price" inputmode="decimal" maxlength="15"></label>
+            @if ($categories->isNotEmpty())<label class="wm-field"><span>{{ __('panel.add_category') }}</span><select name="category_id"><option value="">{{ __('panel.add_choose') }}</option>@foreach ($categories as $category)<option value="{{ $category->id }}">{{ $category->name }}</option>@endforeach</select></label>@endif
+            @if (count($taxes))<fieldset class="wm-fields"><legend>{{ __('panel.add_taxes') }}</legend>@foreach ($taxes as $tax)<label class="wg-check"><input type="checkbox" name="taxes[{{ $tax->id }}]" value="{{ $tax->id }}">{{ $tax->name }} ({{ (float) $tax->tax_rate }}%)</label>@endforeach</fieldset>@endif
+            <p class="wp-wrong" role="alert" hidden></p>
+            <button class="wp-go">{{ __('panel.save') }}</button>
+        </form>
+    </dialog>
 @endsection
-
-@push('script_2')
-    <script src="{{ asset('public/assets/admin/js/view-pages/datatable-search.js') }}"></script>
-    <script>
-        "use strict";
-        $(document).on('click', '.data-info-show', function() {
-            let id = $(this).data('id');
-            let url = $(this).data('url');
-            fetch_data(id, url)
-        })
-
-        function fetch_data(id, url) {
-            $.ajax({
-                url: url,
-                type: "get",
-                beforeSend: function() {
-                    $('#data-view').empty();
-                    $('#loading').show()
-                },
-                success: function(data) {
-                    console.log(data);
-
-                    $("#data-view").append(data.view);
-                    initLangTabs();
-                    initSelect2Dropdowns();
-
-                },
-                complete: function() {
-                    $('#loading').hide()
-                }
-            })
-        }
-
-
-        function initLangTabs() {
-            const langLinks = document.querySelectorAll(".lang_link1");
-            langLinks.forEach(function(langLink) {
-                langLink.addEventListener("click", function(e) {
-                    e.preventDefault();
-                    langLinks.forEach(function(link) {
-                        link.classList.remove("active");
-                    });
-                    this.classList.add("active");
-                    document.querySelectorAll(".lang_form1").forEach(function(form) {
-                        form.classList.add("d-none");
-                    });
-                    let form_id = this.id;
-                    let lang = form_id.substring(0, form_id.length - 5);
-                    $("#" + lang + "-form1").removeClass("d-none");
-                    if (lang === "default") {
-                        $(".default-form1").removeClass("d-none");
-                    }
-                });
-            });
-        }
-
-        $('.offcanvas-trigger').on('click', function(e) {
-            e.preventDefault();
-            var target = $(this).data('target');
-            $(target).addClass('open');
-            $('#offcanvasOverlay').addClass('show');
-        });
-
-        function initSelect2Dropdowns() {
-            $('.js-select2-custom1').select2({
-                placeholder: 'Select tax rate',
-                allowClear: true
-            });
-            $('.offcanvas-close, #offcanvasOverlay').on('click', function() {
-                $('.custom-offcanvas').removeClass('open');
-                $('#offcanvasOverlay').removeClass('show');
-            });
-            $('.offcanvas-trigger').on('click', function(e) {
-                e.preventDefault();
-                var target = $(this).data('target');
-                $(target).addClass('open');
-                $('#offcanvasOverlay').addClass('show');
-            });
-        }
-    </script>
-@endpush

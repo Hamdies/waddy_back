@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers\Vendor;
 
-use App\Services\StoreMenuService;
-use App\Support\StoreOwned;
 use Carbon\Carbon;
 use App\Models\Tag;
 use App\Models\Unit;
 use App\Models\Item;
 use App\Models\Brand;
 use App\Models\Review;
+use App\Models\AddOn;
 use App\Models\Allergy;
 use App\Models\Category;
 use App\Models\Nutrition;
@@ -24,9 +23,9 @@ use App\CentralLogics\Helpers;
 use App\Services\CatalogService;
 use App\Services\StorePriceService;
 use App\Services\StoreProductAdd;
+use App\Services\StoreProductForm;
 use App\Services\ItemImportService;
 use App\Services\SheetDownload;
-use App\Models\CommonCondition;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use App\CentralLogics\ProductLogic;
@@ -39,28 +38,25 @@ use Illuminate\Support\Facades\Validator;
 
 class ItemController extends Controller
 {
-    public function index()
+    public function view($id)
     {
-        if (!Helpers::get_store_data()->item_section && Helpers::get_store_data()->store_business_model == 'commission') {
-            Toastr::warning(translate('messages.permission_denied'));
-            return back();
-        } elseif (!Helpers::get_store_data()->item_section &&  in_array(Helpers::get_store_data()->store_business_model, ['subscription', 'unsubscribed'])) {
-            Toastr::warning(translate('You_have_reached_the_maximum_limit_of_item_uploads_allowed_in_your_subscription_package'));
-            return back();
-        }
-        $categories = Category::where(['position' => 0])->module(Helpers::get_store_data()->module_id)->get();
-        $conditions = CommonCondition::get(['id', 'name']);
-        $brands = Brand::active()->where(function ($query) {
-            $query->where('module_id', Helpers::get_store_data()->module_id)->orWhere('module_id', null);
-        })->get();
-        $module_data = config('module.' . Helpers::get_store_data()->module->module_type);
+        $store = Helpers::get_store_data();
+        $productWiseTax = Helpers::getTaxSystemType(false)['productWiseTax'];
+        $product = Item::withoutGlobalScope('translate')->with(['translations', 'category.parent', 'unit', ...($productWiseTax ? ['taxVats.tax'] : [])])->findOrFail($id);
+        $form = new StoreProductForm($store);
+        $start = $form->start($product);
+        $reviews = Review::with('customer')->where('item_id', $product->id)->latest()->paginate(10);
 
-
-        $taxData = Helpers::getTaxSystemType();
-        $productWiseTax = $taxData['productWiseTax'];
-        $taxVats = $taxData['taxVats'];
-
-        return view('vendor-views.product.index', compact('categories', 'module_data', 'conditions', 'brands', 'productWiseTax', 'taxVats'));
+        return view('vendor-views.product.view', [
+            'store' => $store, 'product' => $product, 'form' => $form, 'start' => $start, 'productWiseTax' => $productWiseTax,
+            'reviews' => $reviews, 'average' => (float) Review::where('item_id', $product->id)->avg('rating'),
+            'canReviews' => (bool) Helpers::employee_module_permission_check('reviews'),
+            'sold' => (int) DB::table('order_details')->join('orders', 'orders.id', '=', 'order_details.order_id')->where('orders.store_id', $store->id)->where('order_details.item_id', $product->id)
+                ->where('orders.order_status', 'delivered')->where('orders.created_at', '>=', now()->subDays(28))->sum('order_details.quantity'),
+            'brand' => $start['brand_id'] ? Brand::find($start['brand_id'])?->name : null,
+            'addons' => $form->has('add_on') ? AddOn::whereIn('id', $start['addons'])->get() : collect(),
+            'waiting' => TempProduct::where('store_id', $store->id)->where('item_id', $product->id)->exists(),
+        ]);
     }
 
     public function store(Request $request)
@@ -84,11 +80,9 @@ class ItemController extends Controller
             ],
             'price' => 'required|numeric|between:.01,999999999999.99',
             'description.*' => 'max:1000',
-            'description.0' => 'required',
             'discount' => 'required|numeric|min:0',
         ], [
             'name.0.required' => translate('messages.item_default_name_required'),
-            'description.0.required' => translate('messages.item_default_description_required'),
             'category_id.required' => translate('messages.category_required'),
             'description.*.max' => translate('messages.description_length_warning'),
         ]);
@@ -106,9 +100,6 @@ class ItemController extends Controller
         if ($request['price'] <= $dis || $validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)]);
         }
-
-
-
 
         $store = Helpers::get_store_data();
         if ($store->store_business_model == 'subscription') {
@@ -436,90 +427,11 @@ class ItemController extends Controller
             $this->store_temp_data(data: $food, request: $request, tag_ids: $tag_ids,  nutrition_ids: $nutrition_ids, allergy_ids: $allergy_ids, generic_ids: $generic_ids, taxIds: $request['tax_ids']);
             $food->is_approved = 0;
             $food->save();
-            return response()->json(['product_approval' => translate('messages.The_product_will_be_published_once_it_receives_approval_from_the_admin.')], 200);
+            return response()->json(['id' => $food->id, 'product_approval' => translate('messages.The_product_will_be_published_once_it_receives_approval_from_the_admin.')], 200);
         }
 
 
-        return response()->json(['success' => translate('messages.product_added_successfully')], 200);
-    }
-
-    public function view($id)
-    {
-        $taxData = Helpers::getTaxSystemType();
-        $productWiseTax = $taxData['productWiseTax'];
-        $product = Item::with($productWiseTax ? ['taxVats.tax'] : [])->findOrFail($id);
-
-        $reviews = Review::where(['item_id' => $id])->latest()->paginate(config('default_pagination'));
-        return view('vendor-views.product.view', compact('product', 'reviews','productWiseTax'));
-    }
-
-    public function edit(Request $request, $id)
-    {
-
-        if (!Helpers::get_store_data()->item_section && Helpers::get_store_data()->product_uploaad_check == 'commission') {
-            Toastr::warning(translate('messages.permission_denied'));
-            return back();
-        }
-
-
-        $temp_product = false;
-        if ($request->temp_product) {
-            $product = TempProduct::withoutGlobalScope('translate')->findOrFail($id);
-            $temp_product = true;
-        } else {
-            $product = Item::withoutGlobalScope('translate');
-            if (isset($request->product_gellary) && $request->product_gellary == 1) {
-
-                $product->withoutGlobalScope(StoreScope::class)->where('is_approved', 1);
-            }
-            $product = $product->findOrFail($id);
-        }
-        $product_category = json_decode($product->category_ids);
-        $categories = Category::where(['parent_id' => 0])->module(Helpers::get_store_data()->module_id)->get();
-        $module_data = config('module.' . Helpers::get_store_data()->module->module_type);
-        $conditions = CommonCondition::get(['id', 'name']);
-        $brands = Brand::active()->where(function ($query) {
-            $query->where('module_id', Helpers::get_store_data()->module_id)->orWhere('module_id', null);
-        })->get();
-
-        $taxData = Helpers::getTaxSystemType();
-        $productWiseTax = $taxData['productWiseTax'];
-        $taxVats = $taxData['taxVats'];
-        $taxVatIds =  $productWiseTax ? $product->taxVats()->pluck('tax_id')->toArray(): [];
-
-        return view('vendor-views.product.edit', compact('product', 'product_category', 'categories', 'module_data', 'temp_product', 'conditions', 'brands', 'productWiseTax', 'taxVats', 'taxVatIds'));
-    }
-
-    public function status(Request $request)
-    {
-        if (!Helpers::get_store_data()->item_section && Helpers::get_store_data()->product_uploaad_check == 'commission') {
-            Toastr::warning(translate('messages.permission_denied'));
-            return back();
-        }
-
-        if (Helpers::get_store_data()->product_uploaad_check !== null && !in_array(Helpers::get_store_data()->product_uploaad_check, ['unlimited', 'commission']) && Helpers::get_store_data()->product_uploaad_check >= 0 && $request->status == 1) {
-            Toastr::warning(translate('Your_current_package_doesnot_allow_to_activate_more_then_allocated_items_in_your_package'));
-            return back();
-        }
-
-        $product = Item::find($request->id);
-        $product->status = $request->status;
-        $product->save();
-        Toastr::success('Item status updated!');
-        return back();
-    }
-
-    public function recommended(Request $request)
-    {
-        if (!Helpers::get_store_data()->item_section) {
-            Toastr::warning(translate('messages.permission_denied'));
-            return back();
-        }
-        $product = Item::find($request->id);
-        $product->recommended = $request->status;
-        $product->save();
-        Toastr::success(translate('Item recommendation updated!'));
-        return back();
+        return response()->json(['id' => $food->id, 'success' => translate('messages.product_added_successfully')], 200);
     }
 
     public function update(Request $request, $id)
@@ -540,11 +452,9 @@ class ItemController extends Controller
             'category_id' => 'required',
             'price' => 'required|numeric|between:0.01,999999999999.99',
             'description.*' => 'max:1000',
-            'description.0' => 'required',
             'discount' => 'required|numeric|min:0',
         ], [
             'name.0.required' => translate('messages.item_default_name_required'),
-            'description.0.required' => translate('messages.item_default_description_required'),
             'category_id.required' => translate('messages.category_required'),
             'description.*.max' => translate('messages.description_length_warning'),
         ]);
@@ -751,13 +661,10 @@ class ItemController extends Controller
         $p->is_halal = $request->is_halal ?? 0;
         $p->is_ramadan_featured = $request->is_ramadan_featured ?? 0;
 
-
-
-
         $product_approval_datas = \App\Models\BusinessSetting::where('key', 'product_approval_datas')->first()?->value ?? '';
         $product_approval_datas = json_decode($product_approval_datas, true);
 
-        if (Helpers::get_mail_status('product_approval') && ((data_get($product_approval_datas, 'Update_anything_in_product_details', null) == 1) || (data_get($product_approval_datas, 'Update_product_price', null) == 1 && $old_price !=  $request->price) || (data_get($product_approval_datas, 'Update_product_variation', null) == 1 &&  $variation_changed))) {
+        if (Helpers::get_mail_status('product_approval') && (!$p->is_approved || (data_get($product_approval_datas, 'Update_anything_in_product_details', null) == 1) || (data_get($product_approval_datas, 'Update_product_price', null) == 1 && $old_price !=  $request->price) || (data_get($product_approval_datas, 'Update_product_variation', null) == 1 &&  $variation_changed))) {
 
             $this->store_temp_data(data: $p, request: $request, tag_ids: $tag_ids, nutrition_ids: $nutrition_ids, allergy_ids: $allergy_ids, generic_ids: $generic_ids, update: true, taxIds: $request['tax_ids']);
             if ($p->catalog_product_id) {
@@ -832,12 +739,6 @@ class ItemController extends Controller
             }
         }
 
-
-
-
-
-
-
         $p->save();
         $p->tags()->sync($tag_ids);
         $p->nutritions()->sync($nutrition_ids);
@@ -887,80 +788,10 @@ class ItemController extends Controller
         $product?->taxVats()->delete();
         $product->delete();
         if ($request->expectsJson()) {
-            return response()->json(['id' => (int) $request->id]);
+            return response()->json(['id' => (int) $request->id, 'message' => __('panel.item_deleted', ['name' => "\u{2068}$product->name\u{2069}"])]);
         }
         Toastr::success('Item removed!');
         return back();
-    }
-
-    public function variant_combination(Request $request)
-    {
-        $options = [];
-        $price = $request->price;
-        $product_name = $request->name;
-
-        if ($request->has('choice_no')) {
-            foreach ($request->choice_no as $key => $no) {
-                $name = 'choice_options_' . $no;
-                $my_str = implode('', $request[$name]);
-                array_push($options, explode(',', $my_str));
-            }
-        }
-
-        $result = [[]];
-        foreach ($options as $property => $property_values) {
-            $tmp = [];
-            foreach ($result as $result_item) {
-                foreach ($property_values as $property_value) {
-                    $tmp[] = array_merge($result_item, [$property => $property_value]);
-                }
-            }
-            $result = $tmp;
-        }
-        $data = [];
-        foreach ($result as $combination) {
-            $str = '';
-            foreach ($combination as $key => $item) {
-                if ($key > 0) {
-                    $str .= '-' . str_replace(' ', '', $item);
-                } else {
-                    $str .= str_replace(' ', '', $item);
-                }
-            }
-
-            $price_field = 'price_' . $str;
-            $stock_field = 'stock_' . $str;
-            $item_price = $request->input($price_field);
-            $item_stock = $request->input($stock_field);
-
-            $data[] = [
-                'name' => $str,
-                'price' => $item_price ?? $price,
-                'stock' => $item_stock ?? 1
-            ];
-        }
-        $combinations = $result;
-        $stock = (bool)$request->stock;
-        return response()->json([
-            'view' => view('vendor-views.product.partials._variant-combinations', compact('combinations', 'price', 'product_name', 'stock', 'data'))->render(),
-            'length' => count($combinations),
-        ]);
-    }
-
-    public function get_categories(Request $request)
-    {
-        $cat = Category::where(['parent_id' => $request->parent_id])->get();
-        $res = '<option value="' . 0 . '" disabled selected>---Select---</option>';
-        foreach ($cat as $row) {
-            if ($row->id == $request->sub_category) {
-                $res .= '<option value="' . $row->id . '" selected >' . $row->name . '</option>';
-            } else {
-                $res .= '<option value="' . $row->id . '">' . $row->name . '</option>';
-            }
-        }
-        return response()->json([
-            'options' => $res,
-        ]);
     }
 
     /** The page only; its products come from MenuController. */
@@ -997,83 +828,6 @@ class ItemController extends Controller
         ]);
     }
 
-    public function search(Request $request)
-    {
-        $view = 'vendor-views.product.partials._table';
-        $key = explode(' ', $request['search']);
-        $settings_access = Helpers::get_mail_status('access_all_products');
-        $items = Item::where(function ($q) use ($key) {
-            foreach ($key as $value) {
-                $q->where('name', 'like', "%{$value}%");
-            }
-        })
-            ->module(Helpers::get_store_data()->module_id)
-            ->where('is_approved', 1);
-
-        if (isset($request->product_gallery) && $request->product_gallery == 1 && $settings_access == 1) {
-
-            $items = $items->withoutGlobalScope(StoreScope::class)->limit(12)->get();
-
-            $view = 'vendor-views.product.partials._gallery';
-        } elseif (isset($request->product_gallery) && $request->product_gallery == 1 && $settings_access == 0) {
-            $items = $items->limit(12)->get();
-            $view = 'vendor-views.product.partials._gallery';
-        } else {
-            $items = $items->latest()->limit(50)->get();
-        }
-
-        return response()->json([
-            'view' => view($view, compact('items'))->render(),
-            'count' => $items->count()
-        ]);
-    }
-
-    public function remove_image(Request $request)
-    {
-
-
-        if ($request?->temp_product) {
-            $item = TempProduct::find($request['id']);
-        } else {
-            $item = Item::find($request['id']);
-            if ($item?->catalog_product_id) {
-                Toastr::warning(translate('messages.catalog_content_managed_short'));
-                return back();
-            }
-        }
-
-        $array = [];
-        if (count($item['images']) < 2) {
-            Toastr::warning('You cannot delete all images!');
-            return back();
-        }
-        foreach ($item['images'] as $image) {
-            if (is_array($image)) {
-                if ($image['img'] != $request['name']) {
-                    array_push($array, $image);
-                }
-            } else {
-                if ($image != $request['name']) {
-                    array_push($array, $image);
-                }
-            }
-        }
-
-        if ($request?->temp_product) {
-            TempProduct::where('id', $request['id'])->update([
-                'images' => json_encode($array),
-            ]);
-        } else {
-            Item::where('id', $request['id'])->update([
-                'images' => json_encode($array),
-            ]);
-        }
-        // After the row is rewritten, so its own main image still counts as a reference.
-        Helpers::deleteProductImageIfUnreferenced($request['name']);
-        Toastr::success('Item image removed successfully!');
-        return back();
-    }
-
     public function bulk_export_index()
     {
         return view('vendor-views.product.bulk-export');
@@ -1106,188 +860,26 @@ class ItemController extends Controller
         return to_route('vendor.item.stock-count', ['filter' => 'low']);
     }
 
-    public function get_stock(Request $request)
-    {
-        $product = StoreOwned::inPanel(Item::class, $request['id']);
-        return response()->json([
-            'view' => view('vendor-views.product.partials._get_stock_data', compact('product'))->render()
-        ]);
-    }
-
-    /** The stock window: one number, or the stock and price of each choice. */
-    public function stock_update(Request $request)
-    {
-        $product = StoreOwned::inPanel(Item::class, $request['product_id']);
-        $whole = fn ($value) => min(1000000000, max(0, (int) $value));
-        $variations = json_decode($product->variations ?? '[]', true) ?: [];
-
-        if ($variations) {
-            // PHP changes spaces and dots in field names, so a choice is found by its place in the list.
-            $sent = fn (string $what, int $key) => collect($request->all())->first(fn ($value, $name) => str_starts_with($name, "{$what}_{$key}_"));
-            foreach ($request->input('type', []) as $key => $type) {
-                $at = array_search($type, array_column($variations, 'type'), true);
-                if ($at === false) {
-                    continue;
-                }
-                $variations[$at]['stock'] = $whole($sent('stock', (int) $key) ?? $variations[$at]['stock'] ?? 0);
-                $variations[$at]['price'] = abs((float) ($sent('price', (int) $key) ?? $variations[$at]['price'] ?? 0));
-            }
-            $product->variations = json_encode($variations);
-            $product->stock = array_sum(array_column($variations, 'stock'));
-            $product->save();
-        } elseif ($product->is_approved) {
-            // At 0 it comes off the menu and goes back on when there is stock again, as in the stock count.
-            (new StoreMenuService(Helpers::get_store_data()))->saveStock([$product->id => $whole($request['current_stock'])]);
-        } else {
-            $product->stock = $whole($request['current_stock']);
-            $product->save();
-        }
-        Toastr::success(translate("messages.Stock_updated_successfully"));
-        return back();
-    }
-
-    public function food_variation_generator(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'options' => 'required',
-        ]);
-
-        $food_variations = [];
-        if (isset($request->options)) {
-            foreach (array_values($request->options) as $key => $option) {
-
-                $temp_variation['name'] = $option['name'];
-                $temp_variation['type'] = $option['type'];
-                $temp_variation['min'] = $option['min'] ?? 0;
-                $temp_variation['max'] = $option['max'] ?? 0;
-                $temp_variation['required'] = $option['required'] ?? 'off';
-                if ($option['min'] > 0 &&  $option['min'] > $option['max']) {
-                    $validator->getMessageBag()->add('name', translate('messages.minimum_value_can_not_be_greater_then_maximum_value'));
-                    return response()->json(['errors' => Helpers::error_processor($validator)]);
-                }
-                if (!isset($option['values'])) {
-                    $validator->getMessageBag()->add('name', translate('messages.please_add_options_for') . $option['name']);
-                    return response()->json(['errors' => Helpers::error_processor($validator)]);
-                }
-                if ($option['max'] > count($option['values'])) {
-                    $validator->getMessageBag()->add('name', translate('messages.please_add_more_options_or_change_the_max_value_for') . $option['name']);
-                    return response()->json(['errors' => Helpers::error_processor($validator)]);
-                }
-                $temp_value = [];
-
-                foreach (array_values($option['values']) as $value) {
-                    if (isset($value['label'])) {
-                        $temp_option['label'] = $value['label'];
-                    }
-                    $temp_option['optionPrice'] = $value['optionPrice'];
-                    array_push($temp_value, $temp_option);
-                }
-                $temp_variation['values'] = $temp_value;
-                array_push($food_variations, $temp_variation);
-            }
-        }
-
-        return response()->json([
-            'variation' => json_encode($food_variations)
-        ]);
-    }
-
-    public function variation_generator(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'choice' => 'required',
-        ]);
-        $choice_options = [];
-        if ($request->has('choice')) {
-            foreach ($request->choice_no as $key => $no) {
-                $str = 'choice_options_' . $no;
-                if ($request[$str][0] == null) {
-                    $validator->getMessageBag()->add('name', translate('messages.attribute_choice_option_value_can_not_be_null'));
-                    return response()->json(['errors' => Helpers::error_processor($validator)]);
-                }
-                $temp['name'] = 'choice_' . $no;
-                $temp['title'] = $request->choice[$key];
-                $temp['options'] = explode(',', implode('|', preg_replace('/\s+/', ' ', $request[$str])));
-                array_push($choice_options, $temp);
-            }
-        }
-
-        $variations = [];
-        $options = [];
-        if ($request->has('choice_no')) {
-            foreach ($request->choice_no as $key => $no) {
-                $name = 'choice_options_' . $no;
-                $my_str = implode('|', $request[$name]);
-                array_push($options, explode(',', $my_str));
-            }
-        }
-        //Generates the combinations of customer choice options
-        $combinations = Helpers::combinations($options);
-        if (count($combinations[0]) > 0) {
-            foreach ($combinations as $key => $combination) {
-                $str = '';
-                foreach ($combination as $k => $temp) {
-                    if ($k > 0) {
-                        $str .= '-' . str_replace(' ', '', $temp);
-                    } else {
-                        $str .= str_replace(' ', '', $temp);
-                    }
-                }
-                $temp = [];
-                $temp['type'] = $str;
-                $temp['price'] = abs($request['price_' . str_replace('.', '_', $str)]);
-                $temp['stock'] = abs($request['stock_' . str_replace('.', '_', $str)]);
-                array_push($variations, $temp);
-            }
-        }
-        //combinations end
-
-        return response()->json([
-            'choice_options' => json_encode($choice_options),
-            'variation' => json_encode($variations),
-            'attributes' => $request->has('attribute_id') ? json_encode($request->attribute_id) : json_encode([])
-        ]);
-    }
-
-
-
+    /** New products and changes that Waddy still has to approve. */
     public function pending_item_list(Request $request)
     {
-
         abort_if(Helpers::get_mail_status('product_approval') != 1, 404);
+        $search = trim((string) $request->search);
+        $items = TempProduct::with('item')->where('store_id', Helpers::get_store_id())
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search) {
+                $like = '%' . addcslashes($search, '%_\\') . '%';
+                $query->where('name', 'like', $like)->orWhereHas('translations', fn ($query) => $query->where('key', 'name')->where('value', 'like', $like));
+            }))
+            ->orderByDesc('is_rejected')->latest('updated_at')->paginate(config('default_pagination'))->withQueryString();
 
-        $key = explode(' ', $request['search']);
-        $sub_category_id = $request->query('sub_category_id', 'all');
-        $category_id = $request->query('category_id', 'all');
-        $type = $request->query('type', 'all');
-        $items = TempProduct::when(is_numeric($category_id), function ($query) use ($category_id) {
-                return $query->whereHas('category', function ($q) use ($category_id) {
-                    return $q->whereId($category_id)->orWhere('parent_id', $category_id);
-                });
-            })
-            ->where('store_id', Helpers::get_store_id())
-            ->when(isset($key), function ($q) use ($key) {
-                $q->where(function ($q) use ($key) {
-                    foreach ($key as $value) {
-                        $q->where('name', 'like', "%{$value}%");
-                    }
-                });
-            })
-            ->when(is_numeric($sub_category_id), function ($query) use ($sub_category_id) {
-                return $query->where('category_id', $sub_category_id);
-            })
-
-            ->type($type)->latest()->paginate(config('default_pagination'));
-        $sub_categories = $category_id != 'all' ? Category::where('parent_id', $category_id)->get(['id', 'name']) : [];
-        $category = $category_id != 'all' ? Category::findOrFail($category_id) : null;
-        return view('vendor-views.product.pending_list', compact('items', 'category', 'type', 'sub_categories'));
+        return view('vendor-views.product.pending_list', compact('items', 'search'));
     }
 
     public function requested_item_view($id)
     {
-        $product = TempProduct::withoutGlobalScope('translate')->with(['translations', 'store', 'unit'])->findOrFail($id);
-        return view('vendor-views.product.requested_product_view', compact('product'));
+        return to_route('vendor.item.edit', [$id, 'temp_product' => 1]);
     }
+
     public function store_temp_data($data, $request, $tag_ids, $nutrition_ids, $allergy_ids, $generic_ids, $update = null, $taxIds = null)
     {
         $temp_item = TempProduct::firstOrNew(
@@ -1295,9 +887,6 @@ class ItemController extends Controller
         );
 
         $old_img = $temp_item->image ?? null;
-
-
-
 
         $temp_item->name = $request->name[array_search('default', $request->lang)];
         $temp_item->description =   $request->description[array_search('default', $request->lang)];
@@ -1355,7 +944,7 @@ class ItemController extends Controller
                 $temp_image_name =   Helpers::upload('product/', 'png', $request->file('image'));
             }
             $temp_item->image = $temp_image_name;
-        } else {
+        } elseif ($request->temp_product != 1 || !$old_img) { // a waiting change keeps its own photo
             $oldDisk = 'public';
             if ($data->storage && count($data->storage) > 0) {
                 foreach ($data->storage as $value) {
@@ -1370,14 +959,14 @@ class ItemController extends Controller
             $dir = 'product/';
             $newDisk = Helpers::getDisk();
 
-            if (Storage::disk($oldDisk)->exists($oldPath)) {
+            if ($data->image && Storage::disk($oldDisk)->exists($oldPath)) {
                 if (!Storage::disk($newDisk)->exists($dir)) {
                     Storage::disk($newDisk)->makeDirectory($dir);
                 }
                 $fileContents = Storage::disk($oldDisk)->get($oldPath);
                 Storage::disk($newDisk)->put($newPath, $fileContents);
             }
-            $temp_item->image = $newFileName;
+            $temp_item->image = Storage::disk($newDisk)->exists($newPath) ? $newFileName : $data->image;
         }
 
         $images = $request?->temp_product == 1 ?   $temp_item->images ?? [] : $data->images ?? [];
@@ -1473,50 +1062,30 @@ class ItemController extends Controller
         return true;
     }
 
-
-
+    /** Twelve products to start a new one from, other ones each time. */
     public function product_gallery(Request $request)
     {
-        $key = explode(' ', $request['search']);
-        $category_id = $request->query('category_id', 'all');
-        $type = $request->query('type', 'all');
-        $settings = Helpers::get_mail_status('product_gallery');
-        $settings_access = Helpers::get_mail_status('access_all_products');
+        abort_unless((bool) Helpers::get_mail_status('product_gallery'), 404);
+        $everyone = (int) Helpers::get_mail_status('access_all_products') === 1;
+        $module = Helpers::get_store_data()->module_id;
+        $category = is_numeric($request->category_id) ? Category::find($request->category_id) : null;
+        $words = array_filter(explode(' ', (string) $request->search));
+        $all = fn () => Item::when($everyone, fn ($query) => $query->withoutGlobalScope(StoreScope::class));
 
         // Only the ids are shuffled: sorting whole products is slow in a big store.
-        $ids = Item::when($settings_access == 1, function ($q) {
-            $q->withoutGlobalScope(StoreScope::class);
-        })
-            ->where('is_approved', 1)
-            ->when(is_numeric($category_id), function ($query) use ($category_id) {
-                return $query->whereHas('category', function ($q) use ($category_id) {
-                    return $q->whereId($category_id)->orWhere('parent_id', $category_id);
-                });
+        $ids = $all()->where('is_approved', 1)->module($module)
+            ->when($category, fn ($query) => $query->whereHas('category', fn ($query) => $query->where(fn ($query) => $query->whereKey($category->id)->orWhere('parent_id', $category->id))))
+            ->when($words, function ($query) use ($words) {
+                foreach ($words as $word) {
+                    $query->where('name', 'like', "%$word%");
+                }
             })
-            ->when($request['search'], function ($query) use ($key) {
-                return $query->where(function ($q) use ($key) {
-                    foreach ($key as $value) {
-                        $q->where('name', 'like', "%{$value}%");
-                    }
-                });
-            })
-            ->type($type)
-            ->inRandomOrder()
-            ->module(Helpers::get_store_data()->module_id)
-            ->limit(12)
-            ->pluck('id');
+            ->inRandomOrder()->limit(12)->pluck('id');
 
-        $items = Item::when($settings_access == 1, function ($q) {
-            $q->withoutGlobalScope(StoreScope::class);
-        })
-            ->with(['module', 'unit', 'tags', 'category.parent'])
-            ->whereIn('id', $ids)
-            ->get()
-            ->shuffle();
-
-        $category = $category_id != 'all' ? Category::findOrFail($category_id) : null;
-
-        return view('vendor-views.product.product_gallery', compact('items', 'category', 'type'));
+        return view('vendor-views.product.product_gallery', [
+            'items' => $all()->with('category')->whereIn('id', $ids)->get()->shuffle(), 'category' => $category,
+            'categories' => Category::where('parent_id', 0)->module($module)->where('status', 1)->get()->sortBy('name'),
+        ]);
     }
 
     /** The store's products in Waddy's flash sales, the newest sale first. */

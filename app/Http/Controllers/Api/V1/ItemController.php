@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use App\CentralLogics\ProductLogic;
 use App\CentralLogics\CategoryLogic;
 use App\Http\Controllers\Controller;
+use App\Services\Search\CustomerSearches;
 use App\Services\Search\ItemSearch;
 use App\Services\Search\SearchQuery;
 use App\Services\Search\StoreSearch;
@@ -103,6 +104,8 @@ class ItemController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
+
+        CustomerSearches::note($request, config('module.current_module_data')['id'] ?? null);
 
         return response()->json(ItemSearch::search($request, $request->header('zoneId')), 200);
     }

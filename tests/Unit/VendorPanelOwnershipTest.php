@@ -120,7 +120,7 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
             'rider transactions' => ['POST', 'delivery-man/transation/search', ['search' => '1', 'dm_id' => '{id}'], false],
             'order pictures add' => ['POST', 'order/add-order-proof/{id}', ['order_proof' => ['x']], false],
             'order picture remove' => ['POST', 'order/remove-proof-image', ['id' => '{id}', 'name' => ['img' => 'a{id}.png', 'storage' => 'public']], true],
-            'chat view' => ['GET', 'message/view/{id}/1', [], false],
+            'chat view' => ['GET', 'message/list?conversation={id}', [], false],
             'advert update' => ['PUT', 'advertisement/update/{id}', $ad, true],
             'advert pause' => ['POST', 'advertisement/status/{id}', ['status' => 'paused', 'pause_note' => 'later'], true],
             'advert copy' => ['POST', 'advertisement/copy-add-post/{id}', $ad, true],
@@ -137,7 +137,6 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
             'team removal' => ['DELETE', 'employee/delete/{id}', [], true],
             'role' => ['POST', 'custom-role/update/{id}', ['name' => 'New role', 'parts' => ['orders']], true],
             'role removal' => ['DELETE', 'custom-role/delete/{id}', [], false],
-            'product stock window' => ['GET', 'item/get-stock', ['id' => '{id}'], false],
             'collected cash payment' => ['POST', 'wallet/make-collected-cash-payment', ['store_id' => '{id}', 'payment_gateway' => 'x', 'amount' => 5], false],
         ];
     }
@@ -164,11 +163,9 @@ class VendorPanelOwnershipTest extends VendorApiTestCase
     public static function productActions(): array
     {
         return [
-            'status' => ['GET', 'item/status/2/0', []],
-            'recommended' => ['GET', 'item/recommended/2/1', []],
             'delete' => ['DELETE', 'item/delete/2', []],
-            'stock' => ['POST', 'item/stock-update', ['product_id' => 2, 'current_stock' => 0]],
-            'picture' => ['GET', 'item/remove-image', ['id' => 2, 'name' => 'x.png']],
+            'form' => ['POST', 'item/form/2', ['name' => 'Mine now', 'category_id' => 1, 'price' => 1]],
+            'add-on' => ['POST', 'addon/update/2', ['name' => 'Mine now', 'price' => 1]],
             'add-on delete' => ['DELETE', 'addon/delete/2', []],
             'order amount' => ['POST', 'order/update-order-amount', ['order_id' => 2, 'order_amount' => 1]],
             'order discount' => ['POST', 'order/update-discount-amount', ['order_id' => 2, 'discount_amount' => 50]],

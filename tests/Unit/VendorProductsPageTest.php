@@ -27,6 +27,7 @@ class VendorProductsPageTest extends VendorApiTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        (require database_path('migrations/2026_12_31_000002_create_store_tip_tables.php'))->up();
         foreach (self::TABLES_TOO as $table => $columns) {
             Schema::create($table, function ($t) use ($columns) {
                 $t->id();

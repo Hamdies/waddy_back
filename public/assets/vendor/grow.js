@@ -139,7 +139,7 @@
             box.disabled = false;
         } else if (box.matches('[data-picture] input')) {
             take(box);
-        } else if (box.matches('[data-max]') && box.files[0]?.size > box.dataset.max * 1024) {
+        } else if (box.matches('[type=file][data-max]') && box.files[0]?.size > box.dataset.max * 1024) {
             box.value = '';
             wrong(box.form, box.dataset.wrong);
         }

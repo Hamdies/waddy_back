@@ -25,6 +25,7 @@
     $wdLive = \App\Services\StoreRealtime::clientConfig();
     $wdConfig = [
         'csrf' => csrf_token(),
+        'said' => session('panel_said'),
         'status' => route('vendor.store-status'),
         'find' => route('vendor.find'),
         'icons' => VendorDesign::asset('icons.svg'),

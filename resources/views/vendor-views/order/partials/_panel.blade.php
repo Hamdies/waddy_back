@@ -19,17 +19,7 @@
             @if ($visits !== null)<span>{{ $visits === 0 ? __('panel.board_first') : __('panel.board_visits', ['count' => $visits]) }}</span>@endif
         </div>
         @if ($o['phone'])<a class="wb-plain" href="tel:{{ $o['phone'] }}" title="{{ $o['phone'] }}">{{ $icon('call') }}{{ __('panel.call') }}</a>@endif
-        @if ($canChat)
-            <button type="button" class="wb-plain" data-show="wb-write">{{ $icon('chat') }}{{ __('panel.chat') }}</button>
-        @endif
     </div>
-    @if ($canChat)
-        <form class="wb-ask" id="wb-write" data-send="{{ route('vendor.message.store', ['user_id' => $order->user_id, 'user_type' => 'user']) }}" hidden>
-            <label for="wb-reply">{{ __('panel.chat_write') }}</label>
-            <textarea id="wb-reply" name="reply" rows="2" maxlength="1000" required></textarea>
-            <div><button class="wb-go">{{ __('panel.chat_send') }}</button>@if ($chat)<a class="wb-plain" href="{{ $chat }}">{{ __('panel.chat_open') }}</a>@endif</div>
-        </form>
-    @endif
 
     @if (!$o['pickup'] && $where)<p class="wb-where">{{ $icon('store') }}<span>{{ implode(__('panel.comma'), $where) }}</span></p>@endif
     @if ($o['rider'])

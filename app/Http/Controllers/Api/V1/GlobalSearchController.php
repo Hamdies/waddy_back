@@ -7,6 +7,7 @@ use App\Models\Store;
 use App\CentralLogics\Helpers;
 use App\CentralLogics\StoreLogic;
 use App\Http\Controllers\Controller;
+use App\Services\Search\CustomerSearches;
 use App\Services\Search\ItemSearch;
 use App\Services\Search\SearchQuery;
 use Illuminate\Http\Request;
@@ -71,7 +72,10 @@ class GlobalSearchController extends Controller
             $stores = $this->matchingStores($search, $mode, $zoneIds, $longitude, $latitude, $limit);
         }
 
+        $module = config('module.current_module_data')['id'] ?? null;
         if ($stores->isEmpty()) {
+            CustomerSearches::note($request, $module);
+
             return response()->json(['stores' => []], 200);
         }
 
@@ -87,6 +91,9 @@ class GlobalSearchController extends Controller
             ->orderByDesc('order_count')
             ->get()
             ->groupBy('store_id');
+
+        // Asked from Home, the kind of store is the one that sells most of it.
+        CustomerSearches::note($request, $module ?? $stores->whereIn('id', $matched->keys())->countBy('module_id')->sortDesc()->keys()->first());
 
         // Stores that matched on name alone: their best sellers stand in.
         $nameOnly = array_values(array_diff($storeIds, $matched->keys()->all()));

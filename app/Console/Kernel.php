@@ -54,6 +54,9 @@ class Kernel extends ConsoleKernel
         // Menu: show items that were out of stock for a while (2 hours / rest of today).
         $schedule->call(fn () => \App\Services\ItemAvailabilityService::reopenDue())->everyMinute()->name('items:reopen')->withoutOverlapping();
 
+        // Home's tips (RD-7): old customer searches and run-outs go.
+        $schedule->call(fn () => \App\Services\StoreTips::forgetOld())->dailyAt('04:20')->name('stores:tips-clean')->withoutOverlapping();
+
         // Send push notifications for prizes expiring within 24 hours
         $schedule->command('xp:prize-expiry-reminders')->dailyAt('10:00');
 

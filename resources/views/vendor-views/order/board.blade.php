@@ -10,7 +10,7 @@
         'receipt' => route('vendor.order.board.receipt', 'ID'),
         'seen' => route('vendor.order.board.seen'),
         'amount' => route('vendor.order.update-order-amount'),
-        'text' => collect(['live', 'checking', 'now', 'min', 'hour', 'left', 'late', 'forgotten', 'sent'])->mapWithKeys(fn ($key) => [$key => __("panel.board_$key")]),
+        'text' => collect(['live', 'checking', 'now', 'min', 'hour', 'left', 'late', 'forgotten'])->mapWithKeys(fn ($key) => [$key => __("panel.board_$key")]),
     ];
 @endphp
 

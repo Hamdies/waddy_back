@@ -2047,6 +2047,7 @@ class ItemController extends Controller
 
         $item->organic = $data->organic;
         $item->is_halal = $data->is_halal;
+        $item->is_ramadan_featured = $data->is_ramadan_featured ?? $item->is_ramadan_featured;
         $item->stock =  $data->stock;
         $item->is_approved = 1;
 

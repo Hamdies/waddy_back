@@ -1,118 +1,66 @@
-@extends('layouts.vendor.app')
+{{-- One uploaded file: how far it is, and the rows that could not be saved (RD-7). --}}
+@extends('layouts.vendor.next')
 
-@section('title', translate('messages.items_bulk_import'))
+@php
+    use App\Support\VendorDesign;
+    $active = $import->isActive();
+    $failed = !$active && $import->status !== 'done';
+    $counts = array_filter(['added' => $import->action === 'import' ? 'import_added' : null, 'updated' => $import->action === 'update' ? 'import_updated' : null, 'unchanged' => $import->action === 'update' ? 'import_unchanged' : null,
+        'for_approval' => $import->for_approval ? 'import_for_approval' : null, 'skipped' => 'import_skipped']);
+@endphp
+
+@section('title', $import->original_name)
+
+@include('vendor-views.store._files')
+@push('head')
+    <link rel="stylesheet" href="{{ VendorDesign::asset('product-form.css') }}">
+@endpush
 
 @section('content')
-    @php($active = $import->isActive())
-    @php($failed = !$active && $import->status !== 'done')
-    <div class="content container-fluid">
-        <div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <h1 class="page-header-title">
-                <span class="page-header-icon">
-                    <img src="{{ asset('public/assets/admin/img/items.png') }}" class="w--22" alt="">
-                </span>
-                <span class="text-break" style="text-transform: none">{{ $import->original_name }}</span>
-            </h1>
-            <a href="{{ route('vendor.item.bulk-import') }}" class="btn btn--reset">{{ translate('messages.import_another_file') }}</a>
-        </div>
-
-        <div class="card mb-3">
-            <div class="card-body">
-                @if ($active)
-                    <h4 class="mb-2" id="import_title">
-                        {{ translate($import->status === 'queued' ? 'messages.import_waiting' : 'messages.import_running') }}
-                    </h4>
-                    <div class="progress" style="height: 12px" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $import->percent() }}">
-                        <div class="progress-bar bg-success" id="import_bar" style="width: {{ $import->percent() }}%"></div>
-                    </div>
-                    <p class="mt-2 mb-0">
-                        <strong><span id="import_handled">{{ number_format($import->handled) }}</span> / <span id="import_total">{{ $import->total === null ? '…' : number_format($import->total) }}</span></strong>
-                        <span class="text-muted ml-2">{{ translate('messages.import_page_can_be_closed') }}</span>
-                    </p>
-                @elseif ($failed)
-                    <h4 class="text-danger mb-1">{{ translate('messages.import_not_finished') }}</h4>
-                    <p class="mb-0">{{ translate('messages.' . ($import->message ?? 'import_stopped')) }}</p>
-                @else
-                    <h4 class="mb-0">{{ translate($import->skipped ? 'messages.import_done_with_problems' : 'messages.import_done') }}</h4>
-                @endif
-
-                <div class="row g-2 mt-3">
-                    @foreach (array_filter([
-                        'added' => $import->action === 'import' ? 'import_added' : null,
-                        'updated' => $import->action === 'update' ? 'import_updated' : null,
-                        'unchanged' => $import->action === 'update' ? 'import_unchanged' : null,
-                        'for_approval' => $import->for_approval ? 'import_for_approval' : null,
-                        'skipped' => 'import_skipped',
-                    ]) as $column => $label)
-                        <div class="col-6 col-md-3">
-                            <div class="border rounded p-3 h-100">
-                                <h3 class="mb-0 {{ $column === 'skipped' && $import->skipped ? 'text-danger' : '' }}" data-count="{{ $column }}">{{ number_format($import->$column) }}</h3>
-                                <span>{{ translate("messages.$label") }}</span>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
-        </div>
-
-        @if ($problems->total())
-            <div class="card">
-                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <h5 class="card-title mb-0">{{ translate('messages.import_rows_to_look_at') }}
-                        <span class="badge badge-soft-dark ml-1">{{ number_format($problems->total()) }}</span></h5>
-                    <a href="{{ route('vendor.item.bulk-import.problems', $import->id) }}" class="btn btn--primary btn-sm">{{ translate('messages.import_download_list') }}</a>
-                </div>
-                <div class="table-responsive">
-                    <table class="table table-borderless table-thead-bordered table-nowrap table-align-middle card-table mb-0">
-                        <thead class="thead-light">
-                            <tr>
-                                <th>{{ translate('messages.line') }}</th>
-                                <th>{{ translate('messages.product') }}</th>
-                                <th>{{ translate('messages.reason') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($problems as $problem)
-                                <tr>
-                                    <td>{{ $problem->line }}</td>
-                                    <td class="text-wrap text-break">{{ $problem->product }}</td>
-                                    <td class="text-wrap text-break">{{ \App\Http\Controllers\Vendor\ItemImportController::reason($problem) }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-                @if ($problems->hasPages())
-                    <div class="card-footer">{!! $problems->links() !!}</div>
-                @endif
-            </div>
+    <div class="wp-head"><h1><bdi>{{ $import->original_name }}</bdi></h1><a class="wp-plain" href="{{ route('vendor.item.bulk-import') }}">{{ translate('messages.import_another_file') }}</a></div>
+    <section class="wh-card ws-card">
+        @if ($active)
+            <h2 data-title data-running="{{ translate('messages.import_running') }}">{{ translate($import->status === 'queued' ? 'messages.import_waiting' : 'messages.import_running') }}</h2>
+            <span class="wg-bar pu-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $import->percent() }}"><i style="inline-size: {{ $import->percent() }}%"></i></span>
+            <p class="wg-small"><b data-handled>{{ number_format($import->handled) }}</b> / <b data-total>{{ $import->total === null ? '…' : number_format($import->total) }}</b> · {{ translate('messages.import_page_can_be_closed') }}</p>
+        @elseif ($failed)
+            <h2 class="wp-bad">{{ translate('messages.import_not_finished') }}</h2><p class="wg-small">{{ translate('messages.' . ($import->message ?? 'import_stopped')) }}</p>
+        @else
+            <h2>{{ translate($import->skipped ? 'messages.import_done_with_problems' : 'messages.import_done') }}</h2>
         @endif
-    </div>
+        <dl class="wg-numbers pu-numbers">@foreach ($counts as $column => $label)<div><dd @class(['wp-bad' => $column === 'skipped' && $import->skipped]) data-count="{{ $column }}">{{ number_format($import->$column) }}</dd><dt>{{ translate("messages.$label") }}</dt></div>@endforeach</dl>
+    </section>
+    @if ($problems->total())
+        <section class="wh-card ws-card">
+            <div class="wg-top"><h2>{{ translate('messages.import_rows_to_look_at') }} ({{ number_format($problems->total()) }})</h2><a class="wh-do" href="{{ route('vendor.item.bulk-import.problems', $import->id) }}">{{ translate('messages.import_download_list') }}</a></div>
+            <table class="wm-table"><thead><tr><th>{{ translate('messages.line') }}</th><th>{{ translate('messages.product') }}</th><th>{{ translate('messages.reason') }}</th></tr></thead>
+                <tbody>@foreach ($problems as $problem)<tr><td data-label="{{ translate('messages.line') }}">{{ $problem->line }}</td><td data-label="{{ translate('messages.product') }}"><span dir="auto">{{ $problem->product }}</span></td><td data-label="{{ translate('messages.reason') }}"><span>{{ \App\Http\Controllers\Vendor\ItemImportController::reason($problem) }}</span></td></tr>@endforeach</tbody></table>
+            @include('vendor-views.money._pages', ['list' => $problems])
+        </section>
+    @endif
 @endsection
 
 @if ($active)
-    @push('script_2')
+    @push('scripts')
         <script>
-            "use strict";
-            (function check() {
-                setTimeout(function () {
-                    $.getJSON('{{ route('vendor.item.bulk-import.status', $import->id) }}').done(function (data) {
-                        if (!data.active) {
-                            location.reload();
-                            return;
-                        }
-                        $('#import_bar').css('width', data.percent + '%').parent().attr('aria-valuenow', data.percent);
-                        $('#import_handled').text(data.handled.toLocaleString('en'));
-                        $('#import_total').text(data.total === null ? '…' : data.total.toLocaleString('en'));
-                        $('[data-count]').each(function () {
-                            $(this).text(data[$(this).data('count')].toLocaleString('en'));
-                        });
-                        if (data.status === 'running') {
-                            $('#import_title').text(@json(translate('messages.import_running')));
-                        }
-                        check();
-                    }).fail(check);
-                }, 2000);
+            (() => {
+                const $ = (part) => document.querySelector(`[${part}]`);
+                const number = (value) => value.toLocaleString('en');
+                const check = async () => {
+                    try {
+                        const answer = await fetch(@json(route('vendor.item.bulk-import.status', $import->id)), { headers: { Accept: 'application/json' } });
+                        const now = await answer.json();
+                        if (!now.active) return location.reload();
+                        $('role=progressbar').setAttribute('aria-valuenow', now.percent);
+                        $('role=progressbar').firstElementChild.style.inlineSize = `${now.percent}%`;
+                        $('data-handled').textContent = number(now.handled);
+                        $('data-total').textContent = now.total === null ? '…' : number(now.total);
+                        for (const count of document.querySelectorAll('[data-count]')) count.textContent = number(now[count.dataset.count]);
+                        if (now.status === 'running') $('data-title').textContent = $('data-title').dataset.running;
+                    } catch { /* asked again below */ }
+                    setTimeout(check, 2000);
+                };
+                setTimeout(check, 2000);
             })();
         </script>
     @endpush

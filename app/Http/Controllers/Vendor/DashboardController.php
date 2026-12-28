@@ -8,6 +8,7 @@ use App\CentralLogics\Helpers;
 use App\Services\StoreDocumentService;
 use App\Services\StoreHome;
 use App\Services\StoreOrderBoard;
+use App\Services\StoreTips;
 use Modules\Rental\Entities\Trips;
 use App\Http\Controllers\Controller;
 
@@ -36,6 +37,15 @@ class DashboardController extends Controller
             'next' => $home->next(),
             'sold' => $can('dashboard') && $can('item') ? $home->sold()->take(5) : collect(),
         ];
+    }
+
+    /** "Not for us": a tip that does not come back for three months. */
+    public function skip(Request $request)
+    {
+        $input = $request->validate(['tip' => ['required', 'string', 'max:120', 'regex:/^(search|alert):/']]);
+        StoreTips::skip(Helpers::get_store_id(), $input['tip']);
+
+        return response()->json(['message' => __('panel.need_skip_done')]);
     }
 
     /** A new paper for Waddy to check, in place of one that ends or was refused. */

@@ -34,6 +34,7 @@ class VendorHomeTest extends VendorApiTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        (require database_path('migrations/2026_12_31_000002_create_store_tip_tables.php'))->up();
         foreach (self::TABLES_TOO as $table => $columns) {
             Schema::create($table, function ($t) use ($columns) {
                 $t->id();
@@ -168,6 +169,27 @@ class VendorHomeTest extends VendorApiTestCase
         $needs = $this->needs();
         $this->assertStringContainsString('stock-count?search=I1', $needs['gone-1']['url']);
         $this->assertArrayHasKey('low', $needs);
+    }
+
+    public function test_a_search_in_vain_can_be_added_or_put_away_by_who_may_change_products(): void
+    {
+        DB::table('stores')->where('id', 1)->update(['item_section' => 1, 'zone_id' => 1, 'module_id' => 1]);
+        foreach (['a', 'b', 'c'] as $who) {
+            DB::table('customer_searches')->insert(['who' => $who, 'words' => 'oat milk', 'zones' => ',1,', 'module_id' => 1, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $line = collect($this->needs())->firstWhere('skip', 'search:oat milk');
+        $this->assertStringContainsString('name=oat%20milk', $line['url']);
+        $this->get('/vendor-panel')->assertOk()->assertSee('data-skip="search:oat milk"', false);
+        $this->assertNull(collect($this->needs(['order']))->firstWhere('skip', 'search:oat milk'));
+
+        $this->postJson('/vendor-panel/home/skip', ['tip' => 'anything'])->assertStatus(422);
+        $this->postJson('/vendor-panel/home/skip', ['tip' => 'search:oat milk'])->assertOk()->assertJson(['message' => __('panel.need_skip_done')]);
+        $this->assertNull(collect($this->needs())->firstWhere('skip', 'search:oat milk'));
+        $this->assertEquals([1], DB::table('store_skipped_tips')->pluck('store_id')->all());
+
+        $this->asEmployee(['order']);
+        $this->postJson('/vendor-panel/home/skip', ['tip' => 'search:rice']);
+        $this->assertSame(1, DB::table('store_skipped_tips')->count());
     }
 
     public function test_messages_count_only_when_the_other_side_wrote_last(): void

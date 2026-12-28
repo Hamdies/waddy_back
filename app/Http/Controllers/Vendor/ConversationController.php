@@ -2,215 +2,58 @@
 
 namespace App\Http\Controllers\Vendor;
 
-use App\Http\Controllers\Controller;
 use App\CentralLogics\Helpers;
-use App\Models\Conversation;
-use App\Models\UserInfo;
-use App\Models\Message;
-use App\Models\User;
-use App\Models\DeliveryMan;
-use Carbon\Carbon;
+use App\Http\Controllers\Controller;
+use App\Services\StoreSupportChat;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 
+/** Messages between the store and Waddy support (RD-7). */
 class ConversationController extends Controller
 {
     public function list(Request $request)
     {
-        $vendor = Helpers::get_vendor_data();
-        $vendor = UserInfo::where('vendor_id',$vendor->id)->first();
-        if($vendor){
-            $conversations = Conversation::with(['sender','receiver', 'last_message'])->WhereUser($vendor->id);
-            if($request->query('key')) {
-                $key = explode(' ', $request->get('key'));
-                $conversations = $conversations->where(function($qu)use($key){
-                    $qu->whereHas('sender',function($query)use($key){
-                        foreach ($key as $value) {
-                            $query->where('f_name', 'like', "%{$value}%")
-                            ->orWhere('l_name', 'like', "%{$value}%")
-                            ->orWhere('phone', 'like', "%{$value}%");
-                        }
-                    })
-                    ->orWhereHas('receiver',function($query1)use($key){
-                        foreach ($key as $value) {
-                            $query1->where('f_name', 'like', "%{$value}%")
-                            ->orWhere('l_name', 'like', "%{$value}%")
-                            ->orWhere('phone', 'like', "%{$value}%");
-                        }
-                    });
-                });
-            }
-            $conversations = $conversations->orderBy('last_message_time', 'DESC')
-            ->latest()
-            ->paginate(8);
-        }else{
-            $conversations = [];
+        $chats = new StoreSupportChat(Helpers::get_store_data());
+        $support = $chats->withSupport();
+        $chat = $request->filled('conversation') ? $chats->find((int) $request->conversation) : $support;
+        $messages = $chat ? $chats->messages($chat, $request->integer('before') ?: null) : collect();
+        if ($chat) {
+            $chats->read($chat);
         }
 
-
-        if ($request->ajax()) {
-            // dd($conversations);
-
-            $view = view('vendor-views.messages.data',compact('conversations'))->render();
-            return response()->json(['html'=>$view]);
-        }
-
-        return view('vendor-views.messages.index', compact('conversations'));
-    }
-
-    public function view($conversation_id,$user_id)
-    {
-        $vendor = UserInfo::where('vendor_id', Helpers::get_vendor_data()->id)->firstOrFail();
-        $conversation = Conversation::whereUser($vendor->id)->findOrFail($conversation_id);
-        $lastmessage = $conversation->last_message;
-        if($lastmessage && $lastmessage->sender_id == $user_id ) {
-            $conversation->unread_message_count = 0;
-            $conversation->save();
-        }
-        Message::where(['conversation_id' => $conversation->id])->where('sender_id',$user_id)->update(['is_seen' => 1]);
-        $convs = Message::where(['conversation_id' => $conversation_id])->get();
-        // Message::where(['conversation_id' => $conversation_id])->update(['is_seen' => 1]);
-        $conversation= Conversation::find($conversation_id);
-        $receiver = $conversation->receiver;
-        $sender = $conversation->sender;
-
-        if($receiver->user_id){
-            $user = User::find($receiver->user_id);
-            $user_type = 'user';
-        }elseif($receiver->deliveryman_id){
-            $user = DeliveryMan::find($receiver->deliveryman_id);
-            $user_type = 'delivery_man';
-        }elseif($sender->user_id){
-            $user = User::find($sender->user_id);
-            $user_type = 'user';
-        }else{
-            $user = DeliveryMan::find($sender->deliveryman_id);
-            $user_type = 'delivery_man';
-        }
-
-        return response()->json([
-            'view' => view('vendor-views.messages.partials._conversations', compact('convs', 'user', 'receiver','sender','user_type','vendor'))->render()
+        return view('vendor-views.messages.index', [
+            'support' => $support, 'old' => $chats->old(), 'chat' => $chat, 'open' => $chats->isOpen($chat), 'me' => $chats->me(),
+            'messages' => $messages, 'more' => $messages->count() === StoreSupportChat::SHOWN ? $messages->first()->id : null,
         ]);
     }
 
-    public function store(Request $request, $user_id, $user_type)
+    /** What support wrote since the last message on the page. */
+    public function news(Request $request): JsonResponse
     {
-        if ($request->has('images')) {
-            $image_name=[];
-            foreach($request->images as $key=>$img)
-            {
-                $name = Helpers::upload('conversation/', 'png', $img);
-                array_push($image_name,['img'=>$name, 'storage'=> Helpers::getDisk()]);
-            }
-        } else {
-            $image_name = null;
-
-            $validator = Validator::make($request->all(), [
-                'reply' => 'required',
-            ]);
-
-            if ($validator->fails()) {
-                return response()->json(['errors' => Helpers::error_processor($validator)]);
-            }
+        $chats = new StoreSupportChat(Helpers::get_store_data());
+        $chat = $chats->withSupport();
+        $new = $chat ? $chats->messages($chat, after: (int) $request->after) : collect();
+        if ($new->isNotEmpty()) {
+            $chats->read($chat);
         }
 
-        $vendor = Helpers::get_vendor_data();
-        $sender = UserInfo::where('vendor_id',$vendor->id)->first();
-        if(!$sender){
-            $sender = new UserInfo();
-            $sender->vendor_id = $vendor->id;
-            $sender->f_name = $vendor->stores[0]->name;
-            $sender->l_name = '';
-            $sender->phone = $vendor->phone;
-            $sender->email = $vendor->email;
-            $sender->image = $vendor->stores[0]->logo;
-            $sender->save();
-        }
+        return $this->shown($chats, $new);
+    }
 
-        if($user_type == 'user'){
+    public function store(Request $request): JsonResponse
+    {
+        $request->validate([
+            'reply' => 'required_without:images|nullable|string|max:2000',
+            'images' => 'nullable|array|max:' . StoreSupportChat::PHOTOS, 'images.*' => 'image|max:5120', 'after' => 'nullable|integer',
+        ], ['reply.*' => __('panel.chat_wrong'), 'images.max' => __('panel.chat_photos_many', ['max' => StoreSupportChat::PHOTOS]), 'images.*' => __('panel.add_photo_wrong')]);
+        $chats = new StoreSupportChat(Helpers::get_store_data());
+        $chats->send(trim((string) $request->reply) ?: null, $request->file('images', []));
 
-            $user = User::find($user_id);
-            $fcm_token=$user->cm_firebase_token;
-            $receiver = UserInfo::where('user_id', $user->id)->first();
-            if(!$receiver){
-                $receiver = new UserInfo();
-                $receiver->user_id = $user->id;
-                $receiver->f_name = $user->f_name;
-                $receiver->l_name = $user->l_name;
-                $receiver->phone = $user->phone;
-                $receiver->email = $user->email;
-                $receiver->image = $user->image;
-                $receiver->save();
-            }
+        return $this->shown($chats, $chats->messages($chats->withSupport(), after: (int) $request->after));
+    }
 
-        }elseif($user_type == 'delivery_man'){
-            $dm = DeliveryMan::find($user_id);
-            $fcm_token=$dm->fcm_token;
-            $receiver = UserInfo::where('deliveryman_id', $dm->id)->first();
-            if(!$receiver){
-                $receiver = new UserInfo();
-                $receiver->deliveryman_id = $dm->id;
-                $receiver->f_name = $dm->f_name;
-                $receiver->l_name = $dm->l_name;
-                $receiver->phone = $dm->phone;
-                $receiver->email = $dm->email;
-                $receiver->image = $dm->image;
-                $receiver->save();
-            }
-            $user = DeliveryMan::find($user_id);
-        }
-
-
-
-        $conversation = Conversation::WhereConversation($sender->id,$receiver->id)->first();
-
-
-        if(!$conversation){
-            $conversation = new Conversation;
-            $conversation->sender_id = $sender->id;
-            $conversation->sender_type = 'vendor';
-            $conversation->receiver_id = $receiver->id;
-            $conversation->receiver_type = $user_type;
-            $conversation->last_message_time = Carbon::now()->toDateTimeString();
-            $conversation->save();
-
-            $conversation= Conversation::find($conversation->id);
-        }
-
-        $message = new Message();
-        $message->conversation_id = $conversation->id;
-        $message->sender_id = $sender->id;
-        $message->message = $request->reply;
-        if($image_name && count($image_name)>0){
-            $message->file = json_encode($image_name, JSON_UNESCAPED_SLASHES);
-        }
-        try {
-            if($message->save())
-            $conversation->unread_message_count = $conversation->unread_message_count? $conversation->unread_message_count+1:1;
-            $conversation->last_message_id=$message->id;
-            $conversation->last_message_time = Carbon::now()->toDateTimeString();
-            $conversation->save();
-            {
-                $data = [
-                    'title' =>translate('messages.message_from')." ".$sender->f_name,
-                    'description' => $message->message ?? translate('attachment'),
-                    'order_id' => '',
-                    'image' => '',
-                    'message' => $message,
-                    'type'=> 'message',
-                    'conversation_id'=> $conversation->id,
-                    'sender_type'=> 'vendor'
-                ];
-                Helpers::send_push_notif_to_device($fcm_token, $data);
-            }
-
-        } catch (\Exception $e) {
-            info($e->getMessage());
-        }
-        $vendor = UserInfo::where('vendor_id',$vendor->id)->first();
-        $convs = Message::where(['conversation_id' => $conversation->id])->get();
-        return response()->json([
-            'view' => view('vendor-views.messages.partials._conversations', compact('convs', 'user', 'receiver','user_type','vendor'))->render()
-        ]);
+    private function shown(StoreSupportChat $chats, $messages): JsonResponse
+    {
+        return response()->json(['html' => view('vendor-views.messages._messages', ['messages' => $messages, 'me' => $chats->me()])->render(), 'last' => $messages->last()?->id]);
     }
 }

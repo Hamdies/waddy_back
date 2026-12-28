@@ -17,6 +17,7 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
         Route::post('store-status', 'ShellController@status')->middleware(['module:store_setup', 'subscription:store_setup'])->name('store-status');
         Route::get('/', 'DashboardController@dashboard')->name('dashboard');
         Route::get('home', 'DashboardController@fresh')->name('home');
+        Route::post('home/skip', 'DashboardController@skip')->middleware('module:item')->name('home.skip');
         Route::get('find', 'ShellController@find')->name('find');
         Route::post('document', 'DashboardController@document')->middleware(['module:my_shop', 'subscription:my_shop'])->name('document');
         Route::get('/get-store-data', 'DashboardController@store_data')->name('get-store-data');
@@ -71,7 +72,7 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
         Route::group(['prefix' => 'category', 'as' => 'category.', 'middleware' => ['module:category','subscription:category']], function () {
             Route::get('get-all', 'CategoryController@get_all')->name('get-all');
             Route::get('list', 'CategoryController@index')->name('add');
-            Route::get('sub-category-list', 'CategoryController@sub_index')->name('add-sub-category');
+            Route::redirect('sub-category-list', '/vendor-panel/category/list');
             Route::get('export-categories', 'CategoryController@export_categories')->name('export-categories');
             Route::get('export-sub-categories', 'CategoryController@export_sub_categories')->name('export-sub-categories');
         });
@@ -120,11 +121,10 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
         });
 
         Route::group(['prefix' => 'item', 'as' => 'item.', 'middleware' => ['module:item' ,'subscription:item']], function () {
-            Route::get('add-new', 'ItemController@index')->name('add-new');
-            Route::post('variant-combination', 'ItemController@variant_combination')->name('variant-combination');
-            Route::post('store', 'ItemController@store')->name('store');
-            Route::get('edit/{id}', 'ItemController@edit')->name('edit');
-            Route::post('update/{id}', 'ItemController@update')->name('update');
+            Route::get('add-new', 'ProductFormController@create')->name('add-new');
+            Route::get('edit/{id}', 'ProductFormController@edit')->name('edit');
+            Route::post('form', 'ProductFormController@save')->name('form.add');
+            Route::post('form/{id}', 'ProductFormController@save')->whereNumber('id')->name('form.save');
             Route::get('list', 'ItemController@list')->name('list');
             Route::get('menu/summary', 'MenuController@summary')->name('menu.summary');
             Route::get('menu/items', 'MenuController@items')->name('menu.items');
@@ -143,12 +143,7 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
             Route::post('menu/add', 'MenuController@add')->name('menu.add');
             Route::match(['get', 'put'], 'menu/photos', 'MenuController@photos')->name('menu.photos');
             Route::delete('delete/{id}', 'ItemController@delete')->name('delete');
-            Route::get('status/{id}/{status}', 'ItemController@status')->name('status');
-            Route::post('search', 'ItemController@search')->name('search');
             Route::get('view/{id}', 'ItemController@view')->name('view');
-            Route::get('remove-image', 'ItemController@remove_image')->name('remove-image');
-            Route::get('get-categories', 'ItemController@get_categories')->name('get-categories');
-            Route::get('recommended/{id}/{status}', 'ItemController@recommended')->name('recommended');
             Route::get('pending/item/list', 'ItemController@pending_item_list')->name('pending_item_list');
             Route::get('requested/item/view/{id}', 'ItemController@requested_item_view')->name('requested_item_view');
 
@@ -158,11 +153,7 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
             //Mainul
             Route::get('stock-count', 'ItemController@stock_count')->name('stock-count');
             Route::get('stock-limit-list', 'ItemController@stock_limit_list')->name('stock-limit-list');
-            Route::get('get-stock', 'ItemController@get_stock')->name('get_stock');
-            Route::post('stock-update', 'ItemController@stock_update')->name('stock-update');
 
-            Route::post('food-variation-generate', 'ItemController@food_variation_generator')->name('food-variation-generate');
-            Route::post('variation-generate', 'ItemController@variation_generator')->name('variation-generate');
 
             //Import and export
             Route::get('bulk-import', 'ItemImportController@index')->name('bulk-import');
@@ -244,7 +235,7 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
         Route::group(['prefix' => 'addon', 'as' => 'addon.', 'middleware' => ['module:addon','subscription:addon']], function () {
             Route::get('add-new', 'AddOnController@index')->name('add-new');
             Route::post('store', 'AddOnController@store')->name('store');
-            Route::get('edit/{id}', 'AddOnController@edit')->name('edit');
+            Route::redirect('edit/{id}', '/vendor-panel/addon/add-new');
             Route::post('update/{id}', 'AddOnController@update')->name('update');
             Route::delete('delete/{id}', 'AddOnController@delete')->name('delete');
         });
@@ -259,16 +250,8 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
             Route::post('board/{id}/step', 'OrderBoardController@step')->name('board.step');
             Route::post('board/{id}/item/{detail}', 'OrderBoardController@item')->name('board.item');
             Route::get('list/{status}', 'OrderController@list')->name('list');
-            Route::post('add-to-cart', 'OrderController@add_to_cart')->name('add-to-cart');
-            Route::post('remove-from-cart', 'OrderController@remove_from_cart')->name('remove-from-cart');
-            Route::get('update/{order}', 'OrderController@update')->name('update');
-            Route::get('edit-order/{order}', 'OrderController@edit')->name('edit');
-            Route::get('details/{id}', 'OrderController@details')->name('details');
-            Route::post('status', 'OrderController@status')->name('status');
-            Route::get('quick-view', 'OrderController@quick_view')->name('quick-view');
-            Route::get('quick-view-cart-item', 'OrderController@quick_view_cart_item')->name('quick-view-cart-item');
-            Route::get('generate-invoice/{id}', 'OrderController@generate_invoice')->name('generate-invoice');
-            Route::post('add-payment-ref-code/{id}', 'OrderController@add_payment_ref_code')->name('add-payment-ref-code');
+            Route::get('details/{id}', 'OrderBoardController@details')->name('details');
+            Route::get('generate-invoice/{id}', fn ($id) => to_route('vendor.order.board.receipt', ['id' => $id, 'print' => 1]))->name('generate-invoice');
             Route::post('update-order-amount', 'OrderController@edit_order_amount')->name('update-order-amount');
             Route::post('update-discount-amount', 'OrderController@edit_discount_amount')->name('update-discount-amount');
             Route::post('add-order-proof/{id}', 'OrderController@add_order_proof')->name('add-order-proof');
@@ -310,8 +293,8 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
 
         Route::group(['prefix' => 'message', 'as' => 'message.', 'middleware' => ['module:chat','subscription:chat']], function () {
             Route::get('list', 'ConversationController@list')->name('list');
-            Route::post('store/{user_id}/{user_type}', 'ConversationController@store')->name('store');
-            Route::get('view/{conversation_id}/{user_id}', 'ConversationController@view')->name('view');
+            Route::get('news', 'ConversationController@news')->name('news');
+            Route::post('store', 'ConversationController@store')->name('store');
         });
 
         Route::group(['prefix' => 'report', 'as' => 'report.'], function () {
