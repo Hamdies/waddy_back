@@ -562,6 +562,7 @@ class OrderController extends Controller
 
             // Re-read so the notification below sees the values just written.
             $order = $order->fresh();
+            \App\Jobs\SendMetaPurchaseEvent::dispatchAfterResponse($order->id);
 
             $order_mail_status = Helpers::get_mail_status('place_order_mail_status_user');
             $order_verification_mail_status = Helpers::get_mail_status('order_verification_mail_status_user');

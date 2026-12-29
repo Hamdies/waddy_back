@@ -65,9 +65,9 @@
                     <div class="row">
                         <div class="col-sm-4">
                             <div class="form-group">
-                                <label for="dataset_id" class="form-label">{{translate('messages.Dataset ID (Meta App ID)')}}</label><br>
+                                <label for="dataset_id" class="form-label">{{translate('messages.Dataset ID')}}</label><br>
                                 <input id="dataset_id" type="text" class="form-control" name="dataset_id"
-                                        placeholder="380903914182154"
+                                        placeholder="Dataset ID"
                                         value="{{env('APP_MODE')!='demo'?$config['dataset_id']??"":''}}">
                             </div>
                         </div>
@@ -104,7 +104,7 @@
                                 href="https://business.facebook.com/events_manager2"
                                 target="_blank">{{translate('messages.here')}}</a>)
                         </li>
-                        <li>{{translate('Select the app dataset for')}} <b>Waddy</b> ({{translate('the Dataset ID shown there is the Meta App ID')}})</li>
+                        <li>{{translate('Select the app dataset for')}} <b>Waddy</b> ({{translate('use the ID of the dataset, not the Meta App ID')}})</li>
                         <li>{{translate('Go to')}} <b>{{translate('Settings')}}</b> {{translate('and scroll to the')}} <b>{{translate('Conversions API')}}</b> {{translate('section')}}</li>
                         <li>{{translate('Press')}} <b>{{translate('Generate access token')}}</b> {{translate('and copy it')}}</li>
                         <li>{{translate('Paste both values below, turn the toggle ON and')}} <b>{{ translate('Save') }}</b></li>

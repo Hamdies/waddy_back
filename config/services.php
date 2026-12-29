@@ -45,14 +45,14 @@ return [
     | Meta Conversions API — server-side Purchase events for ad attribution
     |--------------------------------------------------------------------------
     |
-    | dataset_id is the Meta App ID (the app dataset in Events Manager).
+    | dataset_id is the dataset linked to the Meta app, from Events Manager.
     | Generate the access token in Events Manager → dataset → Settings →
     | Conversions API → Generate access token, then set META_CAPI_ENABLED=true.
     |
     */
     'meta_capi' => [
         'enabled'       => env('META_CAPI_ENABLED', false),
-        'dataset_id'    => env('META_CAPI_DATASET_ID', '380903914182154'),
+        'dataset_id'    => env('META_CAPI_DATASET_ID'),
         'access_token'  => env('META_CAPI_ACCESS_TOKEN'),
         'graph_version' => env('META_CAPI_GRAPH_VERSION', 'v21.0'),
         'currency'      => env('META_CAPI_CURRENCY', 'EGP'),

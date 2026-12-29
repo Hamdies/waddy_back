@@ -34,6 +34,7 @@ use App\Models\AddOn;
 use App\Models\SurgePrice;
 use Carbon\Carbon;
 use App\Jobs\SendMetaPurchaseEvent;
+use App\Services\MetaConversionsService;
 use App\Services\EstimatedDeliveryService;
 use App\Services\StoreHolidayService;
 use App\Services\StoreOfferService;
@@ -686,11 +687,10 @@ trait PlaceNewOrder
                 info('Offer budget check failed for order ' . $order->id . ': ' . $e->getMessage());
             }
 
-            SendMetaPurchaseEvent::dispatchAfterResponse(
-                $order->id,
-                $request->header('X-Client-Platform', 'android'),
-                $request->header('X-ATT') === '1',
-            );
+            // Reports now only if nothing is left to pay online; a card order is
+            // reported when its payment settles.
+            MetaConversionsService::rememberContext($order, $request);
+            SendMetaPurchaseEvent::dispatchAfterResponse($order->id);
 
             $this->sentOrderPlaceNotification($request, $order, $store);
 

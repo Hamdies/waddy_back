@@ -136,6 +136,7 @@ if (! function_exists('order_place')) {
 
 
         OrderLogic::update_unpaid_order_payment(order_id:$order->id, payment_method:$data->payment_method);
+        \App\Jobs\SendMetaPurchaseEvent::dispatchAfterResponse($order->id);
         try {
             Helpers::send_order_notification($order);
             $address = json_decode($order->delivery_address, true);

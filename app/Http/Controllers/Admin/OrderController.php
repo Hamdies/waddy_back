@@ -1691,6 +1691,9 @@ class OrderController extends Controller
                     }
             }
 
+            // Approved or switched to cash: a purchase now. Denied: no-op.
+            \App\Jobs\SendMetaPurchaseEvent::dispatchAfterResponse($order->id);
+
             Toastr::success(translate('Payment_status_updated'));
             return back();
     }
