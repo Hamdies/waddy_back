@@ -8,8 +8,8 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * The clinic fields shared by Admin › Vet clinics and the public
- * application form (/vet-clinic/apply): rules, and the cleaned-up data.
+ * The clinic fields shared by Admin › Stores › Vet clinics and the public
+ * application form (/vets/apply): rules, and the cleaned-up data.
  */
 trait VetClinicInput
 {
@@ -24,11 +24,13 @@ trait VetClinicInput
             'longitude' => 'required|numeric|between:-180,180',
             'address' => 'nullable|string|max:500',
             'phone' => 'nullable|string|max:30',
-            'website' => 'nullable|url|max:255',
+            'website' => 'nullable|url:http,https|max:255',
             'instagram' => 'nullable|string|max:255',
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
             'cover' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
             'opening_hours' => 'nullable|array',
+            'opening_hours.*.open' => 'nullable|date_format:H:i',
+            'opening_hours.*.close' => 'nullable|date_format:H:i',
             'species' => 'nullable|array',
             'species.*' => Rule::in(VetClinic::SPECIES),
             'services' => 'nullable|array',
@@ -75,14 +77,24 @@ trait VetClinicInput
             'phone' => $request->phone,
             'website' => $request->website,
             'instagram' => $request->instagram,
-            'opening_hours' => array_intersect_key(
-                (array) $request->input('opening_hours', []), array_flip(VetClinic::DAYS)
-            ) ?: null,
+            'opening_hours' => self::saidHours((array) $request->input('opening_hours', [])),
             'species' => $request->input('species', []) ?: null,
             'services' => $services ?: null,
             'service_prices' => $prices ?: null,
             'vets' => $vets ?: null,
         ];
+    }
+
+    /** Only the seven days and their three parts. Null when no day says anything, so the app does not guess. */
+    private static function saidHours(array $said): ?array
+    {
+        $week = [];
+        foreach (VetClinic::DAYS as $day) {
+            $one = is_array($said[$day] ?? null) ? $said[$day] : [];
+            $week[$day] = ['open' => ($one['open'] ?? null) ?: null, 'close' => ($one['close'] ?? null) ?: null, 'closed' => VetClinic::isClosedFlag($one['closed'] ?? false) ? '1' : ''];
+        }
+
+        return array_filter($week, fn ($day) => array_filter($day)) ? $week : null;
     }
 
     /** Stores an upload under `vet-clinic/…`; returns the public-disk path. */

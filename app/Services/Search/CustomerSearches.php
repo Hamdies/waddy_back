@@ -5,6 +5,7 @@ namespace App\Services\Search;
 use App\Models\Item;
 use App\Models\Store;
 use App\Services\StoreTips;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -25,8 +26,6 @@ class CustomerSearches
     /** Different people who searched the same. */
     private const PEOPLE = 3;
     private const LOOKED_AT = 10;
-
-    private const ITEM_TEXT = ['translations' => 'value', 'tags' => 'tag', 'category' => 'name'];
 
     /** @param  int|null  $module  the kind of store the search was in, or the one its results were in */
     public static function note(Request $request, ?int $module): void
@@ -100,14 +99,42 @@ class CustomerSearches
             if (in_array(self::tip($search->words), $skipped, true)) {
                 continue;
             }
-            $sold = ItemSearch::applyTextMatch(Item::withoutGlobalScopes()->where('store_id', $store->id), $words, ['items.name'], self::ITEM_TEXT)->exists();
             // The name of a store is not something to sell.
-            if (!$sold && !ItemSearch::applyTextMatch(Store::withoutGlobalScopes()->where('zone_id', $store->zone_id), $words, ['stores.name'], ['translations' => 'value'])->exists()) {
+            if (!self::sold(Item::withoutGlobalScopes()->where('store_id', $store->id), $words) && !self::isStore(Store::withoutGlobalScopes()->where('zone_id', $store->zone_id), $words)) {
                 return ['words' => $search->words, 'people' => (int) $search->people];
             }
         }
 
         return null;
+    }
+
+    /**
+     * Is one of these products what the words look for? The same places as the
+     * customers' search, but each is read once: asking product by product takes
+     * half a second for 30,000 of them, and an answer of "no" reads them all.
+     * The longest word goes first: when no product has it, the others do not matter.
+     */
+    public static function sold(Builder $items, SearchQuery $words): bool
+    {
+        $terms = collect($words->terms())->sortByDesc(fn ($term) => mb_strlen($term))->values();
+        foreach ($terms as $i => $term) {
+            $like = SearchQuery::contains($term);
+            $items->where(fn ($any) => $any->where('items.name', 'like', $like)
+                ->orWhereIn('items.id', DB::table('translations')->select('translationable_id')->where('translationable_type', Item::class)->where('value', 'like', $like))
+                ->orWhereIn('items.id', DB::table('item_tag')->join('tags', 'tags.id', '=', 'item_tag.tag_id')->select('item_tag.item_id')->where('tags.tag', 'like', $like))
+                ->orWhereIn('items.category_id', DB::table('categories')->select('id')->where('name', 'like', $like)));
+            if ($i === 0 && !$items->exists()) {
+                return false;
+            }
+        }
+
+        return $terms->count() > 1 ? $items->exists() : $terms->isNotEmpty();
+    }
+
+    /** Are the words the name of one of these stores? */
+    public static function isStore(Builder $stores, SearchQuery $words): bool
+    {
+        return ItemSearch::applyTextMatch($stores, $words, ['stores.name'], ['translations' => 'value'])->exists();
     }
 
     public static function tip(string $words): string

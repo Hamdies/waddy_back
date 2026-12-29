@@ -64,6 +64,8 @@ class AdminMenu
         'riders_all' => 'courier driver delivery man rating cash block سائق سائقين حظر نقدية',
         'vehicles' => 'bike motorcycle car distance extra fee دراجة موتوسيكل سيارة مسافة',
         'stores_all' => 'restaurant vendor merchant commission hours owner password مطعم مطاعم عمولة مواعيد كلمة السر',
+        'vets' => 'veterinary doctor pets animal hospital بيطري دكتور حيوانات عيادة مستشفى',
+        'searches' => 'search missing wanted not found demand بحث عمليات البحث ناقص مطلوب غير موجود',
         'papers' => 'licence tax card register expiry verification bank رخصة بطاقة ضريبية سجل تجاري انتهاء',
         'categories' => 'sub category main picture featured order upload import export bulk تصنيف فرعي رئيسي صورة مميز ترتيب رفع',
         'types' => 'cuisine kind of kitchen shop مطبخ نوع المتجر',
@@ -100,7 +102,6 @@ class AdminMenu
                 ['stores_all', 'admin.stores.index'],
                 ['store_add', 'admin.stores.new'],
                 ['recommended', 'admin.store.recommended_store', [], self::BOTH],
-                ['vets', 'admin.vet-clinic.index'],
                 ['stores_upload', 'admin.store.bulk-import', [], self::BOTH],
                 ['stores_download', 'admin.store.bulk-export-index', [], self::BOTH],
             ],
@@ -109,6 +110,12 @@ class AdminMenu
                 ['~applications_refused', 'admin.stores.applications', ['show' => 'refused']],
             ],
             'papers' => [['papers', 'admin.stores.papers']],
+            'clinics' => [
+                ['vets', 'admin.stores.clinics'],
+                ['vets_waiting', 'admin.stores.clinics.applications'],
+                ['~vets_refused', 'admin.stores.clinics.applications', ['show' => 'refused']],
+                ['~vet_add', 'admin.stores.clinics.new'],
+            ],
             'plans' => [
                 ['plans', 'admin.business-settings.subscriptionackage.index'],
                 ['subscribers', 'admin.business-settings.subscriptionackage.subscriberList'],
@@ -220,6 +227,10 @@ class AdminMenu
                 ['spots_lists', 'admin.grow.spots.lists'],
                 ['spots_rules', 'admin.grow.spots.rules'],
             ],
+            'searches' => [
+                ['searches', 'admin.grow.searches'],
+                ['~searches_hidden', 'admin.grow.searches', ['show' => 'hidden']],
+            ],
         ],
         'money' => [
             'payouts' => [
@@ -312,7 +323,7 @@ class AdminMenu
         'admin.panel.live' => 'orders.live', 'admin.dispatch.*' => 'orders.live',
         'admin.orders.*' => 'orders.live', 'admin.refund.*' => 'orders.refunds', 'admin.order.offline*' => 'orders.transfers', 'admin.pos.*' => 'orders.order_add',
         'admin.order.*' => 'orders.history', 'admin.transactions.order.*' => 'orders.history',
-        'admin.stores.papers*' => 'stores.papers', 'admin.stores.*' => 'stores.stores', 'admin.store.*' => 'stores.stores', 'admin.vet-clinic.*' => 'stores.stores',
+        'admin.stores.papers*' => 'stores.papers', 'admin.stores.clinics*' => 'stores.clinics', 'admin.stores.*' => 'stores.stores', 'admin.store.*' => 'stores.stores',
         'admin.business-settings.subscriptionackage.*' => 'stores.plans',
         'admin.item.catalog.*' => 'products.catalogue', 'admin.item.feeds.*' => 'products.files', 'admin.products.store.bulk-*' => 'products.files', 'admin.reviews.*' => 'products.reviews',
         'admin.products.approvals' => 'products.approvals', 'admin.products.*' => 'products.products', 'admin.item.*' => 'products.products',
@@ -335,7 +346,7 @@ class AdminMenu
 
     /** Tabs and entries that show how many things wait for somebody: tab => its count in Frame::counts(). */
     public const COUNTED = [
-        'orders.refunds' => 'refunds', 'orders.transfers' => 'transfers', 'stores.applications' => 'applications', 'stores.papers' => 'papers',
+        'orders.refunds' => 'refunds', 'orders.transfers' => 'transfers', 'stores.applications' => 'applications', 'stores.papers' => 'papers', 'stores.clinics' => 'clinics',
         'products.approvals' => 'approvals', 'people.support' => 'support', 'people.riders' => 'joining', 'money.payouts' => 'payouts',
         'grow.campaigns' => 'joins', 'grow.ads' => 'ads', 'grow.spots' => 'spots',
     ];

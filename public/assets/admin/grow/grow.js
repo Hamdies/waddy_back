@@ -174,6 +174,31 @@
         mix();
     }
 
+    // --------------------------------------------------------- a vet clinic's page
+
+    const times = (day) => { day.querySelector('span').hidden = day.querySelector('select').value !== 'hours'; };
+    document.addEventListener('change', ({ target }) => {
+        if (target.matches('[data-day] select')) times(target.closest('[data-day]'));
+        if (target.matches('[data-shows]')) target.closest('li').querySelector('input:not([type=checkbox])').hidden = !target.checked;
+    });
+    document.addEventListener('click', ({ target }) => {
+        if (target.closest?.('[data-week-copy]')) { // the first day for the whole week
+            const [first, ...others] = target.closest('[data-week]').querySelectorAll('[data-day]');
+            const said = [...first.querySelectorAll('select, input')].map((field) => field.value);
+            for (const day of others) {
+                day.querySelectorAll('select, input').forEach((field, i) => { field.value = said[i]; });
+                times(day);
+            }
+        }
+        const more = target.closest?.('[data-next-row]');
+        const [next, after] = more ? more.parentElement.querySelectorAll(`${more.dataset.nextRow}[hidden]`) : [];
+        if (next) {
+            next.hidden = false;
+            more.hidden = !after;
+            next.querySelector('input').focus();
+        }
+    });
+
     // Opened by its address: the click came before this script listened.
     for (const dialog of document.querySelectorAll('.gr-window')) sync(dialog.querySelector('form'));
 })();

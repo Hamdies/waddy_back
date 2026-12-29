@@ -37,6 +37,7 @@ class Frame
             'applications' => $can('admin.stores.applications', fn () => StoreDesk::applications('waiting')->count()),
             'joining' => $can('admin.people.riders.applications', fn () => RiderDesk::applications('waiting')->count()),
             'papers' => $can('admin.stores.papers', fn () => PaperDesk::waiting()->count()),
+            'clinics' => $can('admin.stores.clinics', fn () => ClinicDesk::applications('waiting')->count()),
             'approvals' => $can('admin.products.approvals', fn () => ApprovalDesk::waiting()->count()),
             'support' => $can('admin.message.list', fn () => SupportInbox::waiting()->count()),
             'said' => $can('admin.message.list', fn () => (int) SupportInbox::waiting()->max('last_message_id')),

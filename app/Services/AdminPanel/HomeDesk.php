@@ -66,6 +66,8 @@ class HomeDesk
             AdminAccess::can('admin.grow.ads') ? $this->ads() : null,
             AdminAccess::can('admin.grow.campaigns') ? $this->joins() : null,
             AdminAccess::can('admin.grow.spots') ? $this->spots() : null,
+            AdminAccess::can('admin.stores.clinics') ? $this->clinics() : null,
+            AdminAccess::can('admin.grow.searches') ? $this->searches() : null,
         ]));
     }
 
@@ -268,6 +270,24 @@ class HomeDesk
 
         return $about ? self::line('spots', 'grow', '', __('admin.need_spots'), implode(' · ', $about),
             ['text' => __('admin.need_check'), 'url' => route($reviews ? 'admin.grow.spots.reviews' : 'admin.grow.spots.ideas')]) : null;
+    }
+
+    private function clinics(): ?array
+    {
+        $new = ClinicDesk::applications('waiting');
+        $count = (clone $new)->count();
+
+        return $count ? self::line('clinics', 'store', '', trans_choice('admin.need_clinics', $count, ['count' => $count]), self::names($new->limit(self::NAMED)->get()->map->localizedName(), $count),
+            ['text' => __('admin.need_check'), 'url' => route('admin.stores.clinics.applications')]) : null;
+    }
+
+    /** What several customers looked for and nobody near them sells. Read as it was last counted: Home does not wait for it. */
+    private function searches(): ?array
+    {
+        $top = MissedSearches::ready()[0] ?? null;
+
+        return $top ? self::line('searches', 'search', '', __('admin.need_search', ['words' => $top['words']]), trans_choice('admin.need_search_about', $top['people'], ['count' => $top['people'], 'zone' => $top['zone']]),
+            ['text' => __('admin.need_check'), 'url' => route('admin.grow.searches')]) : null;
     }
 
     private function ads(): ?array

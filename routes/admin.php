@@ -70,6 +70,18 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('papers', 'papers')->name('papers');
             Route::post('papers/{paper}', 'paper')->name('paper')->whereNumber('paper');
             Route::get('papers/{paper}/file', 'paperFile')->name('papers.file')->whereNumber('paper');
+            // Vet clinics of the Pets app (AD-7): no stores, only their page.
+            Route::group(['prefix' => 'clinics', 'controller' => 'ClinicDeskController', 'where' => ['clinic' => '[0-9]+']], function () {
+                Route::get('/', 'index')->name('clinics');
+                Route::get('applications', 'applications')->name('clinics.applications');
+                Route::get('new', 'create')->name('clinics.new');
+                Route::post('/', 'save')->name('clinics.add');
+                Route::get('{clinic}', 'show')->name('clinics.show');
+                Route::post('{clinic}', 'save')->name('clinics.save');
+                Route::post('{clinic}/decide', 'decide')->name('clinics.decide');
+                Route::post('{clinic}/turn', 'turn')->name('clinics.turn');
+                Route::delete('{clinic}', 'drop')->name('clinics.drop');
+            });
             Route::group(['prefix' => '{store}', 'where' => ['store' => '[0-9]+']], function () {
                 Route::post('decide', 'decide')->name('decide');
                 Route::post('status', 'turn')->name('status');
@@ -289,6 +301,8 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         // Offers (AD-7): each page has its own right.
         Route::group(['prefix' => 'grow', 'as' => 'grow.', 'where' => ['coupon' => '[0-9]+', 'offer' => '[0-9]+', 'banner' => '[0-9]+', 'campaign' => '[0-9]+', 'store' => '[0-9]+', 'product' => '[0-9]+', 'sale' => '[0-9]+', 'row' => '[0-9]+', 'ad' => '[0-9]+', 'note' => '[0-9]+', 'level' => '[0-9]+', 'prize' => '[0-9]+', 'challenge' => '[0-9]+', 'box' => '[0-9]+', 'hand' => '[0-9]+']], function () {
             Route::get('pick/{what}', 'GrowPickController')->name('pick');
+            Route::get('searches', 'SearchDeskController@index')->name('searches');
+            Route::post('searches', 'SearchDeskController@turn')->name('searches.turn');
             Route::group(['prefix' => 'coupons', 'middleware' => 'module:coupon'], function () {
                 Route::get('/', 'CouponDeskController@index')->name('coupons');
                 Route::post('/', 'CouponDeskController@save')->name('coupons.add');
@@ -439,19 +453,10 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::redirect($before, "/admin/people/$now")->name('moved.' . md5($before));
         }
 
-        // Pets module: vet clinics, their own records apart from Spots.
-        Route::group(['prefix' => 'vet-clinics', 'as' => 'vet-clinic.'], function () {
-            Route::get('/', 'VetClinicController@index')->name('index');
-            Route::get('create', 'VetClinicController@create')->name('create');
-            Route::post('/', 'VetClinicController@store')->name('store');
-            Route::get('{clinic}/edit', 'VetClinicController@edit')->name('edit')->whereNumber('clinic');
-            Route::put('{clinic}', 'VetClinicController@update')->name('update')->whereNumber('clinic');
-            Route::delete('{clinic}', 'VetClinicController@destroy')->name('destroy')->whereNumber('clinic');
-            Route::get('{clinic}/toggle-status', 'VetClinicController@toggleStatus')->name('toggle-status')->whereNumber('clinic');
-            Route::get('{clinic}', 'VetClinicController@show')->name('show')->whereNumber('clinic');
-            Route::post('{clinic}/approve', 'VetClinicController@approve')->name('approve')->whereNumber('clinic');
-            Route::post('{clinic}/reject', 'VetClinicController@reject')->name('reject')->whereNumber('clinic');
-        });
+        // Vet clinics before AD-7.
+        foreach (['' => '', 'create' => '/new', '{clinic}' => '/{clinic}', '{clinic}/edit' => '/{clinic}'] as $before => $now) {
+            Route::redirect(rtrim("vet-clinics/$before", '/'), "/admin/stores/clinics$now")->name('moved.' . md5("vet-clinics/$before"));
+        }
 
         Route::get('maintenance-mode', 'SystemController@maintenance_mode')->name('maintenance-mode');
         Route::get('ramadan-mode', 'SystemController@ramadan_mode')->name('ramadan-mode');
