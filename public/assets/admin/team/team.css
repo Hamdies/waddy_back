@@ -1,0 +1,8 @@
+/* The team pages (AD-6). */
+.at-address { margin: 0 0 16px !important; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.at-address p { flex: 1 1 260px; margin: 0; } .at-address p b { display: block; font-weight: 700; } .at-address p small { color: var(--wd-light); font-size: 13px; }
+.at-address bdi { min-width: 0; padding: 9px 14px; border-radius: 12px; background: var(--wd-soft); color: var(--wd-teal); font-weight: 700; overflow-wrap: anywhere; }
+.at-people > li { grid-template-columns: 48px minmax(0, 1.2fr) minmax(0, 1fr) 270px; }
+.at-people .pe-face { margin: 0; padding: 0; border-radius: 13px; background: var(--wd-teal); color: var(--wd-mint); font-size: 17px; }
+.ws-perm .at-strong { display: block; color: var(--wd-amber-ink); font-size: 13px; font-weight: 500; }
+@media (max-width: 760px) { .at-people > li { grid-template-columns: 48px minmax(0, 1fr); } }

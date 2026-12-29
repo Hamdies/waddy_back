@@ -10,9 +10,9 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
     Route::group(['middleware' => ['admin', 'current-module' ]], function () {
         Route::get('get-all-stores', 'VendorController@get_all_stores')->name('get_all_stores');
         Route::get('lang/{locale}', 'LanguageController@lang')->name('lang');
-        Route::get('settings', 'SystemController@settings')->name('settings');
-        Route::post('settings', 'SystemController@settings_update')->name('settings.update');
-        Route::post('settings-password', 'SystemController@settings_password_update')->name('settings-password');
+        Route::get('settings', 'TeamDeskController@me')->name('settings');
+        Route::post('settings', 'TeamDeskController@saveMe')->name('settings.update');
+        Route::post('settings-password', 'TeamDeskController@savePassword')->name('settings-password');
         Route::get('/get-store-data', 'SystemController@store_data')->name('get-store-data');
         Route::post('remove_image', 'BusinessSettingsController@remove_image')->name('remove_image');
         Route::get('system-currency', 'SystemController@system_currency')->name('system_currency');
@@ -270,6 +270,24 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::delete('riders/{rider}', 'RiderDeskController@drop')->name('rider.drop');
             Route::get('riders/{rider}/{tab?}', 'RiderDeskController@show')->name('rider');
         });
+
+        // Waddy's own people and what they may open.
+        Route::group(['prefix' => 'team', 'as' => 'team.', 'where' => ['person' => '[0-9]+', 'role' => '[0-9]+']], function () {
+            Route::get('/', 'TeamDeskController@index')->name('index');
+            Route::post('/', 'TeamDeskController@add')->name('add');
+            Route::get('file', 'TeamDeskController@file')->name('file');
+            Route::get('roles', 'TeamDeskController@roles')->name('roles');
+            Route::post('roles', 'TeamDeskController@addRole')->name('roles.add');
+            Route::post('roles/{role}', 'TeamDeskController@saveRole')->name('roles.save');
+            Route::delete('roles/{role}', 'TeamDeskController@dropRole')->name('roles.drop');
+            Route::post('{person}', 'TeamDeskController@save')->name('save');
+            Route::post('{person}/out', 'TeamDeskController@out')->name('out');
+            Route::delete('{person}', 'TeamDeskController@drop')->name('drop');
+        });
+        foreach (['users/employee' => 'team', 'users/employee/store' => 'team?add=1', 'users/employee/edit/{id}' => 'team', 'users/employee/export' => 'team', 'panel/admins' => 'team',
+            'users/custom-role' => 'team/roles', 'users/custom-role/create' => 'team/roles', 'users/custom-role/edit/{id}' => 'team/roles'] as $before => $now) {
+            Route::redirect($before, "/admin/$now")->name('moved.' . md5($before));
+        }
 
         // The same pages before AD-6: bookmarks and links in mails still find their way.
         foreach (['customer', 'users/customer'] as $place) {

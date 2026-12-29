@@ -3,14 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Admin;
 use App\Models\BusinessSetting;
-use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
 use App\Models\Order;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rules\Password;
 use Modules\Rental\Entities\Trips;
 
 use Illuminate\Support\Facades\Cache;
@@ -43,59 +39,6 @@ class SystemController extends Controller
                         'module_id' => $module_id ?? 0
                 ]
         ]);
-    }
-
-    public function settings()
-    {
-        return view('admin-views.settings');
-    }
-
-    public function settings_update(Request $request)
-    {
-        $request->validate([
-            'f_name' => 'required',
-            'l_name' => 'required',
-            'email' => 'required|unique:admins,email,' . auth('admin')->id(),
-            'phone' => 'required|regex:/^([0-9\s\-\+\(\)]*)$/|min:10|unique:admins,phone,' . auth('admin')->id(),
-        ], [
-            'f_name.required' => translate('messages.first_name_is_required'),
-            'l_name.required' => translate('messages.Last name is required!'),
-        ]);
-
-        $admin = Admin::find(auth('admin')->id());
-
-        if ($request->has('image')) {
-            $image_name = Helpers::update('admin/', $admin->image, 'png', $request->file('image'));
-        } else {
-            $image_name = $admin['image'];
-        }
-
-
-        $admin->f_name = $request->f_name;
-        $admin->l_name = $request->l_name;
-        $admin->email = $request->email;
-        $admin->phone = $request->phone;
-        $admin->image = $image_name;
-        $admin->save();
-        Toastr::success(translate('messages.admin_updated_successfully'));
-        return back();
-    }
-
-    public function settings_password_update(Request $request)
-    {
-        $request->validate([
-            'password' => ['required','same:confirm_password', Password::min(8)->mixedCase()->letters()->numbers()->symbols()->uncompromised()],
-            'confirm_password' => 'required',
-        ]);
-
-        $admin = Admin::find(auth('admin')->id());
-        $admin->password = bcrypt($request['password']);
-        $login_remember_token= Str::random(60);
-        $admin->login_remember_token =  $login_remember_token;
-        $admin->save();
-        session(['login_remember_token' => $login_remember_token]);
-        Toastr::success(translate('messages.admin_password_updated_successfully'));
-        return back();
     }
 
     public function maintenance_mode()

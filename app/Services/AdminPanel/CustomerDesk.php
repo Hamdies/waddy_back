@@ -11,6 +11,7 @@ use App\Models\Order;
 use App\Models\Refund;
 use App\Models\User;
 use App\Models\WalletTransaction;
+use App\Models\Zone;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -108,7 +109,7 @@ class CustomerDesk
     {
         $page = self::sorted(self::filtered($with), $sort)->paginate(self::PER_PAGE)->withQueryString();
         $told = self::told($page->getCollection());
-        $zones = DB::table('zones')->whereIn('id', $page->pluck('zone_id')->filter()->unique())->get(['id', 'name'])->pluck('name', 'id');
+        $zones = Zone::whereIn('id', $page->pluck('zone_id')->filter()->unique())->get(['id', 'name'])->pluck('name', 'id');
 
         return $page->through(fn (User $user) => self::row($user, $told[$user->id] ?? null) + ['zone' => $zones[$user->zone_id] ?? null]);
     }

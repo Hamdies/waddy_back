@@ -235,22 +235,21 @@ class AdminAccessTest extends VendorApiTestCase
     public function test_nobody_gives_out_or_takes_over_more_rights_than_they_have(): void
     {
         $this->as(3);
-        $this->assertTrue(AdminAccess::mayGiveRole(2));
-        $this->assertFalse(AdminAccess::mayGiveRole(4));
-        $this->assertFalse(AdminAccess::mayGiveRole(1));
+        $this->assertTrue(AdminAccess::mayGiveRights(['banner']));
+        $this->assertFalse(AdminAccess::mayGiveRights(['banner', 'report']));
 
-        $person = fn (int $role) => ['f_name' => 'New', 'email' => 'new@x.test', 'phone' => '01055555555', 'role_id' => $role];
-        $this->post('/admin/users/employee/update/1', $person(2))->assertNotFound();
+        $person = fn (int $role) => ['name' => 'New', 'email' => 'new@x.test', 'phone' => '01055555555', 'role_id' => $role];
+        $this->postJson('/admin/team/1', $person(2))->assertForbidden();
         $this->assertSame(['hash1', '1'], [DB::table('admins')->find(1)->password, DB::table('admins')->find(1)->role_id]);
-        foreach ([[4, 2], [2, 4], [3, 4]] as [$who, $role]) {
-            $this->post("/admin/users/employee/update/$who", $person($role));
+        foreach ([[4, 2], [2, 4], [2, 1], [3, 4]] as [$who, $role]) {
+            $this->assertContains($this->postJson("/admin/team/$who", $person($role))->status(), [403, 422]);
             $this->assertSame((string) $who, DB::table('admins')->find($who)->role_id);
             $this->assertSame("A$who", DB::table('admins')->find($who)->f_name);
         }
-        $this->delete('/admin/users/employee/delete/4');
+        $this->deleteJson('/admin/team/4')->assertForbidden();
         $this->assertNotNull(DB::table('admins')->find(4));
         $this->as(1);
-        $this->assertTrue(AdminAccess::mayGiveRole(4));
+        $this->assertTrue(AdminAccess::mayGiveRights(['report']));
     }
 
     public function test_order_staff_get_order_pictures_only(): void

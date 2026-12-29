@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\DeliveryMan;
 use App\Models\DMVehicle;
+use App\Models\Zone;
 use App\Services\AdminPanel\OrderBoard;
 use App\Services\AdminPanel\People;
 use App\Services\AdminPanel\RiderDesk;
@@ -16,7 +17,6 @@ use App\Support\AppClock;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -64,7 +64,7 @@ class RiderDeskController extends Controller
 
     private static function zones(): Collection
     {
-        return DB::table('zones')->where('status', 1)->when(Scope::adminZone(), fn ($q, $zone) => $q->where('id', $zone))->orderBy('name')->get(['id', 'name', 'display_name']);
+        return Zone::where('status', 1)->when(Scope::adminZone(), fn ($q, $zone) => $q->where('id', $zone))->orderBy('name')->get(['id', 'name', 'display_name']);
     }
 
     private static function vehicles(): Collection

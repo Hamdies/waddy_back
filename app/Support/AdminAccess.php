@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\CentralLogics\Helpers;
-use App\Models\AdminRole;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Str;
@@ -62,6 +61,10 @@ class AdminAccess
         'admin.get_all_stores' => ['store'],
         'admin.stores.*' => ['store'],
         'admin.store.get-store-ratings' => ['advertisement', 'store'],
+
+        // Waddy's own people.
+        'admin.team.roles*' => ['custom_role'],
+        'admin.team.*' => ['employee'],
 
         // Customers, riders and messages.
         'admin.message.*' => ['customer_management'],
@@ -200,19 +203,12 @@ class AdminAccess
         return $site === 'same-origin' && in_array($request->header('Sec-Fetch-Dest', 'empty'), ['empty', 'document'], true);
     }
 
-    /** Nobody hands out rights they do not have, and only the main admin's own hand touches the main admin. */
-    public static function mayGiveRole($roleId): bool
+    /** Nobody hands out rights they do not have. @param  list<string>  $words  as a role keeps them */
+    public static function mayGiveRights(array $words): bool
     {
-        if ((int) $roleId === 1) {
-            return false;
-        }
         $admin = auth('admin')->user();
-        if ($admin->role_id == 1) {
-            return true;
-        }
-        $modules = fn ($role) => (array) json_decode($role?->modules ?? '', true);
 
-        return !array_diff($modules(AdminRole::withoutGlobalScopes()->find($roleId)), $modules($admin->role));
+        return $admin->role_id == 1 || !array_diff($words, (array) json_decode($admin->role?->modules ?? '', true));
     }
 
     private static function holds(array $permissions): bool

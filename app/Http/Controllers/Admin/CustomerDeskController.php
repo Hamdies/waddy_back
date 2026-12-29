@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Zone;
 use App\Services\AdminPanel\CustomerDesk;
 use App\Services\AdminPanel\People;
 use App\Services\AdminPanel\Scope;
@@ -31,7 +32,7 @@ class CustomerDeskController extends Controller
         [$with, $sort] = self::asked($request);
 
         return view('admin-views.people.customers', ['with' => $with, 'sort' => $sort, 'rows' => CustomerDesk::page($with, $sort), 'counts' => CustomerDesk::counts(),
-            'zones' => Scope::adminZone() ? collect() : DB::table('zones')->where('status', 1)->orderBy('name')->get(['id', 'name', 'display_name'])]);
+            'zones' => Scope::adminZone() ? collect() : Zone::where('status', 1)->orderBy('name')->get(['id', 'name', 'display_name'])]);
     }
 
     public function file(Request $request)

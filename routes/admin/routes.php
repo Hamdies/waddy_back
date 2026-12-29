@@ -7,8 +7,6 @@ use App\Enums\ViewPaths\Admin\Coupon;
 use App\Enums\ViewPaths\Admin\Module;
 use Illuminate\Support\Facades\Route;
 use App\Enums\ViewPaths\Admin\CashBack;
-use App\Enums\ViewPaths\Admin\Employee;
-use App\Enums\ViewPaths\Admin\CustomRole;
 use App\Enums\ViewPaths\Admin\Notification;
 use App\Enums\ViewPaths\Admin\CommonCondition;
 use App\Http\Controllers\Admin\VendorController;
@@ -19,9 +17,7 @@ use App\Http\Controllers\Admin\Banner\BannerController;
 use App\Http\Controllers\Admin\Coupon\CouponController;
 use App\Http\Controllers\Admin\Item\CategoryController;
 use App\Http\Controllers\Admin\Module\ModuleController;
-use App\Http\Controllers\Admin\Employee\EmployeeController;
 use App\Http\Controllers\Admin\Promotion\CashBackController;
-use App\Http\Controllers\Admin\Employee\CustomRoleController;
 use App\Http\Controllers\Admin\Item\CommonConditionController;
 use App\Http\Controllers\Admin\Promotion\AdvertisementController;
 use App\Http\Controllers\Admin\Notification\NotificationController;
@@ -192,26 +188,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         });
 
         Route::group(['prefix' => 'users', 'as' => 'users.'], function () {
-            Route::group(['prefix' => 'custom-role', 'as' => 'custom-role.', 'middleware' => ['module:custom_role']], function () {
-                Route::get(CustomRole::ADD[URI], [CustomRoleController::class, 'index'])->name('add');
-                Route::post(CustomRole::ADD[URI], [CustomRoleController::class, 'add'])->name('store');
-                Route::get(CustomRole::EDIT[URI].'/{id}', [CustomRoleController::class, 'getUpdateView'])->name('edit');
-                Route::post(CustomRole::UPDATE[URI].'/{id}', [CustomRoleController::class, 'update'])->name('update');
-                Route::delete(CustomRole::DELETE[URI].'/{id}', [CustomRoleController::class, 'delete'])->name('delete');
-                Route::post(CustomRole::SEARCH[URI], [CustomRoleController::class, 'search'])->name('search');
-            });
-
-            Route::group(['prefix' => 'employee', 'as' => 'employee.', 'middleware' => ['module:employee']], function () {
-                Route::get(Employee::INDEX[URI], [EmployeeController::class, 'index'])->name('list');
-                Route::get(Employee::ADD[URI], [EmployeeController::class, 'getAddView'])->name('add-new');
-                Route::post(Employee::ADD[URI], [EmployeeController::class, 'add'])->name('store');
-                Route::get(Employee::UPDATE[URI].'/{id}', [EmployeeController::class, 'getUpdateView'])->name('edit');
-                Route::post(Employee::UPDATE[URI].'/{id}', [EmployeeController::class, 'update'])->name('update');
-                Route::delete(Employee::DELETE[URI].'/{id}', [EmployeeController::class, 'delete'])->name('delete');
-                Route::post(Employee::SEARCH[URI], [EmployeeController::class, 'getSearchList'])->name('search');
-                Route::get(Employee::EXPORT[URI], [EmployeeController::class, 'exportList'])->name('export');
-            });
-
             Route::group(['prefix' => 'cashback', 'as' => 'cashback.' , 'middleware' => ['module:cashback']], function () {
                 Route::get(CashBack::INDEX[URI], [CashBackController::class,'index'])->name('add-new');
                 Route::post(CashBack::ADD[URI], [CashBackController::class,'add'])->name('store');
