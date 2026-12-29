@@ -2,10 +2,8 @@
 
 namespace App\Observers;
 
+use App\CentralLogics\BannerLogic;
 use App\Models\Banner;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
-
 
 class BannerObserver
 {
@@ -49,20 +47,8 @@ class BannerObserver
         $this->refreshBannersCache();
     }
 
-    private function refreshBannersCache()
+    private function refreshBannersCache(): void
     {
-        $prefix = 'banners_';
-        $cacheKeys = DB::table('cache')
-            ->where('key', 'like', "%" . $prefix . "%")
-            ->pluck('key');
-        $appName = env('APP_NAME').'_cache';
-        $remove_prefix = strtolower(str_replace('=', '', $appName));
-        $sanitizedKeys = $cacheKeys->map(function ($key) use ($remove_prefix) {
-            $key = str_replace($remove_prefix, '', $key);
-            return $key;
-        });
-        foreach ($sanitizedKeys as $key) {
-            Cache::forget($key);
-        }
+        BannerLogic::changed();
     }
 }

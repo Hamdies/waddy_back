@@ -337,7 +337,6 @@ class GenerateAdminRoute extends Command
             'admin-views.file-manager.index' => ['admin/business-settings/file-manager/index'],
             'admin-views.business-settings.notification_setup' => ['admin/business-settings/notification-setup'],
             'admin-views.business-settings.email-format-setting.admin-email-formats.forgot-pass-format' => ['admin/business-settings/email-setup/admin/forgot-password'],
-            'admin-views.coupon.index' => ['admin/coupon'],
             'rental::admin.coupon.list' => ['admin/rental/coupon'],
             'rental::admin.push-notification.list' => ['admin/rental/notification'],
             'admin-views.notification.index' => ['admin/notification'],

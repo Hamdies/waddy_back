@@ -1,0 +1,130 @@
+// Offers of Waddy (AD-7): where a coupon works, what a banner opens, and choosing stores, products and customers by typing.
+(() => {
+    'use strict';
+
+    // ------------------------------------------------------- what belongs together
+
+    /** Parts with data-when="group value value" show while that group has one of the values. A hidden part is not sent. */
+    const sync = (form) => {
+        const chosen = (name) => form.querySelector(`[name="${name}"]:checked`)?.value;
+        for (const part of form.querySelectorAll('[data-when]')) {
+            const [group, ...values] = part.dataset.when.split(' ');
+            part.hidden = !values.includes(chosen(group));
+            if (part.matches('fieldset')) part.disabled = part.hidden;
+        }
+        const everywhere = chosen('kind') === 'free_delivery'; // a free delivery is for all stores
+        for (const part of form.querySelectorAll('[data-not-free]')) {
+            if (everywhere) part.hidden = true;
+            else if (!part.dataset.when) part.hidden = false;
+        }
+        for (const part of form.querySelectorAll('[data-first]')) part.hidden = !everywhere && chosen('where') === part.dataset.first;
+    };
+
+    // -------------------------------------------------------------- the choices
+
+    const chip = (box, row) => {
+        const list = box.querySelector('.gr-chosen');
+        if ([...list.querySelectorAll('input')].some((field) => field.value === String(row.id))) return;
+        if ('one' in box.dataset) list.replaceChildren();
+        const item = document.createElement('li');
+        const name = Object.assign(document.createElement('span'), { textContent: row.text, dir: 'auto' });
+        const kept = Object.assign(document.createElement('input'), { type: 'hidden', name: box.dataset.name, value: row.id });
+        const away = Object.assign(document.createElement('button'), { type: 'button', innerHTML: '<svg class="wd-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>' });
+        away.setAttribute('aria-label', box.dataset.away.replace(':name', row.text));
+        away.addEventListener('click', () => { item.remove(); box.querySelector('[type=search]').focus(); });
+        item.append(name, kept, away);
+        list.append(item);
+    };
+
+    for (const box of document.querySelectorAll('[data-pick]')) {
+        const [field, found] = [box.querySelector('[type=search]'), box.querySelector('.gr-found')];
+        let [timer, round, rows, at] = [0, 0, [], -1];
+
+        const close = () => {
+            round++;
+            clearTimeout(timer);
+            found.hidden = true;
+            field.setAttribute('aria-expanded', 'false');
+            field.removeAttribute('aria-activedescendant');
+        };
+        const mark = (next) => {
+            at = next;
+            [...found.children].forEach((item, i) => item.setAttribute('aria-selected', String(i === at)));
+            field.setAttribute('aria-activedescendant', `${found.id}-${at}`);
+            found.children[at]?.scrollIntoView({ block: 'nearest' });
+        };
+        const take = (row) => {
+            chip(box, row);
+            field.value = '';
+            close();
+            field.focus();
+            box.scrollIntoView({ block: 'nearest' }); // the save button stands over the end of the window
+        };
+        const show = () => {
+            found.replaceChildren(...rows.map((row, i) => {
+                const item = Object.assign(document.createElement('li'), { id: `${found.id}-${i}` });
+                item.setAttribute('role', 'option');
+                item.append(Object.assign(document.createElement('b'), { textContent: row.text, dir: 'auto' }), Object.assign(document.createElement('small'), { textContent: row.small ?? '' }));
+                item.addEventListener('pointerdown', (event) => event.preventDefault()); // the field keeps the focus
+                item.addEventListener('click', () => take(row));
+                return item;
+            }));
+            if (!rows.length) found.append(Object.assign(document.createElement('li'), { textContent: box.dataset.none }));
+            found.hidden = false;
+            field.setAttribute('aria-expanded', 'true');
+            if (rows.length) mark(0);
+            found.scrollIntoView({ block: 'nearest' });
+        };
+
+        field.addEventListener('input', () => {
+            const typed = field.value.trim();
+            close();
+            if (!typed) return;
+            const mine = ++round;
+            timer = setTimeout(async () => {
+                const answer = await window.wmForms.send(`${box.dataset.pick}?q=${encodeURIComponent(typed)}`, {}).catch(() => null);
+                if (mine !== round || !answer) return;
+                rows = answer.rows;
+                show();
+            }, 220);
+        });
+        field.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') event.preventDefault(); // it chooses, it does not send the form
+            if (found.hidden) return;
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                close();
+            } else if (event.key === 'Enter' && rows[at]) {
+                take(rows[at]);
+            } else if (['ArrowDown', 'ArrowUp'].includes(event.key) && rows.length) {
+                event.preventDefault();
+                mark((at + (event.key === 'ArrowDown' ? 1 : rows.length - 1)) % rows.length);
+            }
+        });
+        field.addEventListener('blur', close);
+    }
+
+    // -------------------------------------------------------------- the windows
+
+    // After grow.js of the stores filled the window in.
+    document.addEventListener('click', ({ target }) => {
+        const button = target.closest?.('[data-open][data-fill]');
+        const form = button && document.getElementById(button.dataset.open).querySelector('form');
+        if (!form) return;
+        const picks = JSON.parse(button.dataset.picks ?? '{}');
+        for (const box of form.querySelectorAll('[data-pick]')) {
+            box.querySelector('.gr-chosen').replaceChildren();
+            box.querySelector('[type=search]').value = '';
+            const rows = picks[box.dataset.name.replace('[]', '')] ?? [];
+            for (const row of rows) chip(box, row);
+            const more = box.closest('details');
+            if (more && rows.length) more.open = true;
+        }
+        const ticks = JSON.parse(button.dataset.ticks ?? 'null');
+        if (ticks) for (const tick of form.querySelectorAll('[name="zones[]"]')) tick.checked = ticks.includes(Number(tick.value));
+        sync(form);
+    }, true);
+    document.addEventListener('change', ({ target }) => { if (target.form?.closest('.gr-window')) sync(target.form); });
+    // Opened by its address: the click came before this script listened.
+    for (const dialog of document.querySelectorAll('.gr-window')) sync(dialog.querySelector('form'));
+})();

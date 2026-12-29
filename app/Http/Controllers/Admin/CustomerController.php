@@ -4,32 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/** The choice of a customer in old forms, and the customer tab of the business settings. */
+/** The customer tab of the business settings. */
 class CustomerController extends Controller
 {
-    public function get_customers(Request $request){
-        $key = explode(' ', $request['q']);
-        $data = User::
-        where(function ($q) use ($key) {
-            foreach ($key as $value) {
-                $q->orWhere('f_name', 'like', "%{$value}%")
-                ->orWhere('l_name', 'like', "%{$value}%")
-                ->orWhere('phone', 'like', "%{$value}%");
-            }
-        })
-        ->limit(8)
-        ->get([DB::raw('id, CONCAT(f_name, " ", l_name, " (", phone ,")") as text')]);
-        if($request->all) $data[]=(object)['id'=>false, 'text'=>translate('messages.all')];
-
-
-        return response()->json($data);
-    }
-
     public function update_settings(Request $request)
     {
         if (env('APP_MODE') == 'demo') {

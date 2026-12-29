@@ -54,6 +54,7 @@ class AdminAccess
         'admin.item.variant-price' => ['item', 'order', 'pos'],
         'admin.pos.variant_price' => ['pos', 'item', 'order'],
         'admin.flash-sale.*' => ['campaign'],
+        'admin.grow.pick' => ['coupon', 'cashback', 'banner', 'campaign', 'notification', 'advertisement'], // customers for fewer: GrowPickController
         'admin.brand.*' => ['item'],
         'admin.common-condition.*' => ['item'],
 
@@ -72,7 +73,6 @@ class AdminAccess
         'admin.people.*' => ['customer_management'],
         'admin.home.riders' => ['order'],
         'admin.home.papers' => ['store'],
-        'admin.customer.select-list' => ['customer_management', 'report', 'order', 'coupon'],
 
         // Orders.
         'admin.order.*' => ['order'],

@@ -10,43 +10,32 @@ use Illuminate\Support\Facades\Cache;
 
 class BannerLogic
 {
+    private const VERSION = 'banners_version';
+
+    /** Banners are kept for a while; a change to any of them starts a new set, whichever cache the server uses. */
+    public static function cacheKey(...$parts): string
+    {
+        return 'banners_' . Cache::get(self::VERSION, 0) . '_' . md5(implode('_', $parts));
+    }
+
+    public static function changed(): void
+    {
+        Cache::forever(self::VERSION, uniqid());
+    }
+
     public static function get_banners($zone_id, $featured = false)
     {
-        $moduleData = config('module.current_module_data');
-        $moduleId = isset($moduleData['id']) ? $moduleData['id'] : 'default';
-        $cacheKey = 'banners_' . md5($zone_id . '_' . ($featured ? 'featured' : 'non_featured') . '_' . $moduleId);
+        $module = config('module.current_module_data');
+        $zones = json_decode($zone_id, true) ?: [];
 
-        $banners = Cache::remember($cacheKey, now()->addMinutes(20), function() use ($zone_id, $featured) {
-            $banners = Banner::active()
-                ->when($featured, function($query){
-                    $query->featured();
-                });
-
-            if(config('module.current_module_data')) {
-                $banners = $banners->whereHas('zone.modules', function($query){
-                    $query->where('modules.id', config('module.current_module_data')['id']);
-                })
-                    ->module(config('module.current_module_data')['id'])
-                    ->when(!config('module.current_module_data')['all_zone_service'], function($query) use ($zone_id){
-                        $query->where(function($query) use($zone_id){
-                            $query->where(function($query) use($zone_id){
-                                $query->where('type','store_wise')
-                                ->whereIn('zone_id', json_decode($zone_id, true));
-                            })->orWhere('type', 'default');
-                        });
-
-                    });
-            }
-
-            return $banners->where(function($query) use($zone_id){
-                $query->where(function($query) use($zone_id){
-                    $query->where('type','store_wise')
-                    ->whereIn('zone_id', json_decode($zone_id, true));
-                })->orWhere('type', 'default');
-            })
-                ->whereHas('module', function($query){
-                    $query->active();
-                })
+        $banners = Cache::remember(self::cacheKey($zone_id, $featured ? 'featured' : 'non_featured', $module['id'] ?? 'default'), now()->addMinutes(20), function () use ($zones, $featured, $module) {
+            return Banner::active()
+                ->when($featured, fn ($query) => $query->featured())
+                ->when($module, fn ($query) => $query->module($module['id'])
+                    ->where(fn ($any) => $any->whereNull('zone_id')->orWhereHas('zone.modules', fn ($q) => $q->where('modules.id', $module['id']))))
+                // What a tap opens is in one zone; a web page may be for one zone or, without one, for all.
+                ->where(fn ($any) => $any->whereIn('zone_id', $zones)->orWhere(fn ($link) => $link->where('type', 'default')->whereNull('zone_id')))
+                ->whereHas('module', fn ($query) => $query->active())
                 ->where('created_by', 'admin')
                 ->get();
         });
@@ -85,6 +74,9 @@ class BannerLogic
                     });
                 })
                 ->find($banner->data);
+                if (!$item) {
+                    continue; // The app has nothing to open.
+                }
                 $data[]=[
                     'id'=>$banner->id,
                     'title'=>$banner->title,

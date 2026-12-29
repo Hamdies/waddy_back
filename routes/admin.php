@@ -289,6 +289,38 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::redirect($before, "/admin/$now")->name('moved.' . md5($before));
         }
 
+        // Offers (AD-7): each page has its own right.
+        Route::group(['prefix' => 'grow', 'as' => 'grow.', 'where' => ['coupon' => '[0-9]+', 'offer' => '[0-9]+', 'banner' => '[0-9]+']], function () {
+            Route::get('pick/{what}', 'GrowPickController')->name('pick');
+            Route::group(['prefix' => 'coupons', 'middleware' => 'module:coupon'], function () {
+                Route::get('/', 'CouponDeskController@index')->name('coupons');
+                Route::post('/', 'CouponDeskController@save')->name('coupons.add');
+                Route::get('file', 'CouponDeskController@file')->name('coupons.file');
+                Route::get('code', 'CouponDeskController@code')->name('coupons.code');
+                Route::post('{coupon}', 'CouponDeskController@save')->name('coupons.save');
+                Route::post('{coupon}/turn', 'CouponDeskController@turn')->name('coupons.turn');
+                Route::delete('{coupon}', 'CouponDeskController@drop')->name('coupons.drop');
+            });
+            Route::group(['prefix' => 'cashback', 'middleware' => 'module:cashback'], function () {
+                Route::get('/', 'CashbackDeskController@index')->name('cashback');
+                Route::post('/', 'CashbackDeskController@save')->name('cashback.add');
+                Route::post('{offer}', 'CashbackDeskController@save')->name('cashback.save');
+                Route::post('{offer}/turn', 'CashbackDeskController@turn')->name('cashback.turn');
+                Route::delete('{offer}', 'CashbackDeskController@drop')->name('cashback.drop');
+            });
+            Route::group(['prefix' => 'banners', 'middleware' => 'module:banner'], function () {
+                Route::get('/', 'BannerDeskController@index')->name('banners');
+                Route::post('/', 'BannerDeskController@save')->name('banners.add');
+                Route::post('{banner}', 'BannerDeskController@save')->name('banners.save');
+                Route::post('{banner}/turn', 'BannerDeskController@turn')->name('banners.turn');
+                Route::delete('{banner}', 'BannerDeskController@drop')->name('banners.drop');
+            });
+        });
+        foreach (['coupon' => 'coupons', 'coupon/edit/{id}' => 'coupons', 'coupon/view/{id}' => 'coupons', 'panel/promotions' => 'coupons', 'users/cashback' => 'cashback', 'users/cashback/edit/{id}' => 'cashback',
+            'banner' => 'banners', 'banner/edit/{id}' => 'banners', 'promotional-banner/{any}/{id?}' => 'banners'] as $before => $now) {
+            Route::redirect($before, "/admin/grow/$now")->name('moved.' . md5($before));
+        }
+
         // The same pages before AD-6: bookmarks and links in mails still find their way.
         foreach (['customer', 'users/customer'] as $place) {
             foreach ([
@@ -382,24 +414,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::post('{id}/files/{file}/rerun', 'StoreFeedController@rerun')->whereNumber(['id', 'file'])->name('rerun');
                 Route::post('{id}/products/{product}', 'StoreFeedController@match')->whereNumber(['id', 'product'])->name('match');
             });
-        });
-
-        Route::group(['prefix' => 'promotional-banner', 'as' => 'promotional-banner.', 'middleware' => ['module:banner']], function () {
-            Route::get('add-new', 'OtherBannerController@promotional_index')->name('add-new');
-            Route::get('add-video', 'OtherBannerController@promotional_video')->name('add-video');
-            Route::post('store', 'OtherBannerController@promotional_store')->name('store');
-            Route::get('edit/{id}', 'OtherBannerController@promotional_edit')->name('edit');
-            Route::post('update/{id}', 'OtherBannerController@promotional_update')->name('update');
-            Route::get('update-status/{id}/{status}', 'OtherBannerController@promotional_status')->name('update-status');
-            Route::delete('delete/{banner}', 'OtherBannerController@promotional_destroy')->name('delete');
-            Route::get('add-why-choose', 'OtherBannerController@promotional_why_choose')->name('add-why-choose');
-            Route::post('why-choose/store', 'OtherBannerController@why_choose_store')->name('why-choose-store');
-            Route::get('why-choose/edit/{id}', 'OtherBannerController@why_choose_edit')->name('why-choose-edit');
-            Route::post('why-choose/update/{id}', 'OtherBannerController@why_choose_update')->name('why-choose-update');
-            Route::get('why-choose/update-status/{id}/{status}', 'OtherBannerController@why_choose_status')->name('why-choose-status-update');
-            Route::delete('why-choose/delete/{banner}', 'OtherBannerController@why_choose_destroy')->name('why-choose-delete');
-            Route::post('video-content/store', 'OtherBannerController@video_content_store')->name('video-content-store');
-            Route::post('video-image/store', 'OtherBannerController@video_image_store')->name('video-image-store');
         });
 
         Route::group(['prefix' => 'campaign', 'as' => 'campaign.', 'middleware' => ['module:campaign']], function () {
@@ -785,7 +799,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('generate-statement/{id}', 'ReportController@generate_statement')->name('generate-statement');
         });
 
-        Route::get('customer/select-list', 'CustomerController@get_customers')->name('customer.select-list');
 
 
         Route::group(['prefix' => 'file-manager', 'as' => 'file-manager.'], function () {

@@ -1,0 +1,20 @@
+/* Offers of Waddy (AD-7). Stands on the grow, orders, money and people sheets. */
+.gr-pick { position: relative; min-width: 0; scroll-margin-bottom: 92px; }
+.gr-found { scroll-margin-bottom: 14px; position: absolute; z-index: 5; inset-inline: 0; margin: 4px 0 0; padding: 6px; max-height: 268px; overflow: auto; list-style: none; border: 1px solid var(--wd-line); border-radius: 16px; background: #fff; box-shadow: 0 12px 28px rgba(8, 55, 52, .16); }
+.gr-found li { min-height: 44px; padding: 6px 12px; display: flex; flex-direction: column; justify-content: center; border-radius: 12px; cursor: pointer; overflow-wrap: anywhere; }
+.gr-found li[aria-selected=true], .gr-found li[role=option]:hover { background: var(--wd-soft); } .gr-found li:not([role=option]) { color: var(--wd-light); cursor: default; }
+.gr-found b { font-weight: 700; } .gr-found small { color: var(--wd-light); font-size: 13px; }
+.gr-chosen { margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; list-style: none; } .gr-chosen:not(:empty) { margin-top: 10px; }
+.gr-chosen li { min-width: 0; display: flex; align-items: center; border-radius: 14px; background: var(--wd-soft); font-weight: 700; } .gr-chosen span { min-width: 0; padding: 8px 4px; padding-inline-start: 14px; overflow-wrap: anywhere; }
+.gr-chosen button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--wd-teal); cursor: pointer; } .gr-chosen button:focus-visible { outline: 3px solid #1D706A; outline-offset: -3px; border-radius: 14px; }
+.gr-chosen .wd-i { width: 16px; height: 16px; }
+.gr-ticks { min-width: 0; margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 0 20px; } .gr-ticks legend { padding: 0 0 2px; color: var(--wd-mid); font-size: 14px; font-weight: 700; }
+.gr-for { max-width: 270px; } .gr td small { display: block; } .gr .wm-table td { overflow-wrap: anywhere; } .gr .wm-table :is(.wm-end, .wm-state, .wg-code, .wp-link) { overflow-wrap: normal; white-space: nowrap; }
+.gr .wh-card > .wg-picture { aspect-ratio: 3; } .gr .wg-top p { font-size: 14px; } .gr .wg-top p.wp-bad { color: var(--wd-red); font-weight: 600; }
+.gr .wg-cards { margin-top: 16px; } .gr-tags { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; } .gr-tags span { padding: 4px 10px; border-radius: 10px; background: var(--wd-soft); color: var(--wd-mid); font-size: 13px; font-weight: 700; }
+.gr-own { color: var(--wd-light); font-size: 13px; }
+@media (max-width: 760px) { .gr-for { max-width: none; } .gr .wg-seg.gr-four { flex-wrap: wrap; row-gap: 0; } .gr-four label { flex: 1 1 44%; border-radius: 0 !important; } }
+@media (min-width: 761px) and (max-width: 1240px) { .gr-coupons :is(th, td):nth-child(5) { display: none; } }
+@media (min-width: 1241px) { .gr .wm-table .wg-acts { flex-wrap: nowrap; } .gr-for { max-width: 230px; } }
+@media (min-width: 761px) and (max-width: 1240px) { .gr-coupons .gr-for { min-width: 148px; } .gr .wm-table .wg-acts { display: grid; grid-template-columns: auto auto; justify-content: end; gap: 0 12px; } .gr .wm-table .wg-acts > .wp-switch { grid-column: 1 / -1; justify-self: end; } }
+.gr .wg-top a { color: var(--wd-teal); font-weight: 700; }

@@ -67,11 +67,7 @@ class BannerController extends Controller
         $zone_id= $request->header('zoneId');
         $moduleData = config('module.current_module_data');
         $moduleId = isset($moduleData['id']) ? $moduleData['id'] : 'default';
-        $cacheKey = 'banners_' . md5(implode('_', [
-                $zone_id,
-                $moduleId,
-                $store_id
-            ]));
+        $cacheKey = BannerLogic::cacheKey($zone_id, $moduleId, $store_id);
         $banners = Cache::remember($cacheKey, now()->addMinutes(20), function() use ($zone_id, $store_id) {
             $banners = Banner::active();
 

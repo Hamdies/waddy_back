@@ -19,7 +19,6 @@ class Panel
     public const RESOURCES = [
         'orders' => Resources\OrdersResource::class,
         'zones' => Resources\ZonesResource::class,
-        'promotions' => Resources\PromotionsResource::class,
         'spotPlaces' => Spots\PlacesResource::class,
         'spotVotes' => Spots\VotesResource::class,
         'spotReviews' => Spots\ReviewsResource::class,

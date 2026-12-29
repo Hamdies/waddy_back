@@ -128,10 +128,10 @@ class AdminAccessTest extends VendorApiTestCase
         $this->as(4);
         $this->assertTrue(AdminAccess::can('admin.money.payouts'));
         $this->assertTrue(AdminAccess::can('admin.money.reports'));
-        $this->assertFalse(AdminAccess::can('admin.banner.add-new'));
+        $this->assertFalse(AdminAccess::can('admin.grow.banners'));
         $this->assertFalse(AdminAccess::can('admin.places.index'));
         $this->as(2);
-        $this->assertTrue(AdminAccess::can('admin.banner.add-new'));
+        $this->assertTrue(AdminAccess::can('admin.grow.banners'));
         $this->assertNull(AdminAccess::first(['admin.money.payouts', 'admin.places.index']));
     }
 

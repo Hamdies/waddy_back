@@ -2,22 +2,16 @@
 
 use App\Enums\ViewPaths\Admin\Zone;
 use App\Enums\ViewPaths\Admin\Brand;
-use App\Enums\ViewPaths\Admin\Banner;
-use App\Enums\ViewPaths\Admin\Coupon;
 use App\Enums\ViewPaths\Admin\Module;
 use Illuminate\Support\Facades\Route;
-use App\Enums\ViewPaths\Admin\CashBack;
 use App\Enums\ViewPaths\Admin\Notification;
 use App\Enums\ViewPaths\Admin\CommonCondition;
 use App\Http\Controllers\Admin\VendorController;
 use App\Http\Controllers\Admin\Zone\ZoneController;
 use App\Http\Controllers\Admin\Zone\ZoneRequestAdminController;
 use App\Http\Controllers\Admin\Item\BrandController;
-use App\Http\Controllers\Admin\Banner\BannerController;
-use App\Http\Controllers\Admin\Coupon\CouponController;
 use App\Http\Controllers\Admin\Item\CategoryController;
 use App\Http\Controllers\Admin\Module\ModuleController;
-use App\Http\Controllers\Admin\Promotion\CashBackController;
 use App\Http\Controllers\Admin\Item\CommonConditionController;
 use App\Http\Controllers\Admin\Promotion\AdvertisementController;
 use App\Http\Controllers\Admin\Notification\NotificationController;
@@ -33,30 +27,8 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
 
         Route::get('store/get-store-ratings', [VendorController::class,'get_store_ratings'])->name('store.get-store-ratings');
-        // Names for the choices in campaigns and banners; the list itself is at lists/categories.
+        // Names for the choices in campaigns; the list itself is at lists/categories.
         Route::get('category/get-all', [CategoryController::class, 'getNameList'])->name('category.get-all');
-
-        Route::group(['prefix' => 'banner', 'as' => 'banner.', 'middleware' => ['module:banner']], function () {
-            Route::get(Banner::INDEX[URI], [BannerController::class,'index'])->name('add-new');
-            Route::post(Banner::ADD[URI], [BannerController::class,'add'])->name('store');
-            Route::get(Banner::UPDATE[URI].'/{id}', [BannerController::class,'getUpdateView'])->name('edit');
-            Route::post(Banner::UPDATE[URI].'/{id}', [BannerController::class,'update'])->name('update');
-            Route::delete(Banner::DELETE[URI].'/{id}', [BannerController::class,'delete'])->name('delete');
-            Route::get(Banner::UPDATE_STATUS[URI].'/{id}/{status}', [BannerController::class,'updateStatus'])->name('status');
-            Route::get(Banner::UPDATE_FEATURED[URI].'/{id}/{status}', [BannerController::class,'updateFeatured'])->name('featured');
-            Route::post(Banner::SEARCH[URI], [BannerController::class,'getSearchList'])->name('search');
-        });
-
-        Route::group(['prefix' => 'coupon', 'as' => 'coupon.', 'middleware' => ['module:coupon']], function () {
-            Route::get(Coupon::INDEX[URI], [CouponController::class, 'index'])->name('add-new');
-            Route::post(Coupon::ADD[URI], [CouponController::class, 'add'])->name('store');
-            Route::get(Coupon::UPDATE[URI].'/{id}', [CouponController::class, 'getUpdateView'])->name('edit');
-            Route::post(Coupon::UPDATE[URI].'/{id}', [CouponController::class, 'update'])->name('update');
-            Route::delete(Coupon::DELETE[URI].'/{id}', [CouponController::class, 'delete'])->name('delete');
-            Route::get(Coupon::STATUS[URI].'/{id}/{status}', [CouponController::class,'updateStatus'])->name('status');
-            Route::get(Coupon::EXPORT[URI], [CouponController::class, 'exportList'])->name('coupon_export');
-            Route::get('view/{id}', [CouponController::class, 'viewCoupon'])->name('viewCoupon');
-        });
 
         Route::group(['prefix' => 'notification', 'as' => 'notification.', 'middleware' => ['module:notification']], function () {
             Route::get(Notification::INDEX[URI], [NotificationController::class, 'index'])->name('add-new');
@@ -184,18 +156,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::post(Module::SEARCH[URI], [ModuleController::class, 'search'])->name('search');
                 Route::get(Module::EXPORT[URI], [ModuleController::class, 'exportList'])->name('export');
                 Route::get(Module::SHOW[URI].'/{id}', [ModuleController::class, 'show'])->name('show')->withoutMiddleware('module:module');
-            });
-        });
-
-        Route::group(['prefix' => 'users', 'as' => 'users.'], function () {
-            Route::group(['prefix' => 'cashback', 'as' => 'cashback.' , 'middleware' => ['module:cashback']], function () {
-                Route::get(CashBack::INDEX[URI], [CashBackController::class,'index'])->name('add-new');
-                Route::post(CashBack::ADD[URI], [CashBackController::class,'add'])->name('store');
-                Route::get(CashBack::UPDATE[URI].'/{id}', [CashBackController::class,'getUpdateView'])->name('edit');
-                Route::post(CashBack::UPDATE[URI].'/{id}', [CashBackController::class,'update'])->name('update');
-                Route::delete(CashBack::DELETE[URI].'/{id}', [CashBackController::class,'delete'])->name('delete');
-                Route::get(CashBack::UPDATE_STATUS[URI].'/{id}/{status}', [CashBackController::class,'updateStatus'])->name('status');
-                // Route::post(CashBack::SEARCH[URI], [CashBackController::class,'getSearchList'])->name('search');
             });
         });
     });
