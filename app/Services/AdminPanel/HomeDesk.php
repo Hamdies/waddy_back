@@ -58,7 +58,7 @@ class HomeDesk
             AdminAccess::can('admin.message.list') ? $this->messages() : null,
             AdminAccess::can('admin.people.messages') ? $this->contacts() : null,
             AdminAccess::can('admin.stores.applications') ? $this->applications() : null,
-            AdminAccess::can('admin.users.delivery-man.new') ? $this->riders() : null,
+            AdminAccess::can('admin.people.riders.applications') ? $this->riders() : null,
             ...(AdminAccess::can('admin.stores.papers') ? $this->papers() : []),
             AdminAccess::can('admin.stores.show') ? $this->angry() : null,
             AdminAccess::can('admin.products.approvals') ? $this->approvals() : null,
@@ -115,7 +115,7 @@ class HomeDesk
     private function fullZone(array $tip): array
     {
         $off = self::offShift((int) $tip['id'])->count();
-        $list = AdminAccess::can('admin.users.delivery-man.list') ? ['text' => __('admin.tip_riders'), 'url' => route('admin.users.delivery-man.list')] : null;
+        $list = AdminAccess::can('admin.people.riders') ? ['text' => __('admin.tip_riders'), 'url' => route('admin.people.riders')] : null;
         $called = Cache::get(self::calledKey((int) $tip['id']));
         $call = $off && !$called ? ['text' => __('admin.need_zone_do'), 'act' => route('admin.home.riders', $tip['id']), 'ask' => __('admin.need_zone_sure', ['count' => $off])] : null;
         $about = match (true) {
@@ -210,7 +210,7 @@ class HomeDesk
         $count = (clone $new)->count();
 
         return $count ? self::line('riders', 'rider', '', __('admin.need_riders', ['count' => $count]), self::names($new->limit(self::NAMED)->get(['id', 'f_name', 'l_name'])->map(OrderBoard::name(...)), $count),
-            ['text' => __('admin.need_decide'), 'url' => route('admin.users.delivery-man.new')]) : null;
+            ['text' => __('admin.need_decide'), 'url' => route('admin.people.riders.applications')]) : null;
     }
 
     private function papers(): array

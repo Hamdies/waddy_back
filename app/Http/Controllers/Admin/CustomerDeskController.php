@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\AdminPanel\CustomerDesk;
+use App\Services\AdminPanel\People;
 use App\Services\AdminPanel\Scope;
 use App\Services\AdminPanel\WalletDesk;
 use App\Services\SheetDownload;
@@ -98,6 +99,8 @@ class CustomerDeskController extends Controller
     public function details(Request $request, $customer): JsonResponse
     {
         $user = CustomerDesk::find((int) $customer);
+        // They sign in with exactly the number that is kept.
+        $request->merge(['phone' => People::phone($request->input('phone'))]);
         $validator = Validator::make($request->all(), [
             'f_name' => 'required|string|max:100', 'l_name' => 'nullable|string|max:100',
             'phone' => [...StoreProfile::PHONE, Rule::unique('users', 'phone')->ignore($user->id)], 'email' => ['nullable', 'email', 'max:100', Rule::unique('users', 'email')->ignore($user->id)],

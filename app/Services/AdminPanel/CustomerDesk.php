@@ -11,7 +11,6 @@ use App\Models\Order;
 use App\Models\Refund;
 use App\Models\User;
 use App\Models\WalletTransaction;
-use App\Services\Search\SearchQuery;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -76,17 +75,7 @@ class CustomerDesk
     /** By name, email, or phone as it is kept (+20) and as people type it (0…). */
     public static function named(Builder $query, string $typed): Builder
     {
-        $latin = strtr($typed, array_combine(mb_str_split('٠١٢٣٤٥٦٧٨٩'), range(0, 9)));
-        if (preg_match('/^[\d\s+()\-]+$/', $latin) && strlen($digits = preg_replace('/\D/', '', $latin)) >= 4) {
-            return $query->where('users.phone', 'like', SearchQuery::contains(preg_replace('/^(0020|20|0)/', '', $digits)));
-        }
-
-        return $query->where(function ($all) use ($typed) {
-            foreach (SearchQuery::fromString($typed)->terms() as $word) {
-                $like = SearchQuery::contains($word);
-                $all->where(fn ($any) => $any->where('users.f_name', 'like', $like)->orWhere('users.l_name', 'like', $like)->orWhere('users.email', 'like', $like));
-            }
-        });
+        return People::named($query, $typed, 'users');
     }
 
     public static function sorted(Builder $query, string $sort): Builder

@@ -230,7 +230,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         }
 
         // People (AD-6): customers, their wallets, and what comes in from the website.
-        Route::group(['prefix' => 'people', 'as' => 'people.', 'where' => ['customer' => '[0-9]+', 'bonus' => '[0-9]+', 'message' => '[0-9]+', 'email' => '[0-9]+']], function () {
+        Route::group(['prefix' => 'people', 'as' => 'people.', 'where' => ['customer' => '[0-9]+', 'rider' => '[0-9]+', 'review' => '[0-9]+', 'vehicle' => '[0-9]+', 'bonus' => '[0-9]+', 'message' => '[0-9]+', 'email' => '[0-9]+']], function () {
             Route::get('customers', 'CustomerDeskController@index')->name('customers');
             Route::get('customers/file', 'CustomerDeskController@file')->name('customers.file');
             Route::post('customers/{customer}/block', 'CustomerDeskController@turn')->name('customer.block');
@@ -250,6 +250,25 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('emails', 'WebMessageController@emails')->name('emails');
             Route::get('emails/file', 'WebMessageController@emailsFile')->name('emails.file');
             Route::delete('emails/{email}', 'WebMessageController@dropEmail')->name('emails.drop');
+
+            Route::get('riders', 'RiderDeskController@index')->name('riders');
+            Route::get('riders/file', 'RiderDeskController@file')->name('riders.file');
+            Route::get('riders/applications', 'RiderDeskController@applications')->name('riders.applications');
+            Route::post('riders/{rider}/decide', 'RiderDeskController@decide')->name('riders.decide');
+            Route::get('riders/new', 'RiderDeskController@create')->name('riders.new');
+            Route::post('riders/new', 'RiderDeskController@store')->name('riders.add');
+            Route::get('riders/reviews', 'RiderThingsController@reviews')->name('riders.reviews');
+            Route::get('riders/reviews/file', 'RiderThingsController@reviewsFile')->name('riders.reviews.file');
+            Route::post('riders/reviews/{review}/turn', 'RiderThingsController@turnReview')->name('riders.reviews.turn');
+            Route::get('riders/vehicles', 'RiderThingsController@vehicles')->name('riders.vehicles');
+            Route::post('riders/vehicles', 'RiderThingsController@saveVehicle')->name('riders.vehicles.add');
+            Route::post('riders/vehicles/{vehicle}', 'RiderThingsController@saveVehicle')->name('riders.vehicles.save');
+            Route::post('riders/vehicles/{vehicle}/turn', 'RiderThingsController@turnVehicle')->name('riders.vehicles.turn');
+            Route::delete('riders/vehicles/{vehicle}', 'RiderThingsController@dropVehicle')->name('riders.vehicles.drop');
+            Route::post('riders/{rider}/block', 'RiderDeskController@turn')->name('rider.block');
+            Route::post('riders/{rider}/details', 'RiderDeskController@details')->name('rider.details');
+            Route::delete('riders/{rider}', 'RiderDeskController@drop')->name('rider.drop');
+            Route::get('riders/{rider}/{tab?}', 'RiderDeskController@show')->name('rider');
         });
 
         // The same pages before AD-6: bookmarks and links in mails still find their way.
@@ -262,7 +281,10 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             }
             Route::redirect("$place/settings", '/admin/business-settings/business-setup/customer')->name('moved.' . md5("$place/settings"));
         }
-        foreach (['transactions/customer/view/{customer}' => 'customers/{customer}', 'panel/customers' => 'customers', 'users/contact/contact-list' => 'messages', 'users/contact/contact-view/{id}' => 'messages'] as $before => $now) {
+        foreach (['transactions/customer/view/{customer}' => 'customers/{customer}', 'panel/customers' => 'customers', 'users/contact/contact-list' => 'messages', 'users/contact/contact-view/{id}' => 'messages',
+            'users' => 'customers', 'panel/couriers' => 'riders', 'users/delivery-man' => 'riders', 'users/delivery-man/list' => 'riders', 'users/delivery-man/add' => 'riders/new', 'users/delivery-man/new' => 'riders/applications', 'users/delivery-man/deny' => 'riders/applications?show=refused',
+            'users/delivery-man/preview/{rider}/{tab?}' => 'riders/{rider}', 'users/delivery-man/update/{rider}' => 'riders/{rider}/details', 'users/delivery-man/reviews/list' => 'riders/reviews', 'users/delivery-man/vehicle' => 'riders/vehicles',
+            'users/delivery-man/vehicle/{any}/{id?}' => 'riders/vehicles'] as $before => $now) {
             Route::redirect($before, "/admin/people/$now")->name('moved.' . md5($before));
         }
 
@@ -775,7 +797,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         });
 
         Route::group(['prefix' => 'users', 'as' => 'users.'], function () {
-            Route::get('/', 'DashboardController@user_dashboard')->name('dashboard');
             // Route::get('disbursement-export/{id}/{type}', 'DeliveryManController@disbursement_export')->name('disbursement-export');
             // Route::get('export', 'DeliveryManController@export')->name('export');
 

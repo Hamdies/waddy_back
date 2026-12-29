@@ -65,13 +65,11 @@ class AdminAccess
 
         // Customers, riders and messages.
         'admin.message.*' => ['customer_management'],
+        'admin.people.rider*' => ['deliveryman'],
         'admin.people.*' => ['customer_management'],
         'admin.home.riders' => ['order'],
         'admin.home.papers' => ['store'],
         'admin.customer.select-list' => ['customer_management', 'report', 'order', 'coupon'],
-        'admin.users.dashboard' => ['customer_management', 'deliveryman', 'employee'],
-        'admin.users.delivery-man.get-deliverymen' => ['deliveryman', 'collect_cash', 'provide_dm_earning', 'report'],
-        'admin.users.delivery-man.get-account-data' => ['deliveryman', 'collect_cash', 'provide_dm_earning'],
 
         // Orders.
         'admin.order.*' => ['order'],

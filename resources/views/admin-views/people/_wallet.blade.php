@@ -1,4 +1,4 @@
-<div class="as-two">
+<div class="as-two pe-first">
     <div class="as-side">
         <section class="wh-card wm-list"><h2>{{ __('admin.wallet_moves') }}</h2>
             @if ($money->isEmpty())<p class="wm-none">{{ __('admin.move_none') }}</p>@else @include('admin-views.people._moves', ['list' => $money, 'of' => 'money'])@endif

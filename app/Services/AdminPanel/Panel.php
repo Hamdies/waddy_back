@@ -18,7 +18,6 @@ class Panel
 {
     public const RESOURCES = [
         'orders' => Resources\OrdersResource::class,
-        'couriers' => Resources\CouriersResource::class,
         'zones' => Resources\ZonesResource::class,
         'promotions' => Resources\PromotionsResource::class,
         'admins' => Resources\AdminsResource::class,

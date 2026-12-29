@@ -376,27 +376,10 @@ $countryCode= strtolower($country?$country->value:'auto');
         });
     }
 
-
-
-    function dmConversationView() {
-        let conversation_id = getUrlParameter('conversation');
-        let user_id = getUrlParameter('user');
-        let url= '{{url('/')}}/admin/users/delivery-man/message/'+conversation_id+'/' + user_id;
-        $.ajax({
-            url: url,
-            success: function(data) {
-                $('#dm-view-conversation').html(data.view);
-            }
-        })
-    }
-
     // The frame looks at once, and says what is new.
     messaging.onMessage(() => window.dispatchEvent(new Event('wd-counts')));
 
     startFCM();
-    if(getUrlParameter('conversation')){
-        dmConversationView();
-    }
 
 
     $(document).on('click', '.call-demo', function () {

@@ -35,6 +35,7 @@ class Frame
             'refunds' => $of('orders', 'refundreq'),
             'transfers' => $can('admin.orders.transfers', fn () => Order::StoreOrder()->whereHas('offline_payments', fn ($q) => $q->where('status', 'pending'))->count()),
             'applications' => $can('admin.stores.applications', fn () => StoreDesk::applications('waiting')->count()),
+            'joining' => $can('admin.people.riders.applications', fn () => RiderDesk::applications('waiting')->count()),
             'papers' => $can('admin.stores.papers', fn () => PaperDesk::waiting()->count()),
             'approvals' => $can('admin.products.approvals', fn () => ApprovalDesk::waiting()->count()),
             'support' => $can('admin.message.list', fn () => SupportInbox::waiting()->count()),
@@ -59,7 +60,7 @@ class Frame
             ...self::orders($number, $phone, $words),
             ...self::people('admin.stores.show', Store::withoutGlobalScope('translate')->with('module'), 'store', $phone, $words, ['name'], fn ($store) => [$store->name, $store->module?->module_name]),
             ...self::people('admin.people.customer', User::query(), 'customer', $phone, $words, ['f_name', 'l_name'], fn ($user) => [trim("$user->f_name $user->l_name"), $user->phone]),
-            ...self::people('admin.users.delivery-man.preview', DeliveryMan::query()->where('type', 'zone_wise'), 'rider', $phone, $words, ['f_name', 'l_name'], fn ($rider) => [trim("$rider->f_name $rider->l_name"), $rider->phone]),
+            ...self::people('admin.people.rider', DeliveryMan::query()->whereNull('store_id'), 'rider', $phone, $words, ['f_name', 'l_name'], fn ($rider) => [trim("$rider->f_name $rider->l_name"), $rider->phone]),
             ...($words ? self::people('admin.products.open', Item::withoutGlobalScope(StoreScope::class)->withoutGlobalScope('translate')->with(['store' => fn ($q) => $q->withoutGlobalScopes()]), 'product', null, $words, ['name'], fn ($item) => [$item->name, $item->store?->name]) : []),
         ];
     }

@@ -49,7 +49,8 @@ class AdminMenu
         'push' => 'notification إشعار إشعارات',
         'customers_all' => 'client account wallet block user حظر حساب مستخدم محفظة رصيد',
         'wallet_report' => 'balance add money credit fund transactions رصيد إضافة حركة حركات المحفظة',
-        'riders_all' => 'courier driver delivery man سائق',
+        'riders_all' => 'courier driver delivery man rating cash block سائق سائقين حظر نقدية',
+        'vehicles' => 'bike motorcycle car distance extra fee دراجة موتوسيكل سيارة مسافة',
         'stores_all' => 'restaurant vendor merchant commission hours owner password مطعم مطاعم عمولة مواعيد كلمة السر',
         'papers' => 'licence tax card register expiry verification bank رخصة بطاقة ضريبية سجل تجاري انتهاء',
         'categories' => 'sub category main picture featured order upload import export bulk تصنيف فرعي رئيسي صورة مميز ترتيب رفع',
@@ -137,15 +138,15 @@ class AdminMenu
                 ['~customers_quiet', 'admin.people.customers', ['show' => 'quiet']],
                 ['~customers_blocked', 'admin.people.customers', ['show' => 'blocked']],
                 ['subscribers_mail', 'admin.people.emails'],
-                ['people_numbers', 'admin.users.dashboard'],
             ],
             'riders' => [
-                ['riders_all', 'panel:couriers'],
-                ['riders_list', 'admin.users.delivery-man.list'],
-                ['riders_new', 'admin.users.delivery-man.new'],
-                ['rider_add', 'admin.users.delivery-man.add'],
-                ['rider_reviews', 'admin.users.delivery-man.reviews.list'],
-                ['vehicles', 'admin.users.delivery-man.vehicle.list'],
+                ['riders_all', 'admin.people.riders'],
+                ['~riders_on', 'admin.people.riders', ['show' => 'on']],
+                ['~riders_blocked', 'admin.people.riders', ['show' => 'blocked']],
+                ['riders_new', 'admin.people.riders.applications'],
+                ['rider_add', 'admin.people.riders.new'],
+                ['rider_reviews', 'admin.people.riders.reviews'],
+                ['vehicles', 'admin.people.riders.vehicles'],
             ],
             'support' => [
                 ['chats', 'admin.message.list'],
@@ -306,7 +307,7 @@ class AdminMenu
         'admin.brand.*' => 'products.units', 'admin.common-condition.*' => 'products.units',
         'admin.users.cashback.*' => 'grow.coupons', 'admin.users.customer.xp.*' => 'grow.xp', 'admin.users.customer.scratch.*' => 'grow.xp',
         'admin.users.custom-role.*' => 'settings.team', 'admin.users.employee.*' => 'settings.team',
-        'admin.users.delivery-man.*' => 'people.riders', 'admin.message.*' => 'people.support',
+        'admin.people.rider*' => 'people.riders', 'admin.message.*' => 'people.support',
         'admin.people.wallets' => 'people.wallets', 'admin.people.bonuses*' => 'people.wallets', 'admin.people.messages*' => 'people.support', 'admin.people.*' => 'people.customers',
         'admin.users.*' => 'people.customers', 'admin.customer.*' => 'people.customers',
         'admin.coupon.*' => 'grow.coupons', 'admin.banner.*' => 'grow.banners', 'admin.promotional-banner.*' => 'grow.banners',
@@ -324,7 +325,7 @@ class AdminMenu
     /** Tabs and entries that show how many things wait for somebody: tab => its count in Frame::counts(). */
     public const COUNTED = [
         'orders.refunds' => 'refunds', 'orders.transfers' => 'transfers', 'stores.applications' => 'applications', 'stores.papers' => 'papers',
-        'products.approvals' => 'approvals', 'people.support' => 'support', 'money.payouts' => 'payouts',
+        'products.approvals' => 'approvals', 'people.support' => 'support', 'people.riders' => 'joining', 'money.payouts' => 'payouts',
     ];
 
     /** @return array<string, array{key: string, url: string, active: bool, tabs: array}> */

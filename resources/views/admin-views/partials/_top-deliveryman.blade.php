@@ -8,7 +8,7 @@
     @else
         @php($zone_name = translate('messages.all'))
     @endif
-    <a href="{{ route('admin.users.delivery-man.list') }}"
+    <a href="{{ route('admin.people.riders') }}"
         class="fz-12px font-medium text-006AE5">{{ translate('view_all') }}</a>
 </div>
 
@@ -17,7 +17,7 @@
     @if (count($top_deliveryman) > 0)
         <div class="top--selling">
             @foreach ($top_deliveryman as $key => $item)
-                <a class="grid--card" href="{{ route('admin.users.delivery-man.preview', [$item['id']]) }}">
+                <a class="grid--card" href="{{ route('admin.people.rider', [$item['id']]) }}">
                     <img class="onerror-image" data-onerror-image="{{ asset('public/assets/admin/img/admin.png') }}"
                         src="{{ $item['image_full_url'] ?? asset('public/assets/admin/img/admin.png') }}"
                         alt="{{ $item['f_name'] }}">

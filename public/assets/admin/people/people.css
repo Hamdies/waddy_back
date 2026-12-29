@@ -9,3 +9,13 @@
 .pe-many { color: var(--wd-light); font-weight: 600; }
 .pe-off { margin: 14px 0 10px; color: var(--wd-light); } .pe .as-stack > h2, .pe h2 + .as-stack { margin-top: 12px; }
 @media (max-width: 760px) { .pe-moves td:first-child > span { text-align: start; align-items: flex-start; } }
+
+/* Riders */
+.pe-sub { display: block; color: var(--wd-light); font-weight: 500; }
+.pe-papers { margin: 12px 0 4px; display: flex; flex-wrap: wrap; gap: 10px; } .pe-papers a { width: 132px; aspect-ratio: 8 / 5; overflow: hidden; border-radius: 14px; background: var(--wd-soft); } .pe-papers img { width: 100%; height: 100%; object-fit: cover; }
+.pe-shots { margin: 6px 0 14px; display: grid; grid-template-columns: 5fr 8fr 8fr; gap: 12px; align-items: start; } .pe-shots .wg-file { min-height: 0; } .pe .wg-seg { margin-bottom: 14px; }
+@media (max-width: 760px) { .pe-shots { grid-template-columns: 1fr 1fr; } .pe-shots .wg-file:first-child { grid-column: 1 / -1; width: 150px; } }
+@media (max-width: 1099px) { .pe-first > .as-side:last-child { order: -1; } }
+@media (max-width: 760px) { .pe .ao-tips .ao-tip p span { display: block; } }
+.pe-riders td:first-child { min-width: 190px; } .pe-riders th { white-space: normal; }
+@media (min-width: 761px) and (max-width: 1099px) { .pe-riders :is(th, td):is(:nth-child(4), :nth-child(5)) { display: none; } .pe .wm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
