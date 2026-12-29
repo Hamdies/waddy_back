@@ -190,38 +190,6 @@ class ItemController extends Controller
         ]);
     }
 
-    public function get_items_flashsale(Request $request)
-    {
-        $items = Item::withoutGlobalScope(StoreScope::class)->with('store')->active()
-            ->when($request->zone_id, function ($q) use ($request) {
-                $q->whereHas('store', function ($query) use ($request) {
-                    $query->where('zone_id', $request->zone_id);
-                });
-            })
-            ->when($request->module_id, function ($q) use ($request) {
-                $q->where('module_id', $request->module_id);
-            })->whereDoesntHave('flashSaleItems.flashSale', function ($query) {
-                $now = now();
-                $query->where('start_date', '<=', $now)
-                    ->where('end_date', '>=', $now);
-            })->get();
-        $res = '';
-        if (count($items) > 0 && !$request->data) {
-            $res = '<option value="' . 0 . '" disabled selected>---Select---</option>';
-        }
-
-        foreach ($items as $row) {
-            $res .= '<option value="' . $row->id . '" ';
-            if ($request->data) {
-                $res .= in_array($row->id, $request->data) ? 'selected ' : '';
-            }
-            $res .= '>' . $row->name . ' (' . $row->store?->name . ')' . '</option>';
-        }
-        return response()->json([
-            'options' => $res,
-        ]);
-    }
-
     public function food_variation_generator(Request $request)
     {
         $validator = Validator::make($request->all(), [

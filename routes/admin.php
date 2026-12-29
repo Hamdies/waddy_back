@@ -290,7 +290,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         }
 
         // Offers (AD-7): each page has its own right.
-        Route::group(['prefix' => 'grow', 'as' => 'grow.', 'where' => ['coupon' => '[0-9]+', 'offer' => '[0-9]+', 'banner' => '[0-9]+']], function () {
+        Route::group(['prefix' => 'grow', 'as' => 'grow.', 'where' => ['coupon' => '[0-9]+', 'offer' => '[0-9]+', 'banner' => '[0-9]+', 'campaign' => '[0-9]+', 'store' => '[0-9]+', 'product' => '[0-9]+', 'sale' => '[0-9]+', 'row' => '[0-9]+', 'ad' => '[0-9]+', 'note' => '[0-9]+']], function () {
             Route::get('pick/{what}', 'GrowPickController')->name('pick');
             Route::group(['prefix' => 'coupons', 'middleware' => 'module:coupon'], function () {
                 Route::get('/', 'CouponDeskController@index')->name('coupons');
@@ -315,9 +315,48 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::post('{banner}/turn', 'BannerDeskController@turn')->name('banners.turn');
                 Route::delete('{banner}', 'BannerDeskController@drop')->name('banners.drop');
             });
+            Route::group(['middleware' => 'module:campaign'], function () {
+                Route::get('campaigns', 'CampaignDeskController@index')->name('campaigns');
+                Route::post('campaigns', 'CampaignDeskController@save')->name('campaigns.add');
+                Route::post('campaigns/{campaign}', 'CampaignDeskController@save')->name('campaigns.save');
+                Route::post('campaigns/{campaign}/turn', 'CampaignDeskController@turn')->name('campaigns.turn');
+                Route::delete('campaigns/{campaign}', 'CampaignDeskController@drop')->name('campaigns.drop');
+                Route::post('campaigns/{campaign}/stores', 'CampaignDeskController@join')->name('campaigns.join');
+                Route::post('campaigns/{campaign}/stores/{store}', 'CampaignDeskController@answer')->name('campaigns.answer');
+                Route::post('campaign-products/{product}/turn', 'CampaignDeskController@turnProduct')->name('campaigns.product.turn');
+                Route::delete('campaign-products/{product}', 'CampaignDeskController@dropProduct')->name('campaigns.product.drop');
+                Route::get('sales', 'SaleDeskController@index')->name('sales');
+                Route::post('sales', 'SaleDeskController@save')->name('sales.add');
+                Route::get('sales/{sale}', 'SaleDeskController@show')->name('sales.show');
+                Route::post('sales/{sale}', 'SaleDeskController@save')->name('sales.save');
+                Route::post('sales/{sale}/turn', 'SaleDeskController@turn')->name('sales.turn');
+                Route::delete('sales/{sale}', 'SaleDeskController@drop')->name('sales.drop');
+                Route::post('sales/{sale}/products', 'SaleDeskController@saveItem')->name('sales.item.add');
+                Route::post('sales/{sale}/products/{row}', 'SaleDeskController@saveItem')->name('sales.item.save');
+                Route::post('sales/{sale}/products/{row}/turn', 'SaleDeskController@turnItem')->name('sales.item.turn');
+                Route::delete('sales/{sale}/products/{row}', 'SaleDeskController@dropItem')->name('sales.item.drop');
+            });
+            Route::group(['prefix' => 'ads', 'middleware' => 'module:advertisement'], function () {
+                Route::get('/', 'AdDeskController@index')->name('ads');
+                Route::post('/', 'AdDeskController@save')->name('ads.add');
+                Route::post('{ad}', 'AdDeskController@save')->name('ads.save');
+                Route::post('{ad}/decide', 'AdDeskController@decide')->name('ads.decide');
+                Route::post('{ad}/paid', 'AdDeskController@paid')->name('ads.paid');
+                Route::delete('{ad}', 'AdDeskController@drop')->name('ads.drop');
+            });
+            Route::group(['prefix' => 'push', 'middleware' => 'module:notification'], function () {
+                Route::get('/', 'PushDeskController@index')->name('push');
+                Route::post('/', 'PushDeskController@send')->name('push.send');
+                Route::post('{note}/turn', 'PushDeskController@turn')->name('push.turn');
+                Route::delete('{note}', 'PushDeskController@drop')->name('push.drop');
+            });
         });
         foreach (['coupon' => 'coupons', 'coupon/edit/{id}' => 'coupons', 'coupon/view/{id}' => 'coupons', 'panel/promotions' => 'coupons', 'users/cashback' => 'cashback', 'users/cashback/edit/{id}' => 'cashback',
-            'banner' => 'banners', 'banner/edit/{id}' => 'banners', 'promotional-banner/{any}/{id?}' => 'banners'] as $before => $now) {
+            'banner' => 'banners', 'banner/edit/{id}' => 'banners', 'promotional-banner/{any}/{id?}' => 'banners',
+            'campaign/{type}/list' => 'campaigns', 'campaign/{type}/add-new' => 'campaigns', 'campaign/{type}/edit/{id}' => 'campaigns', 'campaign/{type}/view/{id}' => 'campaigns',
+            'flash-sale/add-new' => 'sales', 'flash-sale/edit/{id}' => 'sales', 'flash-sale/add-product/{sale}' => 'sales/{sale}',
+            'advertisement' => 'ads', 'advertisement/requests' => 'ads?show=waiting', 'advertisement/create' => 'ads?add=1', 'advertisement/details/{id}' => 'ads', 'advertisement/{id}/edit' => 'ads', 'advertisement/copy-advertisement/{id}' => 'ads',
+            'notification/add-new' => 'push', 'notification' => 'push', 'notification/edit/{id}' => 'push', 'notification/update/{id}' => 'push'] as $before => $now) {
             Route::redirect($before, "/admin/grow/$now")->name('moved.' . md5($before));
         }
 
@@ -387,7 +426,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             //ajax request
             Route::get('get-categories', 'ItemController@get_categories')->name('get-categories');
             Route::get('get-items', 'ItemController@get_items')->name('getitems');
-            Route::get('get-items-flashsale', 'ItemController@get_items_flashsale')->name('getitems-flashsale');
             Route::post('food-variation-generate', 'ItemController@food_variation_generator')->name('food-variation-generate');
             Route::post('variation-generate', 'ItemController@variation_generator')->name('variation-generate');
 
@@ -414,40 +452,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::post('{id}/files/{file}/rerun', 'StoreFeedController@rerun')->whereNumber(['id', 'file'])->name('rerun');
                 Route::post('{id}/products/{product}', 'StoreFeedController@match')->whereNumber(['id', 'product'])->name('match');
             });
-        });
-
-        Route::group(['prefix' => 'campaign', 'as' => 'campaign.', 'middleware' => ['module:campaign']], function () {
-            Route::get('{type}/add-new', 'CampaignController@index')->name('add-new');
-            Route::post('store/basic', 'CampaignController@storeBasic')->name('store-basic');
-            Route::post('store/item', 'CampaignController@storeItem')->name('store-item');
-            Route::get('{type}/edit/{campaign}', 'CampaignController@edit')->name('edit');
-            Route::get('{type}/view/{campaign}', 'CampaignController@view')->name('view');
-            Route::post('basic/update/{campaign}', 'CampaignController@update')->name('update-basic');
-            Route::post('item/update/{campaign}', 'CampaignController@updateItem')->name('update-item');
-            Route::get('remove-store/{campaign}/{store}', 'CampaignController@remove_store')->name('remove-store');
-            Route::post('add-store/{campaign}', 'CampaignController@addstore')->name('addstore');
-            Route::get('{type}/list', 'CampaignController@list')->name('list');
-            Route::get('status/{type}/{id}/{status}', 'CampaignController@status')->name('status');
-            Route::delete('delete/{campaign}', 'CampaignController@delete')->name('delete');
-            Route::delete('item/delete/{campaign}', 'CampaignController@delete_item')->name('delete-item');
-            Route::get('store-confirmation/{campaign}/{id}/{status}', 'CampaignController@store_confirmation')->name('store_confirmation');
-            Route::get('basic-campaign-export', 'CampaignController@basic_campaign_export')->name('basic_campaign_export');
-            Route::get('item-campaign-export', 'CampaignController@item_campaign_export')->name('item_campaign_export');
-
-        });
-
-
-        Route::group(['prefix' => 'flash-sale', 'as' => 'flash-sale.'], function () {
-            Route::get('add-new', 'FlashSaleController@index')->name('add-new');
-            Route::post('store', 'FlashSaleController@store')->name('store');
-            Route::get('edit/{id}', 'FlashSaleController@edit')->name('edit');
-            Route::post('update/{id}', 'FlashSaleController@update')->name('update');
-            Route::get('publish/{id}/{publish}', 'FlashSaleController@publish')->name('publish');
-            Route::delete('delete/{id}', 'FlashSaleController@delete')->name('delete');
-            Route::get('add-product/{id}', 'FlashSaleController@add_product')->name('add-product');
-            Route::post('store-product', 'FlashSaleController@store_product')->name('store-product');
-            Route::delete('delete-product/{id}', 'FlashSaleController@delete_product')->name('delete-product');
-            Route::get('status/{id}/{status}', 'FlashSaleController@status_product')->name('status-product');
         });
 
         Route::group(['prefix' => 'message', 'as' => 'message.'], function () {

@@ -941,7 +941,10 @@ class VendorController extends Controller
             ]);
         }
         $store = $request['vendor']->stores[0];
-        $campaign->stores()->attach($store);
+        // A refused store stays refused, and asking twice asks once.
+        if (!$campaign->stores()->withoutGlobalScopes()->where('stores.id', $store->id)->exists()) {
+            $campaign->stores()->attach($store->id, ['campaign_status' => 'pending']);
+        }
         $campaign->save();
         try
         {

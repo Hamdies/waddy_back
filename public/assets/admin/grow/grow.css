@@ -18,3 +18,18 @@
 @media (min-width: 1241px) { .gr .wm-table .wg-acts { flex-wrap: nowrap; } .gr-for { max-width: 230px; } }
 @media (min-width: 761px) and (max-width: 1240px) { .gr-coupons .gr-for { min-width: 148px; } .gr .wm-table .wg-acts { display: grid; grid-template-columns: auto auto; justify-content: end; gap: 0 12px; } .gr .wm-table .wg-acts > .wp-switch { grid-column: 1 / -1; justify-self: end; } }
 .gr .wg-top a { color: var(--wd-teal); font-weight: 700; }
+/* Campaigns, flash sales, ads and notifications */
+.gr-tags .wm-state { font-size: 13px; } .gr-tags .wm-state[data-state] { background: none; padding-inline: 0; } .gr-tags time { padding: 4px 0; color: var(--wd-light); font-size: 13px; }
+.gr-in { border-block: 1px solid var(--wd-line); } .gr-in summary { min-height: 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--wd-teal); font-weight: 700; cursor: pointer; list-style: none; } .gr-in summary::-webkit-details-marker { display: none; }
+.gr-in summary::before { content: "+"; width: 14px; font-size: 20px; text-align: center; } .gr-in[open] summary::before { content: "−"; } .gr-in summary b { padding: 2px 10px; border-radius: 10px; background: #FFF1D6; color: var(--wd-amber-ink); font-size: 13px; }
+.gr-in ul { margin: 0 0 8px; padding: 0; list-style: none; } .gr-in li { min-height: 52px; padding: 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; } .gr-in li + li { border-top: 1px solid var(--wd-line); }
+.gr-in li > div:first-child { min-width: 0; overflow-wrap: anywhere; } .gr-in small { display: block; color: var(--wd-light); font-size: 13px; } .gr-in .wg-acts { flex: none; width: auto; flex-wrap: nowrap; }
+.gr-on { display: inline-flex; align-items: center; gap: 10px; } .gr-on b { font-weight: 700; } .gr-sale { gap: 4px 18px; align-items: center; } .gr s { color: var(--wd-light); } .gr small.wp-bad { color: var(--wd-red); font-weight: 600; }
+.gr-notes { margin: 16px 0 0; padding: 0; display: grid; gap: 12px; list-style: none; } .gr-notes > li { display: flex; align-items: center; gap: 16px; } .gr-notes img { flex: none; object-fit: cover; border-radius: 14px; }
+.gr-notes li > div:nth-last-child(2) { flex: 1; min-width: 0; display: grid; gap: 4px; overflow-wrap: anywhere; } .gr-notes h2, .gr-notes p { margin: 0; } .gr-notes .wg-acts { flex: none; }
+.gr-phone { padding: 14px; display: grid; gap: 8px; border-radius: 16px; background: var(--wd-soft); } .gr-phone > small { color: var(--wd-mid); font-size: 13px; font-weight: 700; } .gr-phone > div { padding: 12px; display: flex; gap: 12px; border-radius: 16px; background: #fff; box-shadow: 0 4px 14px rgba(8, 55, 52, .1); }
+.gr-phone i { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: var(--wd-teal); color: #fff; } .gr-phone p { min-width: 0; margin: 0; } .gr-phone :is(b, span) { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; } .gr-phone b { -webkit-line-clamp: 1; }
+@media (max-width: 760px) { .gr-notes > li { flex-wrap: wrap; } .gr-notes li > div:nth-last-child(2) { flex: 1 1 60%; } }
+@media (max-width: 420px) { .gr-in li { flex-wrap: wrap; padding: 8px 0; } }
+.gr-back { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; } .gr-back::before { content: "←"; } [dir=rtl] .gr-back::before { content: "→"; }
+.gr-name { min-height: 44px; display: inline-flex; align-items: center; color: var(--wd-teal); } .gr .wg-acts a.wp-link { display: inline-flex; align-items: center; } .gr-notes > li.wh-card { margin: 0; } .ao-head .gr-tags { margin-top: 10px; } .gr-sale + .wh-card { margin-top: 10px; }

@@ -710,7 +710,7 @@
                                                                 </div>
                                                             @else
                                                                 <a class="avatar avatar-xl mr-3"
-                                                                    href="{{ route('admin.campaign.view', ['item', $detail->campaign['id']]) }}">
+                                                                    href="{{ route('admin.grow.campaigns') }}">
                                                                     <img class="img-fluid rounded onerror-image"
                                                                         src="{{ $campaign?->image_full_url ?? asset('public/assets/admin/img/900x400/img1.jpg') }}"
                                                                         data-onerror-image="{{ asset('public/assets/admin/img/160x160/img2.jpg') }}"

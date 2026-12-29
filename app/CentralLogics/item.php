@@ -1174,14 +1174,14 @@ class ProductLogic
 
     public static function update_flash_stock($item, $quantity)
     {
-        $item = FlashSaleItem::Active()->whereHas('flashSale', function ($query) {
+        $item = FlashSaleItem::Active()->available()->whereHas('flashSale', function ($query) {
             $query->Active()->Running();
         })
         ->where(['item_id' => $item->id])->first();
         if($item){
 
             $item->sold = $item->sold + $quantity;
-            $item->available_stock = $item->stock - $item->sold;
+            $item->available_stock = max(0, $item->stock - $item->sold);
         }
         return $item;
     }

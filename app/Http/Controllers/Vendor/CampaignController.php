@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Vendor;
 use App\Models\Campaign;
 use App\Models\ItemCampaign;
 use Illuminate\Http\JsonResponse;
+use App\CentralLogics\BannerLogic;
 use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
 use App\Models\Admin;
@@ -36,6 +37,7 @@ class CampaignController extends Controller
     {
         // A refused store cannot leave to ask again.
         $this->running($id)->stores()->wherePivotIn('campaign_status', ['pending', 'confirmed'])->detach(Helpers::get_store_id());
+        BannerLogic::changed();
 
         return response()->json(['message' => __('panel.campaign_left')]);
     }

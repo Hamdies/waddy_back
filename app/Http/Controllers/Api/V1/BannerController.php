@@ -29,7 +29,7 @@ class BannerController extends Controller
         {
             $moduleData = config('module.current_module_data');
             $moduleId = isset($moduleData['id']) ? $moduleData['id'] : 'default';
-            $cacheKey = 'campaigns_' . md5($zone_id . '_' . $moduleId);
+            $cacheKey = BannerLogic::cacheKey('campaigns', $zone_id, $moduleId);
             $campaigns = Cache::remember($cacheKey, now()->addMinutes(20), function() use ($zone_id) {
                 return Campaign::whereHas('module.zones', function($query) use($zone_id) {
                     $query->whereIn('zones.id', json_decode($zone_id, true));
@@ -38,7 +38,7 @@ class BannerController extends Controller
                         $query->module(config('module.current_module_data')['id']);
                         if (!config('module.current_module_data')['all_zone_service']) {
                             $query->whereHas('stores', function($q) use($zone_id) {
-                                $q->whereIn('zone_id', json_decode($zone_id, true));
+                                $q->where('campaign_store.campaign_status', 'confirmed')->whereIn('zone_id', json_decode($zone_id, true));
                             });
                         }
                     })

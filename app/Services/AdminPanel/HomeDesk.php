@@ -63,6 +63,8 @@ class HomeDesk
             AdminAccess::can('admin.stores.show') ? $this->angry() : null,
             AdminAccess::can('admin.products.approvals') ? $this->approvals() : null,
             AdminAccess::can('admin.money.payouts') ? $this->payouts() : null,
+            AdminAccess::can('admin.grow.ads') ? $this->ads() : null,
+            AdminAccess::can('admin.grow.campaigns') ? $this->joins() : null,
         ]));
     }
 
@@ -255,6 +257,22 @@ class HomeDesk
     public static function askedKey(int $store): string
     {
         return "home-paper-asked:$store";
+    }
+
+    private function ads(): ?array
+    {
+        $waiting = PromoDesk::ads('waiting')->with('store')->orderBy('id');
+        $count = (clone $waiting)->count();
+
+        return $count ? self::line('ads', 'grow', '', __('admin.need_ads', ['count' => $count]), self::names($waiting->limit(self::NAMED)->get()->pluck('store.name'), $count),
+            ['text' => __('admin.need_check'), 'url' => route('admin.grow.ads', ['show' => 'waiting'])]) : null;
+    }
+
+    private function joins(): ?array
+    {
+        $count = PromoDesk::asked();
+
+        return $count ? self::line('joins', 'grow', '', __('admin.need_joins', ['count' => $count]), __('admin.need_joins_about'), ['text' => __('admin.need_check'), 'url' => route('admin.grow.campaigns')]) : null;
     }
 
     private function approvals(): ?array

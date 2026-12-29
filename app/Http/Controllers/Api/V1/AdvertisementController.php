@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers\Api\V1;
 
+use App\CentralLogics\BannerLogic;
 use App\Models\Advertisement;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
@@ -13,10 +14,7 @@ class AdvertisementController extends Controller
         $zone_ids= $request->header('zoneId');
         $zone_ids=  json_decode($zone_ids, true)?? [];
 
-        $cacheKey = 'advertisement_' . md5(implode('_', [
-                json_encode($zone_ids),
-                config('module.current_module_data')['id'] ?? 'default'
-            ]));
+        $cacheKey = BannerLogic::cacheKey('ads', json_encode($zone_ids), config('module.current_module_data')['id'] ?? 'default');
 
         $Advertisement = Cache::remember($cacheKey, now()->addMinutes(20), function () use ($zone_ids) {
             $Advertisement = Advertisement::valid()

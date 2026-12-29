@@ -43,6 +43,8 @@ class EventServiceProvider extends ServiceProvider
         Order::observe(OrderObserver::class);
         BusinessSetting::observe(BusinessSettingObserver::class);
         Banner::observe(BannerObserver::class);
+        \App\Models\Campaign::observe(\App\Observers\AppPictureObserver::class);
+        \App\Models\Advertisement::observe(\App\Observers\AppPictureObserver::class);
         DataSetting::observe(DataSettingObserver::class);
         Module::observe(ModuleObserver::class);
         Review::observe(ReviewObserver::class);

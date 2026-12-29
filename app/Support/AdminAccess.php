@@ -34,7 +34,6 @@ class AdminAccess
         'admin.frame.*' => self::ANYONE, // each part checks its own permission
         'admin.store.get-stores' => self::ANYONE,
         'admin.store.get_addons' => self::ANYONE,
-        'admin.category.get-all' => self::ANYONE,
         'admin.brand.get-all' => self::ANYONE,
         'admin.common-condition.get-all' => self::ANYONE,
         'admin.business-settings.module.show' => self::ANYONE,
@@ -53,7 +52,6 @@ class AdminAccess
         'admin.reviews.*' => ['item', 'customer_management'],
         'admin.item.variant-price' => ['item', 'order', 'pos'],
         'admin.pos.variant_price' => ['pos', 'item', 'order'],
-        'admin.flash-sale.*' => ['campaign'],
         'admin.grow.pick' => ['coupon', 'cashback', 'banner', 'campaign', 'notification', 'advertisement'], // customers for fewer: GrowPickController
         'admin.brand.*' => ['item'],
         'admin.common-condition.*' => ['item'],
@@ -61,7 +59,6 @@ class AdminAccess
         // Stores.
         'admin.get_all_stores' => ['store'],
         'admin.stores.*' => ['store'],
-        'admin.store.get-store-ratings' => ['advertisement', 'store'],
 
         // Waddy's own people.
         'admin.team.roles*' => ['custom_role'],
@@ -111,11 +108,10 @@ class AdminAccess
     private const CHANGES = [
         '*status*', '*.featured', '*.toggle-*', '*.priority', '*.application', '*.earning',
         'admin.maintenance-mode', 'admin.ramadan-mode', 'admin.landing-page',
-        'admin.campaign.remove-store', 'admin.campaign.store_confirmation', 'admin.flash-sale.publish',
         'admin.store.recommended_store_add', 'admin.store.shuffle_recommended_store',
         'admin.order.offline_payment', 'admin.order.add-delivery-man', 'admin.order.remove-proof-image', 'admin.order.update',
         'admin.refund.refund_mode', 'admin.business-settings.language.delete', 'admin.business-settings.language.auto*translate*',
-        'admin.advertisement.paidStatus', 'admin.advertisement.updateDate', 'admin.business-settings.subscriptionackage.trialStatus',
+        'admin.business-settings.subscriptionackage.trialStatus',
         'admin.business-settings.zone.digital-payment', 'admin.business-settings.zone.cash-on-delivery', 'admin.business-settings.zone.offline-payment',
         'admin.places.regenerate-redeem-token', 'taxvat.systemTaxVatVendorStatus',
     ];

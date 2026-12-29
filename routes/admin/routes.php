@@ -4,17 +4,12 @@ use App\Enums\ViewPaths\Admin\Zone;
 use App\Enums\ViewPaths\Admin\Brand;
 use App\Enums\ViewPaths\Admin\Module;
 use Illuminate\Support\Facades\Route;
-use App\Enums\ViewPaths\Admin\Notification;
 use App\Enums\ViewPaths\Admin\CommonCondition;
-use App\Http\Controllers\Admin\VendorController;
 use App\Http\Controllers\Admin\Zone\ZoneController;
 use App\Http\Controllers\Admin\Zone\ZoneRequestAdminController;
 use App\Http\Controllers\Admin\Item\BrandController;
-use App\Http\Controllers\Admin\Item\CategoryController;
 use App\Http\Controllers\Admin\Module\ModuleController;
 use App\Http\Controllers\Admin\Item\CommonConditionController;
-use App\Http\Controllers\Admin\Promotion\AdvertisementController;
-use App\Http\Controllers\Admin\Notification\NotificationController;
 use App\Http\Controllers\Admin\Subscription\SubscriptionController;
 use App\Http\Controllers\Admin\SurgePriceController;
 
@@ -25,20 +20,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
     Route::group(['middleware' => ['admin', 'current-module']], function () {
 
-
-        Route::get('store/get-store-ratings', [VendorController::class,'get_store_ratings'])->name('store.get-store-ratings');
-        // Names for the choices in campaigns; the list itself is at lists/categories.
-        Route::get('category/get-all', [CategoryController::class, 'getNameList'])->name('category.get-all');
-
-        Route::group(['prefix' => 'notification', 'as' => 'notification.', 'middleware' => ['module:notification']], function () {
-            Route::get(Notification::INDEX[URI], [NotificationController::class, 'index'])->name('add-new');
-            Route::post(Notification::ADD[URI], [NotificationController::class, 'add'])->name('store');
-            Route::get(Notification::UPDATE[URI].'/{id}', [NotificationController::class, 'getUpdateView'])->name('edit');
-            Route::post(Notification::UPDATE[URI].'/{id}', [NotificationController::class, 'update'])->name('update');
-            Route::delete(Notification::DELETE[URI].'/{id}', [NotificationController::class, 'delete'])->name('delete');
-            Route::get(Notification::STATUS[URI].'/{id}/{status}', [NotificationController::class,'updateStatus'])->name('status');
-            Route::get(Notification::EXPORT[URI], [NotificationController::class, 'exportList'])->name('export');
-        });
 
         Route::group(['prefix' => 'common-condition', 'as' => 'common-condition.'], function () {
             Route::get(CommonCondition::DROPDOWN[URI], [CommonConditionController::class, 'getDropdownList'])->name('get-all');
@@ -59,27 +40,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get(Brand::STATUS[URI].'/{id}/{status}', [BrandController::class,'updateStatus'])->name('status');
             Route::post('module-upadte', [BrandController::class,'moduleUpadte'])->name('moduleUpadte');
             Route::get('get-brand-data', [BrandController::class,'getBrandData'])->name('getBrandData');
-        });
-
-
-        Route::group([ 'prefix' => 'advertisement', 'as' => 'advertisement.' ,'middleware' => ['module:advertisement']], function () {
-
-            Route::get('/', [AdvertisementController::class,'index'])->name('index');
-            Route::get('create/', [AdvertisementController::class,'create'])->name('create');
-            Route::get('details/{advertisement}', [AdvertisementController::class,'show'])->name('show');
-            Route::get('{advertisement}/edit', [AdvertisementController::class,'edit'])->name('edit');
-            Route::post('store', [AdvertisementController::class,'store'])->name('store');
-            Route::put('update/{advertisement}', [AdvertisementController::class,'update'])->name('update');
-            Route::delete('delete/{id}', [AdvertisementController::class,'destroy'])->name('destroy');
-
-            Route::get('/status', [AdvertisementController::class,'status'])->name('status');
-            Route::get('/paidStatus', [AdvertisementController::class,'paidStatus'])->name('paidStatus');
-            Route::get('/priority', [AdvertisementController::class,'priority'])->name('priority');
-            Route::get('/requests', [AdvertisementController::class,'requestList'])->name('requestList');
-            Route::get('/copy-advertisement/{advertisement}', [AdvertisementController::class,'copyAdd'])->name('copyAdd');
-            Route::get('/updateDate/{advertisement}', [AdvertisementController::class,'updateDate'])->name('updateDate');
-            Route::post('/copy-add-post/{advertisement}', [AdvertisementController::class,'copyAddPost'])->name('copyAddPost');
-
         });
 
 

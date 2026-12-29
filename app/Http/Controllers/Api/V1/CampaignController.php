@@ -29,7 +29,7 @@ class CampaignController extends Controller
                 $query->module(config('module.current_module_data')['id']);
                 if(!config('module.current_module_data')['all_zone_service']) {
                     $query->whereHas('stores', function($q)use($zone_id){
-                        $q->whereIn('zone_id', json_decode($zone_id, true));
+                        $q->where('campaign_store.campaign_status', 'confirmed')->whereIn('zone_id', json_decode($zone_id, true));
                     });
                 }
             })

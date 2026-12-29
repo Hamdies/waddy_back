@@ -20,6 +20,7 @@ class AdminStoresTest extends VendorApiTestCase
 {
     /** Columns; the ones after | are amounts. */
     private const TABLES_TOO = [
+        'campaigns' => 'title status end_date', 'campaign_store' => 'campaign_id store_id campaign_status', 'advertisements' => 'store_id status start_date end_date',
         'orders' => 'store_id user_id is_guest order_status order_type payment_method payment_status module_id zone_id schedule_at scheduled delivery_man_id refund_requested delivery_address|order_amount delivery_charge dm_tips',
         'refunds' => 'order_id refund_status|refund_amount', 'store_documents' => 'store_id type status file file_disk number issued_by holder_name expires_at details note reviewed_by reviewed_at',
         'admins' => 'f_name l_name email phone password image role_id zone_id remember_token login_remember_token is_logged_in', 'admin_roles' => 'name modules status', 'currencies' => 'currency_code currency_symbol',

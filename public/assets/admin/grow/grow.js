@@ -125,6 +125,21 @@
         sync(form);
     }, true);
     document.addEventListener('change', ({ target }) => { if (target.form?.closest('.gr-window')) sync(target.form); });
+
+    // --------------------------------------------- how a notification will look
+
+    const phone = document.querySelector('form[data-phones]');
+    const look = () => {
+        const { who, zone } = phone.elements;
+        for (const part of phone.querySelectorAll('[data-note]')) part.textContent = phone.elements[part.dataset.note].value.trim() || part.dataset.empty;
+        phone.querySelector('[data-reached]').textContent = phone.dataset.reach.replace(':count', JSON.parse(phone.dataset.phones)[who.value][zone.value || 'all'] ?? 0);
+    };
+    if (phone) {
+        phone.addEventListener('input', look);
+        document.addEventListener('click', ({ target }) => { if (target.closest?.('[data-open=gr-push]')) look(); }, true);
+        look();
+    }
+
     // Opened by its address: the click came before this script listened.
     for (const dialog of document.querySelectorAll('.gr-window')) sync(dialog.querySelector('form'));
 })();

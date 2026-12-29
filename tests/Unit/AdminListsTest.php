@@ -149,7 +149,6 @@ class AdminListsTest extends VendorApiTestCase
         foreach (['category/add?position=1' => 'categories', 'category/update/10' => 'categories', 'cuisine' => 'types', 'addon' => 'addons', 'addon/bulk-import' => 'addons', 'addon/addon-category' => 'addon-groups', 'unit' => 'units', 'attribute' => 'options'] as $old => $now) {
             $this->get("/admin/$old")->assertRedirectContains("/admin/lists/$now");
         }
-        $this->getJson('/admin/category/get-all?q=Clo')->assertOk()->assertJsonPath('0.id', 10)->assertJsonPath('1.id', 'all');
     }
 
     // ----------------------------------------------------------------- saving

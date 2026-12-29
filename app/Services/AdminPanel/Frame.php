@@ -40,6 +40,8 @@ class Frame
             'approvals' => $can('admin.products.approvals', fn () => ApprovalDesk::waiting()->count()),
             'support' => $can('admin.message.list', fn () => SupportInbox::waiting()->count()),
             'said' => $can('admin.message.list', fn () => (int) SupportInbox::waiting()->max('last_message_id')),
+            'joins' => $can('admin.grow.campaigns', PromoDesk::asked(...)),
+            'ads' => $can('admin.grow.ads', fn () => PromoDesk::ads('waiting')->count()),
             'payouts' => $can('admin.money.payouts', fn () => PayoutDesk::total()['count']),
         ];
     }

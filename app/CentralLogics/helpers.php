@@ -245,7 +245,7 @@ class Helpers
         $data['is_campaign'] = ($store?->campaigns_count ?? 0) > 0 ? 1 : 0;
         $data['module_type'] = $module_type ?? 'N/A';
         $data['zone_id'] = $store?->zone_id;
-        $running_flash_sale = FlashSaleItem::Active()->whereHas('flashSale', function ($query) {
+        $running_flash_sale = FlashSaleItem::Active()->available()->whereHas('flashSale', function ($query) {
             $query->Active()->Running();
         })
             ->where(['item_id' => $data['id']])->first();
@@ -402,7 +402,7 @@ class Helpers
                 $item['zone_id'] = $item->store?->zone_id;
                 // Only items in the (cached) running-sale list can have one.
                 $running_flash_sale = in_array((int) $item['id'], self::runningFlashSaleItemIds(), true)
-                    ? FlashSaleItem::Active()->whereHas('flashSale', function ($query) {
+                    ? FlashSaleItem::Active()->available()->whereHas('flashSale', function ($query) {
                         $query->Active()->Running();
                     })->where(['item_id' => $item['id']])->first()
                     : null;
@@ -500,7 +500,7 @@ class Helpers
             $data['is_campaign'] = $data->store?->campaigns_count>0?1:0;
             $data['module_type'] = $data->module->module_type;
             $data['zone_id'] = $data->store->zone_id;
-            $running_flash_sale = FlashSaleItem::Active()->whereHas('flashSale', function ($query) {
+            $running_flash_sale = FlashSaleItem::Active()->available()->whereHas('flashSale', function ($query) {
                 $query->Active()->Running();
             })
                 ->where(['item_id' => $data['id']])->first();
@@ -607,7 +607,7 @@ class Helpers
                 $item['module_type'] = $item->module->module_type;
                 $item['store_name'] = $item->store->name;
                 $item['zone_id'] = $item->store->zone_id;
-                $running_flash_sale = FlashSaleItem::Active()->whereHas('flashSale', function ($query) {
+                $running_flash_sale = FlashSaleItem::Active()->available()->whereHas('flashSale', function ($query) {
                     $query->Active()->Running();
                 })
                     ->where(['item_id' => $item['id']])->first();
@@ -727,7 +727,7 @@ class Helpers
             $data['store_name'] = $data->store->name;
             $data['module_type'] = $data->module->module_type;
             $data['zone_id'] = $data->store->zone_id;
-            $running_flash_sale = FlashSaleItem::Active()->whereHas('flashSale', function ($query) {
+            $running_flash_sale = FlashSaleItem::Active()->available()->whereHas('flashSale', function ($query) {
                 $query->Active()->Running();
             })
                 ->where(['item_id' => $data['id']])->first();
@@ -1726,7 +1726,7 @@ class Helpers
     private static function runningFlashSaleItemIds(): array
     {
         if (self::$flashSaleItemIds === null || time() - self::$flashSaleItemIdsAt > 30) {
-            self::$flashSaleItemIds = FlashSaleItem::Active()->whereHas('flashSale', function ($query) {
+            self::$flashSaleItemIds = FlashSaleItem::Active()->available()->whereHas('flashSale', function ($query) {
                 $query->Active()->Running();
             })->pluck('item_id')->map(fn ($id) => (int) $id)->all();
             self::$flashSaleItemIdsAt = time();
@@ -1741,7 +1741,7 @@ class Helpers
         $store_discount= null;
 
         $running_flash_sale = in_array((int) $product->id, self::runningFlashSaleItemIds(), true)
-            ? FlashSaleItem::Active()->whereHas('flashSale', function ($query) {
+            ? FlashSaleItem::Active()->available()->whereHas('flashSale', function ($query) {
                 $query->Active()->Running();
             })->where(['item_id' => $product->id])->first()
             : null;

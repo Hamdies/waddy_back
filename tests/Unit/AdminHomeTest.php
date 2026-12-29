@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Storage;
 class AdminHomeTest extends VendorApiTestCase
 {
     private const TABLES_TOO = [
+        'campaigns' => 'title status end_date', 'campaign_store' => 'campaign_id store_id campaign_status', 'advertisements' => 'store_id status start_date end_date',
         'orders' => 'store_id user_id is_guest order_status order_type payment_method payment_status order_amount module_id zone_id schedule_at scheduled delivery_man_id delivery_address delivery_charge dm_tips processing_time estimated_delivery_at confirmed accepted processing handover picked_up delivered canceled refund_requested refunded parcel_category_id checked',
         'order_details' => 'order_id item_id quantity price', 'order_payments' => 'order_id amount payment_status payment_method',
         'users' => 'f_name l_name phone email image cm_firebase_token', 'refunds' => 'order_id refund_status refund_amount', 'card_refunds' => 'order_id amount status', 'offline_payments' => 'order_id status payment_info',
