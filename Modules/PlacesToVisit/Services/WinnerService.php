@@ -121,11 +121,7 @@ class WinnerService
         return Place::query()
             ->active()
             ->when($zoneId, fn($q) => $q->where('zone_id', $zoneId))
-            ->withCount(['votes' => fn($q) => $q->where('period', $period)])
-            ->withAvg(['votes' => fn($q) => $q->where('period', $period)->whereNotNull('rating')], 'rating')
-            ->having('votes_count', '>=', 1)
-            ->orderByDesc('votes_count')
-            ->orderByDesc('votes_avg_rating')
+            ->raced($period)
             ->first();
     }
 

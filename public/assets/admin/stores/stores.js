@@ -59,6 +59,7 @@
         let round = 0;
 
         const zone = async (at) => {
+            if (!config.zone) return; // a place that nobody delivers to
             const mine = ++round;
             const answer = await fetch(`${config.zone}?latitude=${at[0]}&longitude=${at[1]}`, { headers: { Accept: 'application/json' } }).then((each) => (each.ok ? each.json() : null)).catch(() => null);
             if (mine !== round) return;

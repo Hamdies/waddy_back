@@ -39,12 +39,9 @@ class AdminAccess
         'admin.business-settings.module.show' => self::ANYONE,
 
         // The newer panel. Its lists and records check their own permission.
-        'admin.panel.race*' => ['spots'],
-        'admin.panel.jobs' => ['spots'],
         'admin.panel.*' => self::ANYONE,
 
         // Spots and pets.
-        'admin.places.*' => ['spots'],
         'admin.vet-clinic.*' => ['store'],
 
         // Catalogue and offers.
@@ -113,7 +110,7 @@ class AdminAccess
         'admin.refund.refund_mode', 'admin.business-settings.language.delete', 'admin.business-settings.language.auto*translate*',
         'admin.business-settings.subscriptionackage.trialStatus',
         'admin.business-settings.zone.digital-payment', 'admin.business-settings.zone.cash-on-delivery', 'admin.business-settings.zone.offline-payment',
-        'admin.places.regenerate-redeem-token', 'taxvat.systemTaxVatVendorStatus',
+        'taxvat.systemTaxVatVendorStatus',
     ];
 
     /** Names that match above but only read. */

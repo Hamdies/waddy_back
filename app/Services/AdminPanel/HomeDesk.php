@@ -65,6 +65,7 @@ class HomeDesk
             AdminAccess::can('admin.money.payouts') ? $this->payouts() : null,
             AdminAccess::can('admin.grow.ads') ? $this->ads() : null,
             AdminAccess::can('admin.grow.campaigns') ? $this->joins() : null,
+            AdminAccess::can('admin.grow.spots') ? $this->spots() : null,
         ]));
     }
 
@@ -257,6 +258,16 @@ class HomeDesk
     public static function askedKey(int $store): string
     {
         return "home-paper-asked:$store";
+    }
+
+    /** Reviews somebody complained about, and places customers sent in. */
+    private function spots(): ?array
+    {
+        ['reviews' => $reviews, 'ideas' => $ideas] = SpotsDesk::waiting();
+        $about = array_filter([$reviews ? trans_choice('admin.need_spots_reviews', $reviews, ['count' => $reviews]) : null, $ideas ? trans_choice('admin.need_spots_ideas', $ideas, ['count' => $ideas]) : null]);
+
+        return $about ? self::line('spots', 'grow', '', __('admin.need_spots'), implode(' · ', $about),
+            ['text' => __('admin.need_check'), 'url' => route($reviews ? 'admin.grow.spots.reviews' : 'admin.grow.spots.ideas')]) : null;
     }
 
     private function ads(): ?array

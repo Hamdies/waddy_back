@@ -41,11 +41,12 @@ class TrendingService
                 ->withCount([
                     'votes as recent_votes_count' => fn($q) => $q
                         ->where('period', $period)
-                        ->where('created_at', '>=', $windowStart),
+                        ->where('created_at', '>=', $windowStart)
+                        ->notFlagged(),
                 ])
                 // Count total period votes
                 ->withCount([
-                    'votes as total_votes_count' => fn($q) => $q->where('period', $period),
+                    'votes as total_votes_count' => fn($q) => $q->where('period', $period)->notFlagged(),
                 ])
                 // Average rating
                 ->withAvg([

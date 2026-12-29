@@ -124,9 +124,7 @@ class PlacePushService
         return Place::query()
             ->active()
             ->when($zoneId, fn($q) => $q->where('zone_id', $zoneId))
-            ->withCount(['votes' => fn($q) => $q->where('period', $period)])
-            ->having('votes_count', '>=', 1)
-            ->orderByDesc('votes_count')
+            ->raced($period)
             ->limit(2)
             ->get();
     }

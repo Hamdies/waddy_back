@@ -27,7 +27,7 @@ class PanelController extends Controller
 
     public function index(string $section): View
     {
-        abort_unless(Panel::allowed(in_array($section, ['spots', 'spotTools'], true) ? 'spots' : $section), 403);
+        abort_unless(Panel::allowed($section), 403);
 
         return view('admin-views.panel.index', [
             'title' => AdminMenu::title(),
@@ -38,7 +38,6 @@ class PanelController extends Controller
                 'merchant' => is_string(request('store')) && ctype_digit(request('store')) ? request('store') : null,
                 'resources' => Panel::config(),
                 'settings' => Panel::allowed('settings') ? ['groups' => Settings::groups()] : null,
-                'race' => Panel::allowed('spots') ? ['groups' => Settings::raceGroups()] : null,
                 'admin' => ['first' => auth('admin')->user()->f_name],
                 'base' => url('admin/panel'),
                 'live' => route('admin.panel.live'),
@@ -51,12 +50,6 @@ class PanelController extends Controller
     public function counts(Request $request): JsonResponse
     {
         return response()->json(Panel::counts(Scope::normalize($request->query('mod'))));
-    }
-
-    public function home(): JsonResponse
-    {
-        abort_unless(Panel::allowed('spots'), 403);
-        return response()->json(Panel::spotsHome());
     }
 
     // ----------------------------------------------------------- resources
@@ -130,23 +123,6 @@ class PanelController extends Controller
     {
         abort_unless(Panel::allowed('settings'), 403);
         $result = Settings::save((array) $request->input('data', []));
-        return response()->json($result, $result['ok'] ? 200 : 422);
-    }
-
-    public function race(): JsonResponse
-    {
-        return response()->json(['values' => Settings::raceValues(), 'jobs' => Panel::jobs()]);
-    }
-
-    public function saveRace(Request $request): JsonResponse
-    {
-        $result = Settings::saveRace((array) $request->input('data', []));
-        return response()->json($result, $result['ok'] ? 200 : 422);
-    }
-
-    public function runJob(Request $request): JsonResponse
-    {
-        $result = Panel::runJob((string) $request->input('job'));
         return response()->json($result, $result['ok'] ? 200 : 422);
     }
 

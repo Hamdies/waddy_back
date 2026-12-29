@@ -52,6 +52,12 @@ class AdminMenu
         'xp_levels' => 'points badge prize reward loyalty نقاط شارة جائزة جوائز مكافأة ولاء',
         'xp_settings' => 'points happy hour streak multiplier نقاط مضاعفة ساعة سعيدة',
         'xp_people' => 'points top customers نقاط أكثر العملاء',
+        'spots_week' => 'race leaderboard board سباق ترتيب ودي',
+        'spots_places' => 'cafe restaurant venue link counter مقهى كافيه مطعم رابط',
+        'spots_lists' => 'category zone area kind تصنيف منطقة نوع',
+        'spots_rules' => 'draw prize voucher xp points settings سحب جائزة قسيمة نقاط إعدادات',
+        'spots_winners' => 'voucher prize code draw قسيمة جائزة كود سحب',
+        'spots_ideas' => 'submission sent hidden gem اقتراح مكان',
         'scratch' => 'printed code winners box كود مطبوع فائز علبة',
         'customers_all' => 'client account wallet block user حظر حساب مستخدم محفظة رصيد',
         'wallet_report' => 'balance add money credit fund transactions رصيد إضافة حركة حركات المحفظة',
@@ -202,23 +208,17 @@ class AdminMenu
                 ['~scratch_add', 'admin.grow.scratch', ['add' => 1]],
             ],
             'spots' => [
-                ['spots_week', 'panel:spots'],
-                ['spots_places', 'panel:spotPlaces'],
-                ['spots_votes', 'panel:spotVotes'],
-                ['spots_reviews', 'panel:spotReviews'],
-                ['spots_ideas', 'panel:spotSubmissions'],
-                ['spots_winners', 'panel:spotWinners'],
-                ['spots_vouchers', 'panel:spotPrizes'],
-                ['spots_voters', 'panel:spotVoters'],
-                ['spots_settings', 'panel:spotTools'],
-                ['spots_places_edit', 'admin.places.index'],
-                ['spots_categories', 'admin.places.categories.index'],
-                ['spots_offers', 'admin.places.offers.index'],
-                ['spots_banners', 'admin.places.banners.index'],
-                ['spots_zones', 'admin.places.zones.index'],
-                ['~spots_board', 'admin.places.leaderboard.index'],
-                ['~spots_prizes', 'admin.places.prizes.index'],
-                ['~spots_sent', 'admin.places.submissions.index'],
+                ['spots_week', 'admin.grow.spots'],
+                ['spots_places', 'admin.grow.spots.places'],
+                ['~spots_place_add', 'admin.grow.spots.places.new'],
+                ['spots_votes', 'admin.grow.spots.votes'],
+                ['~spots_voters', 'admin.grow.spots.votes', ['show' => 'people']],
+                ['spots_reviews', 'admin.grow.spots.reviews'],
+                ['spots_ideas', 'admin.grow.spots.ideas'],
+                ['spots_winners', 'admin.grow.spots.winners'],
+                ['~spots_vouchers', 'admin.grow.spots.winners', ['show' => 'open']],
+                ['spots_lists', 'admin.grow.spots.lists'],
+                ['spots_rules', 'admin.grow.spots.rules'],
             ],
         ],
         'money' => [
@@ -323,7 +323,7 @@ class AdminMenu
         'admin.people.wallets' => 'people.wallets', 'admin.people.bonuses*' => 'people.wallets', 'admin.people.messages*' => 'people.support', 'admin.people.*' => 'people.customers',
         'admin.users.*' => 'people.customers', 'admin.customer.*' => 'people.customers',
         'admin.grow.banners*' => 'grow.banners', 'admin.grow.campaigns*' => 'grow.campaigns', 'admin.grow.sales*' => 'grow.campaigns.flash_sales', 'admin.grow.ads*' => 'grow.ads', 'admin.grow.push*' => 'grow.push', 'admin.grow.scratch*' => 'grow.xp.scratch', 'admin.grow.xp*' => 'grow.xp',
-        'admin.grow.*' => 'grow.coupons', 'admin.places.*' => 'grow.spots',
+        'admin.grow.spots.place*' => 'grow.spots.spots_places', 'admin.grow.spots*' => 'grow.spots', 'admin.grow.*' => 'grow.coupons',
         'admin.money.payouts*' => 'money.payouts', 'admin.money.methods*' => 'money.payouts', 'admin.money.cash*' => 'money.cash', 'admin.money.reports' => 'money.reports', 'admin.money.taxes' => 'money.taxes', 'taxvat.*' => 'money.taxes',
         '*.report.*' => 'money.reports',
         'admin.business-settings.zone.*' => 'settings.delivery', 'admin.business-settings.language.*' => 'settings.texts',
@@ -337,7 +337,7 @@ class AdminMenu
     public const COUNTED = [
         'orders.refunds' => 'refunds', 'orders.transfers' => 'transfers', 'stores.applications' => 'applications', 'stores.papers' => 'papers',
         'products.approvals' => 'approvals', 'people.support' => 'support', 'people.riders' => 'joining', 'money.payouts' => 'payouts',
-        'grow.campaigns' => 'joins', 'grow.ads' => 'ads',
+        'grow.campaigns' => 'joins', 'grow.ads' => 'ads', 'grow.spots' => 'spots',
     ];
 
     /** @return array<string, array{key: string, url: string, active: bool, tabs: array}> */
@@ -403,7 +403,7 @@ class AdminMenu
     /** The panel's sections with an address of their own. */
     public static function sections(): array
     {
-        return ['spots', 'settings', 'spotTools', ...array_keys(Panel::RESOURCES)];
+        return ['settings', ...array_keys(Panel::RESOURCES)];
     }
 
     /** The kind of store the person works in now, when the page has it, else the first one the page has. */
@@ -441,7 +441,6 @@ class AdminMenu
 
         return match ($section) {
             'home' => true,
-            'spotTools' => Panel::allowed('spots'),
             default => Panel::allowed($section),
         };
     }

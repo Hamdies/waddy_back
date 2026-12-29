@@ -283,11 +283,24 @@ class Place extends Model
         // list) read that name, and the alias keeps the rating source a
         // single-file change instead of a rename spread across all of them.
         return $query
-            ->withCount(['votes' => fn($q) => $q->where('period', $period)])
+            ->withCount(['votes' => fn($q) => $q->where('period', $period)->notFlagged()])
             ->withAvg(
                 ['reviews as votes_avg_rating' => fn($q) => $q->where('is_flagged', false)->whereNotNull('rating')],
                 'rating'
             );
+    }
+
+    /**
+     * The race as it counts everywhere: the board, the pushes and the weekly winner.
+     * Most votes first, without those the team took out; then the better rating; then the older place.
+     */
+    public function scopeRaced($query, string $period, int $least = 1)
+    {
+        return $query->withCurrentPeriodStats($period)
+            ->whereHas('votes', fn($q) => $q->where('period', $period)->notFlagged(), '>=', max(1, $least))
+            ->orderByDesc('votes_count')
+            ->orderByDesc('votes_avg_rating')
+            ->orderBy('places.id');
     }
 
     public function scopeNearby($query, float $lat, float $lng, float $radiusKm = 10)

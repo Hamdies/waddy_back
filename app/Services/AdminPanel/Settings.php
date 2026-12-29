@@ -7,7 +7,6 @@ use App\Models\BusinessSetting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Modules\PlacesToVisit\Services\LeaderboardService;
 
 /**
  * The two settings pages: platform settings (business_settings and module
@@ -70,36 +69,6 @@ class Settings
                 ['key' => 'refundsOn', 'label' => $L('Customer complaints and refunds', 'شكاوى العملاء والاسترداد'), 'type' => 'toggle'],
                 ['key' => 'refundWindow', 'label' => $L('Complaint window after delivery (minutes)', 'مدة الشكوى بعد التوصيل (دقائق)'), 'type' => 'number'],
                 ['key' => 'maintenance', 'label' => $L('Maintenance mode', 'وضع الصيانة'), 'type' => 'toggle'],
-            ]],
-        ];
-    }
-
-    public static function raceGroups(): array
-    {
-        $L = fn ($en, $ar) => [$en, $ar];
-        $n = fn ($key, $en, $ar) => ['key' => $key, 'label' => $L($en, $ar), 'type' => 'number'];
-        return [
-            ['icon' => 'spotPrizes', 'title' => $L('Prize draw', 'السحب'), 'fields' => [
-                ['key' => 'prizeEnabled', 'label' => $L('Weekly draw enabled', 'تفعيل السحب الأسبوعي'), 'type' => 'toggle'],
-                $n('winnersPerWeek', 'Winners per week', 'الفائزون أسبوعيًا'),
-                $n('validityDays', 'Voucher validity (days)', 'صلاحية القسيمة (أيام)'),
-                $n('valueCap', 'Default voucher cap (EGP)', 'حد القسيمة الافتراضي'),
-                $n('cooldownDays', 'Winner cooldown (days)', 'فترة انتظار الفائز (أيام)'),
-                $n('maxEntrants', 'Entrants stored for the claw', 'المشاركون المحفوظون للآلة'),
-            ]],
-            ['icon' => 'spotWinners', 'title' => $L('Race', 'السباق'), 'fields' => [
-                $n('minVotes', 'Min. votes to appear on board', 'أقل أصوات للظهور'),
-                $n('leaderboardLimit', 'Leaderboard size', 'حجم اللوحة'),
-                $n('finalHoursGap', 'Final-hours push gap', 'فارق تنبيه الساعات الأخيرة'),
-                $n('leadPushCooldown', 'Lead-change push cooldown (min)', 'فترة تنبيه تغيير الصدارة (د)'),
-                $n('reportThreshold', 'Reports to auto-flag a review', 'بلاغات الإخفاء التلقائي'),
-                $n('maxPendingSubs', 'Max pending submissions per user', 'أقصى اقتراحات معلقة للمستخدم'),
-            ]],
-            ['icon' => 'trend', 'title' => $L('XP', 'النقاط'), 'fields' => [
-                $n('xpVote', 'Weekly vote', 'التصويت الأسبوعي'),
-                $n('xpReview', 'Review', 'تقييم'),
-                $n('xpPhoto', 'Photo on review', 'صورة مع التقييم'),
-                $n('xpSubmission', 'Submission approved', 'قبول اقتراح'),
             ]],
         ];
     }
@@ -214,26 +183,6 @@ class Settings
             $values[$key] = $key === 'prizeEnabled' ? (bool) $value : $value;
         }
         return $values;
-    }
-
-    public static function saveRace(array $data): array
-    {
-        $rules = [];
-        foreach (array_keys(self::RACE) as $key) {
-            $rules[$key] = $key === 'prizeEnabled' ? 'boolean' : 'required|numeric|min:0';
-        }
-        $v = Validator::make($data, $rules);
-        if ($v->fails()) {
-            return ['ok' => false, 'message' => $v->errors()->first()];
-        }
-        $stored = [];
-        foreach (array_keys(self::RACE) as $key) {
-            $stored[$key] = $key === 'prizeEnabled' ? (bool) $data[$key] : $data[$key] + 0;
-        }
-        self::put(self::RACE_KEY, json_encode($stored));
-        Cache::forget(self::RACE_KEY);
-        app(LeaderboardService::class)->clearCache();
-        return ['ok' => true, 'message' => 'Race settings saved'];
     }
 
     /** Stored race overrides as config paths, cached for the provider's boot. */

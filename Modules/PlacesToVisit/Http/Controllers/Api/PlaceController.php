@@ -147,7 +147,7 @@ class PlaceController extends Controller
         ]);
         
         // Get voting stats
-        $place->loadCount(['votes' => fn($q) => $q->where('period', $period)]);
+        $place->loadCount(['votes' => fn($q) => $q->where('period', $period)->notFlagged()]);
         $place->loadCount('favorites');
         // Rating and reviews live in `place_reviews` and are permanent; only
         // the vote count is the weekly race.

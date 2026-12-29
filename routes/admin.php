@@ -31,12 +31,8 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('{section}', 'PanelController@index')->name('section')->whereIn('section', \App\Support\AdminMenu::sections());
             Route::group(['prefix' => 'api'], function () {
                 Route::get('counts', 'PanelController@counts')->name('counts');
-                Route::get('home', 'PanelController@home')->name('home');
                 Route::get('settings', 'PanelController@settings')->name('settings');
                 Route::post('settings', 'PanelController@saveSettings')->name('settings.save');
-                Route::get('race', 'PanelController@race')->name('race');
-                Route::post('race', 'PanelController@saveRace')->name('race.save');
-                Route::post('jobs', 'PanelController@runJob')->name('jobs');
                 Route::get('live', 'PanelController@liveData')->name('live.data');
                 Route::post('live', 'PanelController@liveAction')->name('live.action');
                 Route::get('res/{res}', 'PanelController@list')->name('list');
@@ -379,6 +375,37 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::post('{box}/hands', 'ScratchDeskController@hand')->name('scratch.hand');
                 Route::delete('{box}/hands/{hand}', 'ScratchDeskController@dropHand')->name('scratch.hand.drop');
             });
+            Route::group(['prefix' => 'spots', 'middleware' => 'module:spots'], function () {
+                Route::get('/', 'SpotRaceController@week')->name('spots');
+                Route::post('close', 'SpotRaceController@close')->name('spots.close');
+                Route::get('winners', 'SpotRaceController@winners')->name('spots.winners');
+                Route::post('vouchers/{voucher}/used', 'SpotRaceController@used')->name('spots.voucher.used');
+                Route::get('rules', 'SpotRaceController@rules')->name('spots.rules');
+                Route::post('rules', 'SpotRaceController@saveRules')->name('spots.rules.save');
+                Route::get('places', 'SpotPlaceController@index')->name('spots.places');
+                Route::get('places/new', 'SpotPlaceController@create')->name('spots.places.new');
+                Route::post('places', 'SpotPlaceController@save')->name('spots.places.add');
+                Route::get('places/{place}', 'SpotPlaceController@show')->name('spots.place');
+                Route::post('places/{place}', 'SpotPlaceController@save')->name('spots.place.save');
+                Route::post('places/{place}/turn', 'SpotPlaceController@turn')->name('spots.place.turn');
+                Route::post('places/{place}/link', 'SpotPlaceController@link')->name('spots.place.link');
+                Route::delete('places/{place}', 'SpotPlaceController@drop')->name('spots.place.drop');
+                Route::post('places/{place}/pictures', 'SpotPlaceController@addPicture')->name('spots.place.picture');
+                Route::delete('places/{place}/pictures/{picture}', 'SpotPlaceController@dropPicture')->name('spots.place.picture.drop');
+                Route::get('lists', 'SpotPlaceController@lists')->name('spots.lists');
+                Route::post('lists/{list}', 'SpotPlaceController@saveRow')->name('spots.lists.add')->whereIn('list', ['kinds', 'areas']);
+                Route::post('lists/{list}/{row}', 'SpotPlaceController@saveRow')->name('spots.lists.save')->whereIn('list', ['kinds', 'areas']);
+                Route::post('lists/{list}/{row}/turn', 'SpotPlaceController@turnRow')->name('spots.lists.turn')->whereIn('list', ['kinds', 'areas']);
+                Route::delete('lists/{list}/{row}', 'SpotPlaceController@dropRow')->name('spots.lists.drop')->whereIn('list', ['kinds', 'areas']);
+                Route::get('votes', 'SpotVoiceController@votes')->name('spots.votes');
+                Route::post('votes/{vote}/count', 'SpotVoiceController@count')->name('spots.votes.count');
+                Route::get('reviews', 'SpotVoiceController@reviews')->name('spots.reviews');
+                Route::post('reviews/{review}/turn', 'SpotVoiceController@turnReview')->name('spots.reviews.turn');
+                Route::delete('reviews/{review}', 'SpotVoiceController@dropReview')->name('spots.reviews.drop');
+                Route::get('ideas', 'SpotVoiceController@ideas')->name('spots.ideas');
+                Route::post('ideas/{idea}/refuse', 'SpotVoiceController@refuse')->name('spots.ideas.refuse');
+                Route::delete('ideas/{idea}', 'SpotVoiceController@dropIdea')->name('spots.ideas.drop');
+            });
         });
         foreach (['coupon' => 'coupons', 'coupon/edit/{id}' => 'coupons', 'coupon/view/{id}' => 'coupons', 'panel/promotions' => 'coupons', 'users/cashback' => 'cashback', 'users/cashback/edit/{id}' => 'cashback',
             'banner' => 'banners', 'banner/edit/{id}' => 'banners', 'promotional-banner/{any}/{id?}' => 'banners',
@@ -387,7 +414,11 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             'advertisement' => 'ads', 'advertisement/requests' => 'ads?show=waiting', 'advertisement/create' => 'ads?add=1', 'advertisement/details/{id}' => 'ads', 'advertisement/{id}/edit' => 'ads', 'advertisement/copy-advertisement/{id}' => 'ads',
             'notification/add-new' => 'push', 'notification' => 'push', 'notification/edit/{id}' => 'push', 'notification/update/{id}' => 'push',
             'users/customer/xp/levels' => 'xp', 'users/customer/xp/levels/edit/{id}' => 'xp', 'users/customer/xp/challenges' => 'xp/challenges', 'users/customer/xp/challenges/edit/{id}' => 'xp/challenges', 'users/customer/xp/settings' => 'xp/rules',
-            'users/customer/xp/users' => 'xp/people', 'users/customer/xp/monitoring' => 'xp/people?show=week', 'users/customer/scratch-cards' => 'scratch', 'users/customer/scratch-cards/{box}' => 'scratch/{box}'] as $before => $now) {
+            'users/customer/xp/users' => 'xp/people', 'users/customer/xp/monitoring' => 'xp/people?show=week', 'users/customer/scratch-cards' => 'scratch', 'users/customer/scratch-cards/{box}' => 'scratch/{box}',
+            'panel/spots' => 'spots', 'panel/spotPlaces' => 'spots/places', 'panel/spotVotes' => 'spots/votes', 'panel/spotReviews' => 'spots/reviews', 'panel/spotSubmissions' => 'spots/ideas', 'panel/spotWinners' => 'spots/winners',
+            'panel/spotPrizes' => 'spots/winners?show=open', 'panel/spotVoters' => 'spots/votes?show=people', 'panel/spotTools' => 'spots/rules',
+            'places' => 'spots/places', 'places/create' => 'spots/places/new', 'places/categories/{any?}/{edit?}' => 'spots/lists', 'places/zones/{any?}/{edit?}' => 'spots/lists', 'places/leaderboard' => 'spots', 'places/leaderboard/votes' => 'spots/votes',
+            'places/banners/{any?}/{edit?}' => 'spots', 'places/offers/{any?}/{edit?}' => 'spots', 'places/submissions/{idea?}' => 'spots/ideas', 'places/prizes' => 'spots/winners?show=open', 'places/{place}' => 'spots/places/{place}', 'places/{place}/edit' => 'spots/places/{place}'] as $before => $now) {
             Route::redirect($before, "/admin/grow/$now")->name('moved.' . md5($before));
         }
 

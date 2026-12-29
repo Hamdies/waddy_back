@@ -38,11 +38,7 @@ class LeaderboardService
                 ->with(['translations', 'category', 'zone'])
                 ->when($categoryId, fn($q) => $q->where('category_id', $categoryId))
                 ->when($zoneId, fn($q) => $q->where('zone_id', $zoneId))
-                ->withCount(['votes' => fn($q) => $q->where('period', $period)])
-                ->withAvg(['votes' => fn($q) => $q->where('period', $period)->whereNotNull('rating')], 'rating')
-                ->having('votes_count', '>=', $this->minVotes)
-                ->orderByDesc('votes_count')      // PRIMARY: Total votes (popularity)
-                ->orderByDesc('votes_avg_rating') // SECONDARY: Quality
+                ->raced($period, (int) $this->minVotes)
                 ->limit($this->limit)
                 ->get()
                 ->values()

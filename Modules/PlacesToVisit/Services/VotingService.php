@@ -53,6 +53,7 @@ class VotingService
             PlaceVote::where('user_id', $userId)
                 ->where('period', $period)
                 ->delete();
+            $takenOut = $weeklyVote->is_flagged;
             $weeklyVote = null;
         }
 
@@ -76,6 +77,7 @@ class VotingService
             'place_id' => $placeId,
             'user_id' => $userId,
             'period' => $period,
+            'is_flagged' => $takenOut ?? false, // moving a vote the team took out does not bring it back
         ]);
 
         $this->clearLeaderboardCache();
@@ -123,6 +125,7 @@ class VotingService
             'place_id' => $placeId,
             'user_id' => $userId,
             'period' => $period,
+            'is_flagged' => false, // else a vote the team took out could be cast again
         ])->delete();
 
         if ($deleted) {

@@ -9,7 +9,7 @@
 @push('scripts')
     @if ($map ?? false)
         <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" defer></script>
-        <script type="application/json" id="as-config">@json(['areas' => $areas, 'zone' => route('admin.stores.zone')])</script>
+        <script type="application/json" id="as-config">@json(['areas' => $areas, 'zone' => ($zoned ?? true) ? route('admin.stores.zone') : null])</script>
     @endif
     <script src="{{ asset('public/assets/admin/stores/stores.js') }}?v={{ @filemtime(public_path('assets/admin/stores/stores.js')) }}" defer></script>
 @endpush

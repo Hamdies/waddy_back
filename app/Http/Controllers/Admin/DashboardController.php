@@ -53,7 +53,7 @@ class DashboardController extends Controller
             return view('errors.404');
         }
         if($module_type == 'places'){
-            return redirect()->route('admin.places.index');
+            return redirect()->route('admin.grow.spots');
         }
         return view("admin-views.dashboard-{$module_type}", compact('data', 'total_sell', 'commission', 'delivery_commission', 'label','params','module_type'));
 
