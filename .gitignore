@@ -15,6 +15,7 @@ error_log
 /storage/tmp
 /storage/app/item-imports
 /storage/app/store-documents
+/storage/app/store-feeds
 .DS_Store
 docker-local/
 

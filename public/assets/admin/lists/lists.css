@@ -1,0 +1,35 @@
+/* The lists that stores and products choose from (AD-5). Stands on products.css of the store dashboard and of the admin. */
+.al-about { margin: 4px 0 0; max-width: 760px; color: var(--wd-teal); font-weight: 500; } .al .ao-head { align-items: flex-start; }
+@media (min-width: 641px) { .al .ao-head { flex-wrap: nowrap; } .al .ao-head > :last-child:not(:first-child) { flex: none; } }
+.al-list .wp-words b { overflow-wrap: anywhere; } .al-list .wp-table .al-label { display: none; } .al-list .wp-number { white-space: nowrap; }
+.al-list .al-do { width: 1%; } .al-do > div { display: flex; justify-content: flex-end; align-items: center; gap: 2px; } .al-do form { margin: 0; }
+.al-icon, .al-star { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--wd-teal); cursor: pointer; } .al-icon:hover, .al-star:hover { background: var(--wd-fresh); } .al-icon .wd-i { width: 20px; height: 20px; }
+.al-do form .al-icon { color: var(--wd-light); } .al-do form .al-icon:not(.al-held):hover { background: #FDECEC; color: #B42318; } .al-do form .al-held { opacity: .45; }
+.al-star { position: relative; color: #B9C6C4; } .al-star input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; } .al-star .wd-i { width: 22px; height: 22px; } .al-star:has(:checked) { color: #C77700; } .al-star:has(:checked) .wd-i { fill: currentColor; } .al-star:has(:focus-visible) { outline: 3px solid #1D706A; }
+.al-under .wp-product > div { padding-inline-start: 34px; } .al-under .wp-photo { width: 38px; height: 38px; font-size: 14px; }
+
+.al-top { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 14px; align-items: start; } .al-top .wg-file { min-height: 0; } .al-top .wg-file img { object-fit: contain; }
+#al-form form[action$="/save"] .al-new { display: none; } .al-legend { padding: 0; color: var(--wd-mid); font-weight: 700; } .al-legend small { color: var(--wd-light); font-weight: 500; }
+.al-steps { margin: 0; padding-inline-start: 22px; display: grid; gap: 10px; color: var(--wd-mid); } .al-steps li::marker { color: var(--wd-teal); font-weight: 800; } .al-wrong { white-space: pre-line; } #al-upload input[type=file] { padding: 11px 14px; }
+
+/* Reviews */
+.al-only { margin: 0 0 14px; padding: 6px 6px 6px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; border-radius: 999px; background: #fff; } [dir=rtl] .al-only { padding: 6px 18px 6px 6px; } .al-only .wb-plain { min-height: 40px; padding: 0 14px; }
+.al-acts { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; gap: 8px; } .al-acts form { margin: 0; } .al-hidden > :not(.wg-top) { opacity: .6; } .al-photos { display: flex; flex-wrap: wrap; gap: 8px; } .al-photos img { display: block; width: 72px; height: 72px; border-radius: 14px; object-fit: cover; background: var(--wd-raised); }
+@media (max-width: 640px) {
+    .al-acts > *, .al-acts form button { flex: 1; width: 100%; } .al-only { border-radius: 20px; }
+    .al-list .wp-table tr { padding: 12px !important; grid-template-columns: minmax(0, 1fr) auto auto; } .al-list .wp-product { grid-column: 1 / -1; }
+    .al-list .wp-table .wp-number { grid-column: 1; text-align: start; } .al-list .wp-table .wp-number .al-label { display: inline; color: var(--wd-light); } .al-list .wp-table .wp-on { grid-column: 2; } .al-list .wp-table .al-do { grid-column: 3; width: auto; }
+    .al-under .wp-product > div { padding-inline-start: 22px; } .al-list .al-under td:not(.wp-product) { padding-inline-start: 0; } .al-top { grid-template-columns: 104px minmax(0, 1fr); }
+}
+
+/* The catalogue, the price and stock files */
+.al .al-gap, .al-after { margin-top: 18px !important; } .al-about a { color: inherit; } .al-pf .pf-save { grid-column: 1 / -1; } .al-send, .al-stores + .wp-wrong { display: grid; gap: 14px; } .al-send > .wp-go { justify-self: start; min-width: 140px; }
+.al .ws-two > .ws-grid { margin: 0; } .al-feeds a > .wm-state { flex: none; max-width: 40%; }
+.al-one { min-height: 60px; display: flex; align-items: center; gap: 12px; color: var(--wd-ink); text-decoration: none; } .al-one > span:last-child { min-width: 0; } .al-one b { display: block; overflow-wrap: anywhere; } .al-one small { color: var(--wd-light); }
+.al-stores { max-height: 460px; margin-bottom: 14px; overflow-y: auto; } .al-stores .wm-field { flex: none; width: 104px; } .al-stores .wm-field input { min-height: 44px; }
+.al-shot input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .al-shot span { position: absolute; inset: auto 0 0; padding: 4px; background: rgba(255, 255, 255, .94); color: var(--wd-red-ink); font-size: 12px; font-weight: 700; text-align: center; pointer-events: none; } .al-shot:has(:checked) img { opacity: .25; filter: grayscale(1); } .al-shot:has(:checked) span { background: var(--wd-red-soft); } .al-shot:has(:focus-visible) { outline: 3px solid #1D706A; }
+.al-more .wg-file { min-height: 0; } .al-more .wg-file b { font-size: 12px; } .al-more .wg-file span { padding: 4px; }
+.al-match form { flex: 0 1 560px; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto; gap: 8px; } .al-match :is(select, input) { width: 100%; min-width: 0; min-height: 46px; padding: 0 12px; border: 1.5px solid var(--wd-edge); border-radius: 12px; background: #fff; color: var(--wd-ink); font-size: 16px; }
+@media (max-width: 760px) { .al-match { flex-wrap: wrap; } .al-match form { flex: 1 0 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .al-match form button { grid-column: 1 / -1; } .al-feeds .wm-state { white-space: normal; } }
+@media (max-width: 480px) { .al-stores .ws-row { flex-wrap: wrap; } .al-stores .ws-row p { flex: 1 0 100%; } .al-stores .wm-field { flex: 1; width: auto; } }
+@media (max-width: 640px) { .al-feeds a { flex-wrap: wrap; } .al-feeds a > span:not(.wm-state) { flex: 1 0 60%; } .al-feeds a > .wm-state { order: 1; max-width: none; margin-inline-start: 56px; } }

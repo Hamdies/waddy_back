@@ -51,10 +51,10 @@ class AdminAccess
 
         // Catalogue and offers.
         'admin.products.*' => ['item'],
+        'admin.reviews.*' => ['item', 'customer_management'],
         'admin.item.variant-price' => ['item', 'order', 'pos'],
         'admin.pos.variant_price' => ['pos', 'item', 'order'],
         'admin.flash-sale.*' => ['campaign'],
-        'admin.cuisine.*' => ['category'],
         'admin.brand.*' => ['item'],
         'admin.common-condition.*' => ['item'],
 
@@ -121,7 +121,7 @@ class AdminAccess
     ];
 
     /** Names that match above but only read. */
-    private const READS = ['admin.report.*', 'admin.transactions.report.*'];
+    private const READS = ['admin.report.*', 'admin.transactions.report.*', 'admin.products.store.bulk-import.status'];
 
     public static function allows(Route $route): bool
     {

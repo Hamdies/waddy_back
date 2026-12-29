@@ -9,7 +9,7 @@
         'products' => AdminAccess::can('admin.products.store.list') ? route('admin.products.store.list', $store->id) : null,
         'add_product' => AdminAccess::can('admin.products.store.add-new') ? route('admin.products.store.add-new', $store->id) : null,
         'orders' => Panel::allowed('orders') ? route('admin.panel.section', ['section' => 'orders', 'store' => $store->id]) : null,
-        'reviews' => Panel::allowed('reviews') ? route('admin.panel.section', ['section' => 'reviews', 'store' => $store->id]) : null,
+        'reviews' => AdminAccess::can('admin.reviews.index') ? route('admin.reviews.index', ['store' => $store->id]) : null,
         'money' => AdminAccess::can('admin.money.reports') ? route('admin.money.reports', ['which' => 'money', 'q' => $store->name]) : null,
         'chats' => AdminAccess::can('admin.message.list') ? route('admin.message.list', ['show' => 'all', 'who' => 'store', 'q' => $store->name]) : null,
         'plan' => $store->store_business_model !== 'commission' && AdminAccess::can('admin.business-settings.subscriptionackage.subscriberDetail') ? route('admin.business-settings.subscriptionackage.subscriberDetail', $store->id) : null,

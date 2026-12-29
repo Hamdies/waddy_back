@@ -1,5 +1,5 @@
 {{-- Many products from one file (RD-7). The work is in ItemImportService. --}}
-@extends('layouts.vendor.next')
+@extends(\App\Support\ActingStore::layout())
 
 @php
     use App\Support\VendorDesign;
@@ -23,19 +23,20 @@
 @endpush
 
 @section('content')
+    @includeWhen(\App\Support\ActingStore::on(), 'admin-views.products._for')
     <div class="wp-head"><h1>{{ __('panel.upload_title') }}</h1></div>
     <ol class="pu">
         <li class="wh-card ws-card"><h2><i>1</i>{{ __('panel.upload_get') }}</h2><p class="wg-small">{{ __('panel.upload_get_about') }}</p>
-            <a class="wp-plain" href="{{ route('vendor.item.bulk-export-index') }}">{{ $icon('doc') }}{{ __('panel.upload_mine') }}</a>
+            <a class="wp-plain" href="{{ \App\Support\ActingStore::route('bulk-export-index') }}">{{ $icon('doc') }}{{ __(\App\Support\ActingStore::on() ? 'admin.items_its' : 'panel.upload_mine') }}</a>
             <a class="wp-plain" href="{{ asset($files . 'items_bulk_format_nodata.xlsx') }}" download>{{ $icon('doc') }}{{ __('panel.upload_empty') }}</a>
             <a class="wp-link" href="{{ asset($files . ($type === 'food' ? 'foods' : 'items') . '_bulk_format.xlsx') }}" download>{{ __('panel.upload_example') }}</a>
         </li>
         <li class="wh-card ws-card"><h2><i>2</i>{{ __('panel.upload_fill') }}</h2>
             <ul class="pu-rules">@foreach (['update', 'empty', 'limits'] as $rule)<li>{{ translate("messages.import_help_$rule") }}</li>@endforeach</ul>
-            <a class="wm-a" href="{{ route('vendor.category.add') }}">{{ __('panel.upload_categories') }}</a>
+            <a class="wm-a" href="{{ \App\Support\ActingStore::on() ? route('admin.lists.categories.index', ['kind' => $store->module_id]) : route('vendor.category.add') }}">{{ __('panel.upload_categories') }}</a>
         </li>
         <li class="wh-card ws-card"><h2><i>3</i>{{ __('panel.upload_send') }}</h2>
-            <form action="{{ route('vendor.item.bulk-import') }}" data-send novalidate>
+            <form action="{{ \App\Support\ActingStore::route('bulk-import') }}" data-send novalidate>
                 @csrf
                 <label class="pu-file">{{ $icon('doc') }}<b data-file-name data-first="{{ __('panel.upload_choose') }}">{{ __('panel.upload_choose') }}</b><small dir="ltr">.xlsx, .csv</small><input type="file" name="products_file" accept=".xlsx,.csv" onchange="const name=this.parentElement.querySelector('[data-file-name]');name.textContent=this.files[0]?.name??name.dataset.first"></label>
                 <fieldset class="wg-seg pu-how"><legend>{{ __('panel.upload_do') }}</legend><label><input type="radio" name="button" value="update" checked><span>{{ __('panel.upload_change') }}</span></label><label><input type="radio" name="button" value="import"><span>{{ __('panel.upload_add') }}</span></label></fieldset>
@@ -48,7 +49,7 @@
     @if ($imports->isNotEmpty())
         <section class="wh-card ws-card"><h2>{{ __('panel.upload_last') }}</h2>
             @foreach ($imports as $import)
-                <div class="ws-row"><p><b><a class="wm-a" href="{{ route('vendor.item.bulk-import.show', $import->id) }}">{{ $import->original_name }}</a></b><small>{{ \App\CentralLogics\Helpers::time_date_format($import->created_at) }} · {{ number_format($import->added + $import->updated) }} {{ translate('messages.import_saved') }}@if ($import->unchanged) · {{ number_format($import->unchanged) }} {{ translate('messages.import_unchanged') }}@endif @if ($import->skipped) · {{ number_format($import->skipped) }} {{ translate('messages.import_skipped') }}@endif</small></p>
+                <div class="ws-row"><p><b><a class="wm-a" href="{{ \App\Support\ActingStore::route('bulk-import.show', $import->id) }}">{{ $import->original_name }}</a></b><small>{{ \App\CentralLogics\Helpers::time_date_format($import->created_at) }} · {{ number_format($import->added + $import->updated) }} {{ translate('messages.import_saved') }}@if ($import->unchanged) · {{ number_format($import->unchanged) }} {{ translate('messages.import_unchanged') }}@endif @if ($import->skipped) · {{ number_format($import->skipped) }} {{ translate('messages.import_skipped') }}@endif</small></p>
                     <span class="wm-state" data-state="{{ $import->isActive() ? '' : ($import->status === 'done' ? 'paid' : 'refused') }}">{{ $import->isActive() ? translate('messages.import_running') . ' ' . $import->percent() . '%' : translate($import->status === 'done' ? 'messages.import_done' : 'messages.import_not_finished') }}</span></div>
             @endforeach
         </section>

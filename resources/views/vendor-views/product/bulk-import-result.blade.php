@@ -1,5 +1,5 @@
 {{-- One uploaded file: how far it is, and the rows that could not be saved (RD-7). --}}
-@extends('layouts.vendor.next')
+@extends(\App\Support\ActingStore::layout())
 
 @php
     use App\Support\VendorDesign;
@@ -17,7 +17,8 @@
 @endpush
 
 @section('content')
-    <div class="wp-head"><h1><bdi>{{ $import->original_name }}</bdi></h1><a class="wp-plain" href="{{ route('vendor.item.bulk-import') }}">{{ translate('messages.import_another_file') }}</a></div>
+    @includeWhen(\App\Support\ActingStore::on(), 'admin-views.products._for')
+    <div class="wp-head"><h1><bdi>{{ $import->original_name }}</bdi></h1><a class="wp-plain" href="{{ \App\Support\ActingStore::route('bulk-import') }}">{{ translate('messages.import_another_file') }}</a></div>
     <section class="wh-card ws-card">
         @if ($active)
             <h2 data-title data-running="{{ translate('messages.import_running') }}">{{ translate($import->status === 'queued' ? 'messages.import_waiting' : 'messages.import_running') }}</h2>
@@ -32,7 +33,7 @@
     </section>
     @if ($problems->total())
         <section class="wh-card ws-card">
-            <div class="wg-top"><h2>{{ translate('messages.import_rows_to_look_at') }} ({{ number_format($problems->total()) }})</h2><a class="wh-do" href="{{ route('vendor.item.bulk-import.problems', $import->id) }}">{{ translate('messages.import_download_list') }}</a></div>
+            <div class="wg-top"><h2>{{ translate('messages.import_rows_to_look_at') }} ({{ number_format($problems->total()) }})</h2><a class="wh-do" href="{{ \App\Support\ActingStore::route('bulk-import.problems', $import->id) }}">{{ translate('messages.import_download_list') }}</a></div>
             <table class="wm-table"><thead><tr><th>{{ translate('messages.line') }}</th><th>{{ translate('messages.product') }}</th><th>{{ translate('messages.reason') }}</th></tr></thead>
                 <tbody>@foreach ($problems as $problem)<tr><td data-label="{{ translate('messages.line') }}">{{ $problem->line }}</td><td data-label="{{ translate('messages.product') }}"><span dir="auto">{{ $problem->product }}</span></td><td data-label="{{ translate('messages.reason') }}"><span>{{ \App\Http\Controllers\Vendor\ItemImportController::reason($problem) }}</span></td></tr>@endforeach</tbody></table>
             @include('vendor-views.money._pages', ['list' => $problems])
@@ -48,7 +49,7 @@
                 const number = (value) => value.toLocaleString('en');
                 const check = async () => {
                     try {
-                        const answer = await fetch(@json(route('vendor.item.bulk-import.status', $import->id)), { headers: { Accept: 'application/json' } });
+                        const answer = await fetch(@json(\App\Support\ActingStore::route('bulk-import.status', $import->id)), { headers: { Accept: 'application/json' } });
                         const now = await answer.json();
                         if (!now.active) return location.reload();
                         $('role=progressbar').setAttribute('aria-valuenow', now.percent);

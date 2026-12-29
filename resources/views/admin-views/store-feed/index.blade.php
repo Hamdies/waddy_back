@@ -1,64 +1,35 @@
-@extends('layouts.admin.app')
-
+{{-- Price and stock files that the till of a store makes (AD-5). See StoreFeedService. --}}
+@extends('layouts.admin.next')
+@php
+    use App\Services\StoreOrderBoard;
+    use App\Support\VendorDesign;
+    $icon = VendorDesign::icon(...);
+@endphp
 @section('title', translate('messages.feed_title'))
-
+@include('admin-views.products._files')
+@push('head')<link rel="stylesheet" href="{{ asset('public/assets/admin/lists/lists.css') }}?v={{ @filemtime(public_path('assets/admin/lists/lists.css')) }}">@endpush
 @section('content')
-    <div class="content container-fluid">
-        <div class="page-header">
-            <h1 class="page-header-title">{{ translate('messages.feed_title') }}</h1>
-            <p class="text-muted mb-0">{{ translate('messages.feed_index_hint') }}</p>
-        </div>
-
-        <div class="card mb-3">
-            <div class="card-body">
-                <form method="post" action="{{ route('admin.item.feeds.store') }}" class="d-flex flex-wrap align-items-end __gap-12px">
-                    @csrf
-                    <div class="flex-grow-1">
-                        <label class="input-label" for="store_id">{{ translate('messages.store') }}</label>
-                        <select name="store_id" id="store_id" class="form-control" required>
-                            <option value="">---</option>
-                            @foreach ($stores as $store)
-                                <option value="{{ $store->id }}">{{ $store->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <button type="submit" class="btn btn--primary">{{ translate('messages.feed_add_store') }}</button>
-                </form>
-            </div>
-        </div>
-
-        <div class="card">
-            <div class="table-responsive">
-                <table class="table table-borderless table-thead-bordered table-align-middle card-table">
-                    <thead class="thead-light">
-                        <tr>
-                            <th>{{ translate('messages.store') }}</th>
-                            <th>{{ translate('messages.feed_mode') }}</th>
-                            <th>{{ translate('messages.feed_last_file') }}</th>
-                            <th class="text-center">{{ translate('messages.feed_to_review') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($feeds as $feed)
-                            <tr>
-                                <td><a href="{{ route('admin.item.feeds.show', $feed->id) }}">{{ $feed->store?->name }}</a></td>
-                                <td>{{ translate('messages.feed_mode_' . $feed->mode) }}</td>
-                                <td>
-                                    @if ($last = $lastFiles->get($feed->id))
-                                        @include('admin-views.store-feed._status', ['status' => $last->status])
-                                        {{ $last->created_at->diffForHumans() }}
-                                    @else
-                                        -
-                                    @endif
-                                </td>
-                                <td class="text-center">{{ $feed->review_count }}</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="4" class="text-center p-4">{{ translate('messages.no_data_found') }}</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </div>
+    <div class="mo as al">
+        <div class="ao-head"><div><h1>{{ translate('messages.feed_title') }}</h1><p class="al-about">{{ translate('messages.feed_index_hint') }}</p></div>
+            @if ($stores->isNotEmpty())<button type="button" class="wp-go as-new" data-open="al-feed">{{ $icon('plus') }}{{ translate('messages.feed_add_store') }}</button>@endif</div>
+        @if ($feeds->isEmpty())
+            <p class="wb-none"><img src="{{ VendorDesign::asset('w-pale.png') }}" alt="" width="72" height="72">{{ __('admin.feed_none') }}</p>
+        @else
+            <ul class="wh-card ap-pick al-feeds">@foreach ($feeds as $feed)
+                @php $last = $lastFiles->get($feed->id); @endphp
+                <li><a href="{{ route('admin.item.feeds.show', $feed->id) }}">@include('admin-views.stores._logo', ['name' => (string) $feed->store->name, 'logo' => $feed->store->getRawOriginal('logo') ? $feed->store->logo_full_url : null])
+                    <span><b><bdi>{{ $feed->store->name }}</bdi></b><small>{{ translate('messages.feed_mode_' . $feed->mode) }}@if ($last) · {{ translate('messages.feed_last_file') }} {{ StoreOrderBoard::day($last->created_at) }}@endif @if ($feed->review_count) · {{ translate('messages.feed_to_review') }}: {{ number_format($feed->review_count) }}@endif</small></span>
+                    @if ($last)@include('admin-views.store-feed._status', ['status' => $last->status])@endif{{ $icon('down') }}</a></li>
+            @endforeach</ul>
+        @endif
     </div>
+    @if ($stores->isNotEmpty())
+        <dialog class="wd-dialog wp-dialog wg-dialog" id="al-feed" aria-labelledby="al-feed-title"><form action="{{ route('admin.item.feeds.store') }}" data-send>
+            @csrf
+            <header><h2 id="al-feed-title">{{ translate('messages.feed_add_store') }}</h2><button type="button" class="wp-x" data-close aria-label="{{ __('panel.close') }}">{{ $icon('close') }}</button></header>
+            <label class="wm-field"><span>{{ __('admin.find_store') }}</span><select name="store_id" required><option value="">{{ __('admin.word_store_pick') }}</option>@foreach ($stores as $store)<option value="{{ $store->id }}">{{ $store->name }}</option>@endforeach</select></label>
+            <p class="wp-wrong" role="alert" hidden></p>
+            <button class="wp-go">{{ translate('messages.feed_add_store') }}</button>
+        </form></dialog>
+    @endif
 @endsection

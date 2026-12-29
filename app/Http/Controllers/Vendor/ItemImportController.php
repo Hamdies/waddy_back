@@ -9,6 +9,7 @@ use App\Models\ItemImport;
 use App\Services\ItemImportService;
 use App\Services\SheetDownload;
 use App\Services\SheetRows;
+use App\Support\ActingStore;
 use App\Support\StoreOwned;
 use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Http\Request;
@@ -38,8 +39,8 @@ class ItemImportController extends Controller
         $file = $request->file('products_file');
         $extension = strtolower($file->getClientOriginalExtension());
         $refusal = match (true) {
-            !$store->item_section => 'permission_denied',
-            $store->store_business_model === 'subscription' && !$store->store_sub => 'you_are_not_subscribed_to_any_package',
+            !$store->item_section && !ActingStore::on() => 'permission_denied',
+            !ActingStore::on() && $store->store_business_model === 'subscription' && !$store->store_sub => 'you_are_not_subscribed_to_any_package',
             !in_array($extension, SheetRows::EXTENSIONS, true) => 'import_wrong_format',
             ItemImport::activeFor($store->id) !== null => 'import_one_at_a_time',
             default => ItemImportService::refusal($file->getRealPath(), $extension, $request->button),
@@ -53,7 +54,7 @@ class ItemImportController extends Controller
             return back();
         }
 
-        $page = route('vendor.item.bulk-import.show', ItemImportService::start($store, $file, $request->button)->id);
+        $page = ActingStore::route('bulk-import.show', ItemImportService::start($store, $file, $request->button)->id);
 
         return $request->expectsJson() ? response()->json(['message' => __('panel.upload_started'), 'to' => $page]) : redirect($page);
     }

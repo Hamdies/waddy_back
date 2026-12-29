@@ -20,7 +20,6 @@ class Panel
         'orders' => Resources\OrdersResource::class,
         'couriers' => Resources\CouriersResource::class,
         'zones' => Resources\ZonesResource::class,
-        'reviews' => Resources\ReviewsResource::class,
         'promotions' => Resources\PromotionsResource::class,
         'customers' => Resources\CustomersResource::class,
         'admins' => Resources\AdminsResource::class,

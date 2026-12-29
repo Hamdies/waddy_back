@@ -1,17 +1,13 @@
 <?php
 
-use App\Enums\ViewPaths\Admin\Unit;
 use App\Enums\ViewPaths\Admin\Zone;
-use App\Enums\ViewPaths\Admin\Addon;
 use App\Enums\ViewPaths\Admin\Brand;
 use App\Enums\ViewPaths\Admin\Banner;
 use App\Enums\ViewPaths\Admin\Coupon;
 use App\Enums\ViewPaths\Admin\Module;
 use Illuminate\Support\Facades\Route;
 use App\Enums\ViewPaths\Admin\CashBack;
-use App\Enums\ViewPaths\Admin\Category;
 use App\Enums\ViewPaths\Admin\Employee;
-use App\Enums\ViewPaths\Admin\Attribute;
 use App\Enums\ViewPaths\Admin\DmVehicle;
 use App\Enums\ViewPaths\Admin\CustomRole;
 use App\Enums\ViewPaths\Admin\DeliveryMan;
@@ -19,16 +15,13 @@ use App\Enums\ViewPaths\Admin\WalletBonus;
 use App\Enums\ViewPaths\Admin\Notification;
 use App\Enums\ViewPaths\Admin\CommonCondition;
 use App\Http\Controllers\Admin\VendorController;
-use App\Http\Controllers\Admin\Item\UnitController;
 use App\Http\Controllers\Admin\Zone\ZoneController;
 use App\Http\Controllers\Admin\Zone\ZoneRequestAdminController;
-use App\Http\Controllers\Admin\Item\AddonController;
 use App\Http\Controllers\Admin\Item\BrandController;
 use App\Http\Controllers\Admin\Banner\BannerController;
 use App\Http\Controllers\Admin\Coupon\CouponController;
 use App\Http\Controllers\Admin\Item\CategoryController;
 use App\Http\Controllers\Admin\Module\ModuleController;
-use App\Http\Controllers\Admin\Item\AttributeController;
 use App\Http\Controllers\Admin\Employee\EmployeeController;
 use App\Http\Controllers\Admin\Promotion\CashBackController;
 use App\Http\Controllers\Admin\Employee\CustomRoleController;
@@ -36,7 +29,6 @@ use App\Http\Controllers\Admin\Customer\WalletBonusController;
 use App\Http\Controllers\Admin\Item\CommonConditionController;
 use App\Http\Controllers\Admin\DeliveryMan\DmVehicleController;
 use App\Http\Controllers\Admin\DeliveryMan\DeliveryManController;
-use App\Http\Controllers\Admin\Item\AddonCategoryController;
 use App\Http\Controllers\Admin\Promotion\AdvertisementController;
 use App\Http\Controllers\Admin\Notification\NotificationController;
 use App\Http\Controllers\Admin\Subscription\SubscriptionController;
@@ -51,83 +43,8 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
 
         Route::get('store/get-store-ratings', [VendorController::class,'get_store_ratings'])->name('store.get-store-ratings');
-        Route::group(['prefix' => 'category', 'as' => 'category.'], function () {
-            Route::get(Category::NAME_LIST[URI], [CategoryController::class, 'getNameList'])->name('get-all');
-            Route::group(['middleware' => ['module:category']], function () {
-                Route::get(Category::ADD[URI], [CategoryController::class, 'index'])->name('add');
-                Route::get(Category::UPDATE[URI].'/{id}', [CategoryController::class, 'getUpdateView'])->name('edit');
-                Route::post(Category::UPDATE[URI].'/{id}', [CategoryController::class, 'update'])->name('update');
-                Route::get(Category::PRIORITY[URI].'/{category}', [CategoryController::class, 'updatePriority'])->name('priority');
-                Route::post(Category::ADD[URI].'/{position?}', [CategoryController::class, 'add'])->name('store');
-                Route::get(Category::STATUS[URI].'/{id}/{status}', [CategoryController::class, 'updateStatus'])->name('status');
-                Route::get(Category::FEATURED[URI].'/{id}/{featured}', [CategoryController::class, 'updateFeatured'])->name('featured');
-                Route::delete(Category::DELETE[URI].'/{id}', [CategoryController::class, 'delete'])->name('delete');
-                Route::get(Category::EXPORT[URI], [CategoryController::class, 'exportList'])->name('export-categories');
-
-                //Import and export
-                Route::get(Category::BULK_IMPORT[URI], [CategoryController::class, 'getBulkImportView'])->name('bulk-import');
-                Route::post(Category::BULK_IMPORT[URI], [CategoryController::class, 'importBulkData']);
-                Route::post(Category::BULK_UPDATE[URI], [CategoryController::class, 'updateBulkData'])->name('bulk-update');
-                Route::get(Category::BULK_EXPORT[URI], [CategoryController::class, 'getBulkExportView'])->name('bulk-export-index');
-                Route::post(Category::BULK_EXPORT[URI], [CategoryController::class, 'exportBulkData'])->name('bulk-export');
-            });
-        });
-
-        // Cuisines are global rather than module-scoped, so this group carries
-        // no module middleware: the same list serves every food zone.
-        Route::group(['prefix' => 'cuisine', 'as' => 'cuisine.'], function () {
-            Route::get('/', 'CuisineController@index')->name('index');
-            Route::post('/', 'CuisineController@store')->name('store');
-            Route::get('edit/{id}', 'CuisineController@edit')->name('edit');
-            Route::post('update/{id}', 'CuisineController@update')->name('update');
-            Route::get('status/{id}/{status}', 'CuisineController@status')->name('status');
-            Route::delete('delete/{id}', 'CuisineController@destroy')->name('delete');
-        });
-
-        Route::group(['prefix' => 'attribute', 'as' => 'attribute.', 'middleware' => ['module:attribute']], function () {
-            Route::get(Attribute::INDEX[URI], [AttributeController::class, 'index'])->name('add-new');
-            Route::post(Attribute::ADD[URI], [AttributeController::class, 'add'])->name('store');
-            Route::get(Attribute::UPDATE[URI].'/{id}', [AttributeController::class, 'getUpdateView'])->name('edit');
-            Route::post(Attribute::UPDATE[URI].'/{id}', [AttributeController::class, 'update'])->name('update');
-            Route::delete(Attribute::DELETE[URI].'/{id}', [AttributeController::class, 'delete'])->name('delete');
-            Route::get(Attribute::EXPORT[URI], [AttributeController::class, 'exportList'])->name('export-attributes');
-        });
-
-        Route::group(['prefix' => 'unit', 'as' => 'unit.', 'middleware' => ['module:unit']], function () {
-            Route::get(Unit::INDEX[URI], [UnitController::class, 'index'])->name('index');
-            Route::post(Unit::ADD[URI], [UnitController::class, 'add'])->name('store');
-            Route::get(Unit::UPDATE[URI].'/{id}', [UnitController::class, 'getUpdateView'])->name('edit');
-            Route::put(Unit::UPDATE[URI].'/{id}', [UnitController::class, 'update'])->name('update');
-            Route::post(Unit::SEARCH[URI], [UnitController::class, 'search'])->name('search');
-            Route::delete(Unit::DELETE[URI].'/{id}', [UnitController::class, 'delete'])->name('destroy');
-            Route::get(Unit::EXPORT[URI].'/{type}', [UnitController::class, 'exportList'])->name('export');
-        });
-
-        Route::group(['prefix' => 'addon', 'as' => 'addon.', 'middleware' => ['module:addon']], function () {
-
-            Route::get('addon-category', [AddonCategoryController::class, 'index'])->name('addon-category');
-            Route::get('addon-status/{id}', [AddonCategoryController::class, 'status'])->name('addon-category-status');
-            Route::get('addon-edit/{id}', [AddonCategoryController::class, 'edit'])->name('addon-category-edit');
-            Route::put('addon-update/{id}', [AddonCategoryController::class, 'update'])->name('addon-category-update');
-            Route::delete('addon-category/{id}', [AddonCategoryController::class, 'delete'])->name('addon-category-delete');
-            Route::post('addon-category-store', [AddonCategoryController::class, 'store'])->name('addon-category-store');
-            Route::get('addon-category-export', [AddonCategoryController::class, 'exportAddonCategories'])->name('addon-category-export');
-
-            Route::get(Addon::INDEX[URI], [AddonController::class, 'index'])->name('add-new');
-            Route::post(Addon::ADD[URI], [AddonController::class, 'add'])->name('store');
-            Route::get(Addon::UPDATE[URI].'/{id}', [AddonController::class, 'getUpdateView'])->name('edit');
-            Route::post(Addon::UPDATE[URI].'/{id}', [AddonController::class, 'update'])->name('update');
-            Route::delete(Addon::DELETE[URI].'/{id}', [AddonController::class, 'delete'])->name('delete');
-            Route::get(Addon::EXPORT[URI], [AddonController::class, 'exportList'])->name('export');
-            Route::get(Addon::UPDATE_STATUS[URI].'/{id}/{status}', [AddonController::class, 'updateStatus'])->name('status');
-
-            //Import and export
-            Route::get(Addon::BULK_IMPORT[URI], [AddonController::class, 'getBulkImportView'])->name('bulk-import');
-            Route::post(Addon::BULK_IMPORT[URI], [AddonController::class, 'importBulkData']);
-            Route::post(Addon::BULK_UPDATE[URI], [AddonController::class, 'updateBulkData'])->name('bulk-update');
-            Route::get(Addon::BULK_EXPORT[URI], [AddonController::class, 'getBulkExportView'])->name('bulk-export-index');
-            Route::post(Addon::BULK_EXPORT[URI], [AddonController::class, 'exportBulkData'])->name('bulk-export');
-        });
+        // Names for the choices in campaigns and banners; the list itself is at lists/categories.
+        Route::get('category/get-all', [CategoryController::class, 'getNameList'])->name('category.get-all');
 
         Route::group(['prefix' => 'banner', 'as' => 'banner.', 'middleware' => ['module:banner']], function () {
             Route::get(Banner::INDEX[URI], [BannerController::class,'index'])->name('add-new');

@@ -50,6 +50,12 @@ class AdminMenu
         'riders_all' => 'courier driver delivery man سائق',
         'stores_all' => 'restaurant vendor merchant commission hours owner password مطعم مطاعم عمولة مواعيد كلمة السر',
         'papers' => 'licence tax card register expiry verification bank رخصة بطاقة ضريبية سجل تجاري انتهاء',
+        'categories' => 'sub category main picture featured order upload import export bulk تصنيف فرعي رئيسي صورة مميز ترتيب رفع',
+        'types' => 'cuisine kind of kitchen shop مطبخ نوع المتجر',
+        'addons' => 'extras upload import export bulk زيادات رفع',
+        'units' => 'kg piece gram كجم قطعة جرام',
+        'options' => 'attribute size colour variation مقاس لون صفة',
+        'reviews_all' => 'rating comment stars reply hide تقييم تعليق نجوم رد إخفاء',
         'products_all' => 'item menu meal صنف أصناف',
     ];
 
@@ -103,29 +109,24 @@ class AdminMenu
             ],
             'approvals' => [['approvals', 'admin.products.approvals']],
             'categories' => [
-                ['categories', 'admin.category.add', ['position' => 0], self::BOTH],
-                ['sub_categories', 'admin.category.add', ['position' => 1], self::BOTH],
-                ['store_types', 'admin.cuisine.index', [], self::BOTH],
-                ['addons', 'admin.addon.add-new', [], self::FOOD],
-                ['addon_categories', 'admin.addon.addon-category', [], self::FOOD],
+                ['categories', 'admin.lists.categories.index'],
+                ['~categories_own', 'admin.lists.categories.index', ['of' => 'stores']],
+                ['types', 'admin.lists.types.index'],
+                ['addons', 'admin.lists.addons.index'],
+                ['addon_groups', 'admin.lists.addon-groups.index'],
             ],
             'units' => [
-                ['units', 'admin.unit.index', [], self::GROCERY],
-                ['attributes', 'admin.attribute.add-new'],
+                ['units', 'admin.lists.units.index'],
+                ['options', 'admin.lists.options.index'],
             ],
             'catalogue' => [['catalogue', 'admin.item.catalog.index', [], self::GROCERY]],
             'files' => [
                 ['feeds', 'admin.item.feeds.index', [], self::GROCERY],
-                ['products_upload', 'admin.item.bulk-import', [], self::BOTH],
-                ['products_download', 'admin.item.bulk-export-index', [], self::BOTH],
-                ['categories_upload', 'admin.category.bulk-import', [], self::BOTH],
-                ['categories_download', 'admin.category.bulk-export-index', [], self::BOTH],
-                ['addons_upload', 'admin.addon.bulk-import', [], self::FOOD],
-                ['addons_download', 'admin.addon.bulk-export-index', [], self::FOOD],
+                ['products_upload', 'admin.products.pick', ['for' => 'upload']],
             ],
             'reviews' => [
-                ['reviews_all', 'panel:reviews'],
-                ['reviews_kind', 'admin.item.reviews', [], self::BOTH],
+                ['reviews_all', 'admin.reviews.index'],
+                ['~reviews_waiting', 'admin.reviews.index', ['show' => 'waiting']],
             ],
         ],
         'people' => [
@@ -297,10 +298,10 @@ class AdminMenu
         'admin.order.*' => 'orders.history', 'admin.transactions.order.*' => 'orders.history',
         'admin.stores.papers*' => 'stores.papers', 'admin.stores.*' => 'stores.stores', 'admin.store.*' => 'stores.stores', 'admin.vet-clinic.*' => 'stores.stores',
         'admin.business-settings.subscriptionackage.*' => 'stores.plans',
-        'admin.item.catalog.*' => 'products.catalogue', 'admin.item.feeds.*' => 'products.files', 'admin.*.bulk-*' => 'products.files', 'admin.item.reviews*' => 'products.reviews',
+        'admin.item.catalog.*' => 'products.catalogue', 'admin.item.feeds.*' => 'products.files', 'admin.products.store.bulk-*' => 'products.files', 'admin.reviews.*' => 'products.reviews',
         'admin.products.approvals' => 'products.approvals', 'admin.products.*' => 'products.products', 'admin.item.*' => 'products.products',
-        'admin.category.*' => 'products.categories', 'admin.cuisine.*' => 'products.categories', 'admin.addon.*' => 'products.categories',
-        'admin.unit.*' => 'products.units', 'admin.attribute.*' => 'products.units', 'admin.brand.*' => 'products.units', 'admin.common-condition.*' => 'products.units',
+        'admin.lists.units.*' => 'products.units', 'admin.lists.options.*' => 'products.units', 'admin.lists.*' => 'products.categories', 'admin.category.get-all' => 'products.categories',
+        'admin.brand.*' => 'products.units', 'admin.common-condition.*' => 'products.units',
         'admin.users.cashback.*' => 'grow.coupons', 'admin.users.customer.xp.*' => 'grow.xp', 'admin.users.customer.scratch.*' => 'grow.xp',
         'admin.users.custom-role.*' => 'settings.team', 'admin.users.employee.*' => 'settings.team',
         'admin.users.delivery-man.*' => 'people.riders', 'admin.users.contact.*' => 'people.support', 'admin.message.*' => 'people.support',
@@ -391,7 +392,7 @@ class AdminMenu
     }
 
     /** The kind of store the person works in now, when the page has it, else the first one the page has. */
-    private static function current(array $types): ?Module
+    public static function current(array $types): ?Module
     {
         $fits = self::modules()->whereIn('module_type', $types);
 

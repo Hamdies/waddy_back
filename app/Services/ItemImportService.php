@@ -8,6 +8,7 @@ use App\Models\Item;
 use App\Models\ItemImport;
 use App\Models\Store;
 use App\Models\TempProduct;
+use App\Support\ActingStore;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -100,7 +101,8 @@ class ItemImportService
         $file->move($folder, $name);
         @chmod("$folder/$name", 0664);
 
-        $import = ItemImport::create(['store_id' => $store->id, 'action' => $action, 'original_name' => $original, 'path' => $name, 'status' => 'queued']);
+        // Only Waddy's own uploads name the column, so a store's upload works before the migration too.
+        $import = ItemImport::create((ActingStore::on() ? ['by_admin' => auth('admin')->id()] : []) + ['store_id' => $store->id, 'action' => $action, 'original_name' => $original, 'path' => $name, 'status' => 'queued']);
         ProcessItemImport::dispatch($import->id);
 
         return $import;
@@ -111,7 +113,7 @@ class ItemImportService
     public function process(ItemImport $import): void
     {
         $sheet = new SheetRows(storage_path('app/item-imports/' . $import->path), pathinfo($import->path, PATHINFO_EXTENSION));
-        $this->prepare(Store::withoutGlobalScopes()->findOrFail($import->store_id));
+        $this->prepare(Store::withoutGlobalScopes()->findOrFail($import->store_id), (bool) $import->by_admin);
 
         $total = $import->total ?? $sheet->count();
         if ($total > self::MAX_ROWS) {
@@ -143,7 +145,7 @@ class ItemImportService
         $import->update(['status' => 'done', 'finished_at' => now()]);
     }
 
-    private function prepare(Store $store): void
+    private function prepare(Store $store, bool $byWaddy): void
     {
         $this->store = $store;
         $module = $store->module;
@@ -155,10 +157,11 @@ class ItemImportService
         $this->units = array_flip(DB::table('units')->pluck('id')->all());
         $this->addOns = array_flip(DB::table('add_ons')->where('store_id', $store->id)->pluck('id')->all());
 
-        $this->approval = ItemApproval::rules();
+        // Waddy's own file needs no approval, and the store's plan is not Waddy's limit.
+        $this->approval = $byWaddy ? array_fill_keys(['new', 'anything', 'price', 'variation'], false) : ItemApproval::rules();
 
         $this->roomToAdd = $this->roomToSwitchOn = null;
-        $limit = $store->store_business_model === 'subscription' ? $store->store_sub?->max_product : null;
+        $limit = !$byWaddy && $store->store_business_model === 'subscription' ? $store->store_sub?->max_product : null;
         if (is_numeric($limit) && $limit > 0) {
             $this->roomToAdd = max(0, (int) $limit - DB::table('items')->where('store_id', $store->id)->count());
             $this->roomToSwitchOn = max(0, (int) $limit - DB::table('items')->where('store_id', $store->id)->where('status', 1)->count());

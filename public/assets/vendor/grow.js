@@ -160,17 +160,17 @@
         else image.removeAttribute('src');
     };
 
-    /** Phone photos are far larger than the app shows, and than the server takes. */
-    const small = async (file) => {
+    /** Phone photos are far larger than the app shows, and than the server takes. A clear picture keeps its empty background. */
+    const small = async (file, clear) => {
         const picture = await createImageBitmap(file);
         const scale = Math.min(1, 1600 / Math.max(picture.width, picture.height));
         const paper = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(picture.width * scale)), height: Math.max(1, Math.round(picture.height * scale)) });
         const draw = paper.getContext('2d');
         draw.fillStyle = '#fff';
-        draw.fillRect(0, 0, paper.width, paper.height);
+        if (!clear) draw.fillRect(0, 0, paper.width, paper.height);
         draw.drawImage(picture, 0, 0, paper.width, paper.height);
-        const blob = await new Promise((done) => { paper.toBlob(done, 'image/jpeg', 0.86); });
-        return new File([blob], 'picture.jpg', { type: 'image/jpeg' });
+        const blob = await new Promise((done) => { paper.toBlob(done, clear ? 'image/png' : 'image/jpeg', 0.86); });
+        return new File([blob], clear ? 'picture.png' : 'picture.jpg', { type: blob.type });
     };
 
     const take = async (input) => {
@@ -180,7 +180,7 @@
         wrong(input.form, '');
         try {
             const files = new DataTransfer();
-            files.items.add(await small(input.files[0]));
+            files.items.add(await small(input.files[0], 'clear' in input.closest('[data-picture]').dataset && input.files[0].type !== 'image/jpeg'));
             input.files = files.files;
             show(input.closest('[data-picture]'), URL.createObjectURL(files.files[0]));
         } catch {

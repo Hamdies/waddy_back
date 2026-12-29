@@ -2,12 +2,12 @@
 
 namespace App\Support;
 
-use App\Models\Store;
 use App\Models\StoreHoliday;
 use App\Models\StoreNotificationSetting;
 use App\Models\Translation;
 use App\Services\StoreHolidayService;
 use App\Services\StoreHours;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Lang;
 
@@ -47,22 +47,22 @@ class StoreWords
     }
 
     /** What the store wrote, per language. A text without a translation counts for the language it is written in. */
-    public static function written(Store $store, string $field): array
+    public static function written(Model $store, string $field): array
     {
-        $kept = Translation::where('translationable_type', Store::class)->where('translationable_id', $store->id)->where('key', $field)->pluck('value', 'locale');
+        $kept = Translation::where('translationable_type', $store::class)->where('translationable_id', $store->id)->where('key', $field)->pluck('value', 'locale');
         $first = (string) $store->getRawOriginal($field);
         $language = preg_match('/\p{Arabic}/u', $first) ? 'ar' : 'en';
 
         return array_combine(self::LANGUAGES, array_map(fn ($l) => (string) ($kept[$l] ?? ($l === $language ? $first : '')), self::LANGUAGES));
     }
 
-    /** Sets the store's text; an empty language falls back to the other one. Does not save the store itself. */
-    public static function write(Store $store, string $field, array $texts): void
+    /** Sets the text of a store, or of a word the stores choose from; an empty language falls back to the other one. Does not save the model itself. */
+    public static function write(Model $store, string $field, array $texts): void
     {
         $texts = array_map(fn ($text) => trim((string) $text), $texts);
         $store->$field = $texts['en'] !== '' ? $texts['en'] : ($texts['ar'] !== '' ? $texts['ar'] : null);
         foreach (self::LANGUAGES as $language) {
-            $row = ['translationable_type' => Store::class, 'translationable_id' => $store->id, 'locale' => $language, 'key' => $field];
+            $row = ['translationable_type' => $store::class, 'translationable_id' => $store->id, 'locale' => $language, 'key' => $field];
             $texts[$language] !== '' ? Translation::updateOrInsert($row, ['value' => $texts[$language]]) : Translation::where($row)->delete();
         }
     }

@@ -4,17 +4,19 @@ namespace App\Http\Controllers\Admin;
 
 use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
-use App\Models\BusinessSetting;
 use App\Models\CatalogProduct;
 use App\Models\Category;
 use App\Models\Store;
 use App\Models\Unit;
+use App\Services\AdminPanel\Scope;
 use App\Services\CatalogMergeService;
 use App\Services\CatalogService;
-use Brian2694\Toastr\Facades\Toastr;
+use App\Support\AdminMenu;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 /**
  * Admin master catalogue (docs/catalog_plan.md, phase 4).
@@ -31,201 +33,162 @@ class CatalogController extends Controller
 
     public function index(Request $request)
     {
-        $search = trim((string) $request->query('search'));
+        $typed = self::typed($request);
+        $drifted = CatalogProduct::where('module_id', self::kind())->drifted()->count();
+        $show = $drifted && $request->query('drifted') ? 'drifted' : 'all';
+        $products = self::named(CatalogProduct::where('module_id', self::kind()), $typed)
+            ->when($show === 'drifted', fn ($query) => $query->drifted())
+            ->withCount('listings')->withMin('listings', 'price')->with(['category', 'translations' => fn ($query) => $query->withoutGlobalScopes()->where('locale', app()->getLocale())])
+            ->orderBy('name')->orderBy('id')->paginate(50)->withQueryString();
 
-        $products = CatalogProduct::query()
-            ->where('module_id', Config::get('module.current_module_id'))
-            ->when($search !== '', function ($query) use ($search) {
-                $query->where(function ($query) use ($search) {
-                    $query->where('barcode', $search);
-                    foreach (preg_split('/\s+/', $search) as $word) {
-                        $query->orWhere('name', 'like', "%{$word}%");
-                    }
-                });
-            })
-            ->when($request->query('drifted'), fn ($query) => $query->drifted())
-            ->withCount('listings')
-            ->withMin('listings', 'price')
-            ->with('category:id,name')
-            ->orderBy('name')
-            ->paginate(config('default_pagination'))
-            ->withQueryString();
-
-        $driftedCount = CatalogProduct::where('module_id', Config::get('module.current_module_id'))->drifted()->count();
-
-        return view('admin-views.catalog.index', compact('products', 'search', 'driftedCount'));
+        return view('admin-views.catalog.index', ['products' => $products, 'typed' => $typed, 'show' => $show, 'counts' => ['all' => CatalogProduct::where('module_id', self::kind())->count(), 'drifted' => $drifted]]);
     }
 
     public function create()
     {
-        return view('admin-views.catalog.form', $this->formData(new CatalogProduct(['status' => true])));
+        return view('admin-views.catalog.form', $this->formData(new CatalogProduct(['status' => true, 'module_id' => self::kind()])));
     }
 
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
-        $this->validateContent($request);
+        abort_unless($kind = self::kind(), 422);
+        $said = $this->validated($request, $kind);
+        $product = new CatalogProduct(['module_id' => $kind, 'status' => true]);
+        $this->catalog->saveContent($product, $this->contentAttributes($request, $product), self::translations($said));
 
-        $product = new CatalogProduct(['module_id' => Config::get('module.current_module_id'), 'status' => true]);
-        $this->catalog->saveContent($product, $this->contentAttributes($request, $product), $this->translations($request));
-
-        Toastr::success(translate('messages.catalog_product_created'));
-
-        return to_route('admin.item.catalog.edit', $product->id);
+        return response()->json(['message' => translate('messages.catalog_product_created'), 'to' => route('admin.item.catalog.edit', $product->id)]);
     }
 
     public function edit(int $id)
     {
-        $product = $this->find($id);
+        $product = CatalogProduct::findOrFail($id);
+        $zone = Scope::adminZone();
+        $listings = DB::table('items')->join('stores', 'stores.id', '=', 'items.store_id')->where('items.catalog_product_id', $product->id)->when($zone, fn ($query) => $query->where('stores.zone_id', $zone))
+            ->orderBy('items.price')->get(['items.id', 'items.price', 'items.discount', 'items.discount_type', 'items.stock', 'items.status', 'stores.id as store_id', 'stores.name as store_name']);
 
-        $listings = DB::table('items')
-            ->join('stores', 'stores.id', '=', 'items.store_id')
-            ->where('items.catalog_product_id', $product->id)
-            ->orderBy('items.price')
-            ->get(['items.id', 'items.price', 'items.discount', 'items.discount_type', 'items.stock', 'items.status', 'stores.id as store_id', 'stores.name as store_name']);
-
-        // Stores that could list it: this module's, not selling it yet, supermarkets first.
+        // Stores that could list it: of this kind, not selling it yet, supermarkets first.
         $supermarkets = Helpers::supermarketStoreIds();
-        $availableStores = Store::withoutGlobalScope('translate')
-            ->where('module_id', $product->module_id)
-            ->whereNotIn('id', $listings->pluck('store_id'))
-            ->orderBy('name')
-            ->get(['id', 'name'])
-            ->sortByDesc(fn ($store) => in_array($store->id, $supermarkets, true))
-            ->values();
+        $selling = DB::table('items')->where('catalog_product_id', $product->id)->pluck('store_id');
+        $stores = Store::where('module_id', $product->module_id)->whereNotIn('id', $selling)->orderBy('name')->get(['id', 'name'])
+            ->sortByDesc(fn ($store) => in_array($store->id, $supermarkets, true))->values();
 
-        return view('admin-views.catalog.form', $this->formData($product) + compact('listings', 'availableStores'));
+        return view('admin-views.catalog.form', ['listings' => $listings, 'selling' => $selling->count(), 'stores' => $stores] + $this->formData($product));
     }
 
-    public function update(Request $request, int $id)
+    public function update(Request $request, int $id): JsonResponse
     {
-        $product = $this->find($id);
-        $this->validateContent($request, $product);
+        $product = CatalogProduct::findOrFail($id);
+        $said = $this->validated($request, $product->module_id, $product);
+        $count = $this->catalog->saveContent($product, $this->contentAttributes($request, $product), self::translations($said));
 
-        $count = $this->catalog->saveContent($product, $this->contentAttributes($request, $product), $this->translations($request));
-
-        Toastr::success($count > 0
-            ? translate('messages.catalog_product_updated_for_stores', ['count' => $count])
-            : translate('messages.catalog_product_updated'));
-
-        return back();
+        return response()->json(['message' => $count > 0 ? trans_choice('admin.cat_saved', $count, ['count' => $count]) : translate('messages.catalog_product_updated')]);
     }
 
-    public function addToStores(Request $request, int $id)
+    /** Every store with a price beside it gets the product. */
+    public function addToStores(Request $request, int $id): JsonResponse
     {
-        $product = $this->find($id);
-        $request->validate([
-            'stores' => 'required|array',
-            'stores.*.price' => 'nullable|numeric|min:0.01',
-            'stores.*.stock' => 'nullable|integer|min:0',
-        ]);
-
-        $added = 0;
-        foreach ($request->input('stores', []) as $storeId => $row) {
-            if (empty($row['selected']) || !isset($row['price']) || $row['price'] === '') {
-                continue;
-            }
-            $store = Store::withoutGlobalScope('translate')->where('module_id', $product->module_id)->find((int) $storeId);
-            if ($store && $this->catalog->addListing($product, $store->id, (float) $row['price'], (int) ($row['stock'] ?? 0))) {
-                $added++;
-            }
+        $product = CatalogProduct::findOrFail($id);
+        $rows = array_filter((array) $request->input('stores'), fn ($row) => is_array($row) && trim((string) ($row['price'] ?? '')) !== '');
+        $wrong = Validator::make(['stores' => $rows], ['stores' => 'required|array', 'stores.*.price' => 'required|numeric|min:0.01|max:99999999', 'stores.*.stock' => 'nullable|integer|min:0|max:1000000000'], ['stores.required' => __('admin.cat_price_missing')]);
+        if ($wrong->fails()) {
+            return response()->json(['message' => $wrong->errors()->has('stores') ? $wrong->errors()->first('stores') : __('admin.cat_price_wrong')], 422);
         }
 
-        $added > 0
-            ? Toastr::success(translate('messages.catalog_added_to_stores', ['count' => $added]))
-            : Toastr::warning(translate('messages.catalog_pick_store_and_price'));
+        $added = 0;
+        foreach (Store::where('module_id', $product->module_id)->whereIn('id', array_keys($rows))->pluck('id') as $store) {
+            $added += $this->catalog->addListing($product, $store, (float) $rows[$store]['price'], (int) ($rows[$store]['stock'] ?? 0)) ? 1 : 0;
+        }
 
-        return back();
+        return $added ? response()->json(['message' => trans_choice('admin.cat_added', $added, ['count' => $added])]) : response()->json(['message' => __('admin.cat_price_missing')], 422);
     }
 
-    /** Step 1: pick the duplicate and see what will happen, store by store. */
+    /** Step 1: find the duplicate and see what will happen, store by store. */
     public function mergePreview(Request $request, int $id)
     {
-        $survivor = $this->find($id);
-        $loser = $request->query('duplicate') ? $this->find((int) $request->query('duplicate')) : null;
+        $survivor = CatalogProduct::findOrFail($id);
+        $duplicate = $request->query('duplicate');
+        $loser = is_scalar($duplicate) && $duplicate ? CatalogProduct::where('module_id', $survivor->module_id)->findOrFail((int) $duplicate) : null;
+        // Without a search: what begins the same.
+        $typed = self::typed($request);
+        $words = $typed !== '' ? $typed : implode(' ', array_slice(preg_split('/\s+/u', trim($survivor->name)), 0, 2));
+        $candidates = $loser ? collect() : self::named(CatalogProduct::where('module_id', $survivor->module_id)->whereKeyNot($survivor->id), $words)->withCount('listings')->with('translations')->orderBy('name')->limit(30)->get();
 
-        $candidates = CatalogProduct::where('module_id', $survivor->module_id)
-            ->where('id', '!=', $survivor->id)
-            ->withCount('listings')
-            ->orderBy('name')
-            ->get(['id', 'name', 'barcode']);
-
-        $plan = $loser ? $this->merger->plan($survivor, $loser) : [];
-        $blockers = $loser ? $this->merger->blockers($survivor, $loser) : [];
-
-        return view('admin-views.catalog.merge', compact('survivor', 'loser', 'candidates', 'plan', 'blockers'));
+        return view('admin-views.catalog.merge', ['survivor' => $survivor, 'loser' => $loser, 'typed' => $typed, 'candidates' => $candidates,
+            'plan' => $loser ? $this->merger->plan($survivor, $loser) : [], 'blockers' => $loser ? $this->merger->blockers($survivor, $loser) : []]);
     }
 
     /** Step 2: the survivor keeps its content; the duplicate's listings move to it. */
-    public function merge(Request $request, int $id)
+    public function merge(Request $request, int $id): JsonResponse
     {
-        $survivor = $this->find($id);
-        $loser = $this->find((int) $request->input('duplicate'));
-
+        $survivor = CatalogProduct::findOrFail($id);
+        $loser = CatalogProduct::findOrFail((int) $request->input('duplicate'));
         if ($blockers = $this->merger->blockers($survivor, $loser)) {
-            foreach ($blockers as $blocker) {
-                Toastr::error($blocker);
-            }
-
-            return back();
+            return response()->json(['message' => implode(' ', $blockers)], 422);
         }
 
-        $summary = $this->merger->merge($survivor, $loser);
-        Toastr::success(translate('messages.catalog_merged', $summary));
-
-        return to_route('admin.item.catalog.edit', $survivor->id);
+        return response()->json(['message' => translate('messages.catalog_merged', $this->merger->merge($survivor, $loser)), 'to' => route('admin.item.catalog.edit', $survivor->id)]);
     }
 
-    private function find(int $id): CatalogProduct
+    /** The kind of store chosen above the page; only shops have a catalogue. */
+    private static function kind(): ?int
     {
-        return CatalogProduct::where('module_id', Config::get('module.current_module_id'))->findOrFail($id);
+        return AdminMenu::current(['grocery'])?->id;
+    }
+
+    private static function typed(Request $request): string
+    {
+        return is_string($request->query('q')) ? trim(mb_substr($request->query('q'), 0, 80)) : '';
+    }
+
+    /** A barcode typed on an Arabic keyboard is the same barcode. */
+    private static function digits(string $typed): string
+    {
+        return trim(strtr($typed, array_combine(mb_str_split('٠١٢٣٤٥٦٧٨٩'), range(0, 9))));
+    }
+
+    /** By barcode, or by every word of the name in either language. */
+    private static function named($query, string $typed)
+    {
+        if (preg_match('/^\d{6,}$/', $barcode = self::digits($typed))) {
+            return $query->where('barcode', $barcode);
+        }
+        foreach (array_filter(preg_split('/\s+/u', $typed)) as $word) {
+            $like = '%' . addcslashes($word, '%_\\') . '%';
+            $query->where(fn ($q) => $q->where('name', 'like', $like)->orWhereIn('id', DB::table('translations')->select('translationable_id')->where('translationable_type', CatalogProduct::class)->where('key', 'name')->where('value', 'like', $like)));
+        }
+
+        return $query;
     }
 
     private function formData(CatalogProduct $product): array
     {
-        $languages = json_decode(BusinessSetting::where('key', 'language')->value('value') ?? '[]', true) ?: [];
+        // The shared tree only: store-owned categories never hold catalogue products.
+        $categories = Category::where('parent_id', 0)->whereNull('store_id')->where('module_id', $product->module_id)
+            ->with(['childes' => fn ($query) => $query->whereNull('store_id')->orderByDesc('priority')->orderBy('name')])->orderByDesc('priority')->orderBy('name')->get();
+        $words = [];
+        foreach (['name', 'description'] as $field) {
+            $kept = $product->exists ? DB::table('translations')->where('translationable_type', CatalogProduct::class)->where('translationable_id', $product->id)->where('key', $field)->pluck('value', 'locale') : collect();
+            $first = (string) $product->$field;
+            $language = preg_match('/\p{Arabic}/u', $first) ? 'ar' : 'en';
+            foreach (['en', 'ar'] as $each) {
+                $words[$field][$each] = (string) ($kept[$each] ?? ($each === $language ? $first : ''));
+            }
+        }
 
-        // Shared supermarket tree only: store-owned categories never hold catalogue products.
-        $categories = Category::withoutGlobalScope('translate')
-            ->where('position', 0)
-            ->whereNull('store_id')
-            ->where('module_id', $product->module_id ?? Config::get('module.current_module_id'))
-            ->with(['childes' => fn ($query) => $query->withoutGlobalScope('translate')->whereNull('store_id')->orderBy('priority', 'desc')->orderBy('name')])
-            ->orderBy('priority', 'desc')
-            ->orderBy('name')
-            ->get(['id', 'name']);
-
-        $translations = $product->exists
-            ? DB::table('translations')
-                ->where('translationable_type', CatalogProduct::class)
-                ->where('translationable_id', $product->id)
-                ->get(['locale', 'key', 'value'])
-                ->mapWithKeys(fn ($t) => ["{$t->key}.{$t->locale}" => $t->value])
-                ->all()
-            : [];
-
-        return [
-            'product' => $product,
-            'languages' => $languages,
-            'translations' => $translations,
-            'categories' => $categories,
-            'units' => Unit::withoutGlobalScope('translate')->orderBy('unit')->get(['id', 'unit']),
-            'listings' => collect(),
-            'availableStores' => collect(),
-        ];
+        return ['product' => $product, 'words' => $words, 'categories' => $categories, 'units' => Unit::orderBy('unit')->get(), 'photos' => $this->catalog->decodeImages($product->images), 'listings' => collect(), 'selling' => 0, 'stores' => collect()];
     }
 
-    private function validateContent(Request $request, ?CatalogProduct $product = null): void
+    private function validated(Request $request, int $kind, ?CatalogProduct $product = null): array
     {
-        $request->validate([
-            'name.default' => 'required|string|max:191',
-            'name.*' => 'nullable|string|max:191',
-            'description.*' => 'nullable|string|max:1000',
+        $photo = 'nullable|image|mimes:jpg,jpeg,png,webp|max:' . (config('upload.max_image_kb') ?? 2048);
+
+        $request->merge(['barcode' => self::digits((string) $request->input('barcode'))]);
+
+        return Validator::make($request->all(), [
+            'name.en' => 'required_without:name.ar|nullable|string|max:191', 'name.ar' => 'nullable|string|max:191', 'description.*' => 'nullable|string|max:1000',
             'barcode' => 'nullable|string|max:32|unique:catalog_products,barcode' . ($product ? ',' . $product->id : ''),
-            'category_id' => 'required|integer|exists:categories,id',
-            'unit_id' => 'nullable|integer|exists:units,id',
-            'image' => 'nullable|image|max:' . (config('upload.max_image_kb') ?? 2048),
-            'images.*' => 'nullable|image|max:' . (config('upload.max_image_kb') ?? 2048),
-        ]);
+            'category_id' => ['required', 'integer', Rule::exists('categories', 'id')->where('module_id', $kind)->whereNull('store_id')], 'unit_id' => 'nullable|integer|exists:units,id', 'image' => $photo, 'images.*' => $photo,
+        ], ['name.en.required_without' => __('admin.word_name_missing'), 'category_id.required' => __('admin.cat_category_missing'), 'barcode.unique' => __('admin.cat_barcode_twice')])->stopOnFirstFailure()->validate();
     }
 
     private function contentAttributes(Request $request, CatalogProduct $product): array
@@ -236,8 +199,8 @@ class CatalogController extends Controller
             : [['id' => (string) $category->id, 'position' => 1]];
 
         $attributes = [
-            'name' => trim($request->input('name.default')),
-            'description' => $request->input('description.default'),
+            'name' => trim((string) $request->input('name.en')) ?: trim((string) $request->input('name.ar')),
+            'description' => trim((string) $request->input('description.en')) ?: (trim((string) $request->input('description.ar')) ?: null),
             'barcode' => $request->filled('barcode') ? trim($request->input('barcode')) : null,
             'unit_id' => $request->input('unit_id') ?: null,
             'category_id' => $category->id,
@@ -256,7 +219,7 @@ class CatalogController extends Controller
             $this->catalog->decodeImages($product->images),
             fn ($image) => !in_array($image['img'], $removed, true)
         ));
-        foreach ((array) $request->file('images', []) as $file) {
+        foreach (array_filter((array) $request->file('images', [])) as $file) {
             $gallery[] = ['img' => Helpers::upload('product/', 'png', $file), 'storage' => Helpers::getDisk()];
         }
         $attributes['images'] = $gallery;
@@ -264,14 +227,13 @@ class CatalogController extends Controller
         return $attributes;
     }
 
-    /** name[xx] / description[xx] for every language except the default column. */
-    private function translations(Request $request): array
+    private static function translations(array $said): array
     {
         $rows = [];
         foreach (['name', 'description'] as $key) {
-            foreach ((array) $request->input($key, []) as $locale => $value) {
-                if ($locale !== 'default' && trim((string) $value) !== '') {
-                    $rows[] = ['locale' => $locale, 'key' => $key, 'value' => trim($value)];
+            foreach (['en', 'ar'] as $locale) {
+                if (trim((string) ($said[$key][$locale] ?? '')) !== '') {
+                    $rows[] = ['locale' => $locale, 'key' => $key, 'value' => trim($said[$key][$locale])];
                 }
             }
         }

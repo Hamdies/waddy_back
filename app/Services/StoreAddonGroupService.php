@@ -225,7 +225,7 @@ class StoreAddonGroupService
     }
 
     /** Deletes add-ons and takes their ids off the store's items. */
-    private static function deleteAddons(Store $store, Collection $ids): void
+    public static function deleteAddons(Store $store, Collection $ids): void
     {
         $ids = $ids->map(fn ($id) => (int) $id)->values();
         if ($ids->isEmpty()) {

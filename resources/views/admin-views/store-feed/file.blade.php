@@ -1,116 +1,50 @@
-@extends('layouts.admin.app')
-
+{{-- What one price and stock file did, or would do (AD-5). Looks again by itself while the file waits. --}}
+@extends('layouts.admin.next')
+@php
+    use App\Support\VendorDesign;
+    $counts = $file->counts ?? [];
+    $report = $file->report ?? [];
+    $say = fn (string $text, array $with = []) => translate("messages.feed_$text", $with);
+    $waits = $file->status === 'queued';
+    $issues = array_merge($report['issues'] ?? [], $report['problems'] ?? []);
+@endphp
 @section('title', $file->original_name)
-
+@include('admin-views.products._files')
+@push('head')
+    <link rel="stylesheet" href="{{ VendorDesign::asset('product-form.css') }}">
+    <link rel="stylesheet" href="{{ asset('public/assets/admin/lists/lists.css') }}?v={{ @filemtime(public_path('assets/admin/lists/lists.css')) }}">
+@endpush
 @section('content')
-    @php($counts = $file->counts ?? [])
-    @php($report = $file->report ?? [])
-    <div class="content container-fluid">
-        <div class="page-header">
-            <h1 class="page-header-title">{{ $file->original_name }}</h1>
-            <a href="{{ route('admin.item.feeds.show', $feed->id) }}">{{ $feed->store->name }}</a>
-        </div>
-
-        <div class="card mb-3">
-            <div class="card-body">
-                <p>
-                    @include('admin-views.store-feed._status', ['status' => $file->status])
-                    {{ $file->status === 'queued' ? translate('messages.feed_queued_hint') : $file->message }}
-                </p>
-                @if ($counts)
-                    <div class="row">
-                        @foreach (['rows', 'matched', 'changed', 'price_held', 'now_out', 'new_listings', 'review', 'issues', 'other_branch'] as $key)
-                            <div class="col-6 col-md-4 mb-2">
-                                <strong>{{ number_format($counts[$key] ?? 0) }}</strong> {{ translate('messages.feed_count_' . $key) }}
-                            </div>
-                        @endforeach
-                    </div>
-                @endif
-                @if ($isLatest && $file->status !== 'queued')
-                    <div class="d-flex flex-wrap __gap-12px mt-2">
-                        <form method="post" action="{{ route('admin.item.feeds.rerun', [$feed->id, $file->id]) }}">
-                            @csrf
-                            <button type="submit" class="btn btn--secondary">{{ translate('messages.feed_run_again') }}</button>
-                        </form>
-                        @if ($file->status === 'held' || ($counts['price_held'] ?? 0) > 0)
-                            <form method="post" action="{{ route('admin.item.feeds.rerun', [$feed->id, $file->id]) }}">
-                                @csrf
-                                <input type="hidden" name="force" value="1">
-                                <button type="submit" class="btn btn--primary">{{ translate('messages.feed_apply_held') }}</button>
-                            </form>
-                        @endif
-                    </div>
-                @endif
-            </div>
-        </div>
-
+    <div class="mo as al">
+        <div class="ao-head"><div><h1><bdi>{{ $file->original_name }}</bdi></h1><p class="al-about"><a href="{{ route('admin.item.feeds.show', $feed->id) }}"><bdi>{{ $feed->store->name }}</bdi></a></p></div></div>
+        <section class="wh-card ws-card">
+            <div class="wg-top"><h2>{{ $say('result') }}</h2>@include('admin-views.store-feed._status', ['status' => $file->status])</div>
+            @if ($waits || $file->message)<p class="wg-small">{{ $waits ? __('admin.feed_waits') : $file->message }}</p>@endif
+            @if ($counts)<dl class="wg-numbers pu-numbers">@foreach (['rows', 'matched', 'changed', 'price_held', 'now_out', 'new_listings', 'review', 'issues', 'other_branch'] as $key)<div><dd>{{ number_format($counts[$key] ?? 0) }}</dd><dt>{{ $say("count_$key") }}</dt></div>@endforeach</dl>@endif
+            @if ($isLatest && !$waits)
+                <div class="al-acts">
+                    @if ($file->status === 'held' || ($counts['price_held'] ?? 0) > 0)<form action="{{ route('admin.item.feeds.rerun', [$feed->id, $file->id]) }}" data-send data-ask="{{ __('admin.feed_accept_ask') }}">@csrf<input type="hidden" name="force" value="1"><button class="wp-go">{{ $say('apply_held') }}</button></form>@endif
+                    <form action="{{ route('admin.item.feeds.rerun', [$feed->id, $file->id]) }}" data-send>@csrf<button class="wp-plain">{{ $say('run_again') }}</button></form>
+                </div>
+            @endif
+        </section>
         @if (!empty($report['held']))
-            <div class="card mb-3">
-                <div class="card-header"><h5 class="card-title">{{ translate('messages.feed_count_price_held') }}</h5></div>
-                <div class="table-responsive">
-                    <table class="table table-borderless table-thead-bordered card-table">
-                        <thead class="thead-light"><tr>
-                            <th>{{ translate('messages.product') }}</th><th>{{ translate('messages.feed_before') }}</th><th>{{ translate('messages.feed_after') }}</th><th>%</th>
-                        </tr></thead>
-                        <tbody>
-                            @foreach ($report['held'] as $row)
-                                <tr><td>{{ $row['name'] }}</td><td>{{ $row['from'] }}</td><td>{{ $row['to'] }}</td><td>{{ $row['percent'] }}</td></tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+            <section class="wh-card ws-card al-gap"><h2>{{ $say('count_price_held') }}</h2><table class="wm-table"><thead><tr><th>{{ __('panel.col_product') }}</th><th>{{ $say('before') }}</th><th>{{ $say('after') }}</th><th>%</th></tr></thead>
+                <tbody>@foreach ($report['held'] as $row)<tr><td><bdi>{{ $row['name'] }}</bdi></td><td data-label="{{ $say('before') }}">{{ $row['from'] }}</td><td data-label="{{ $say('after') }}">{{ $row['to'] }}</td><td data-label="%">{{ $row['percent'] }}</td></tr>@endforeach</tbody></table></section>
         @endif
-
-        @if (!empty($report['issues']) || !empty($report['problems']))
-            <div class="card mb-3">
-                <div class="card-header"><h5 class="card-title">{{ translate('messages.feed_count_issues') }}</h5></div>
-                <div class="table-responsive">
-                    <table class="table table-borderless table-thead-bordered card-table">
-                        <thead class="thead-light"><tr>
-                            <th>{{ translate('messages.feed_line') }}</th><th>{{ translate('messages.barcode') }}</th><th>{{ translate('messages.product') }}</th><th>{{ translate('messages.feed_reason') }}</th>
-                        </tr></thead>
-                        <tbody>
-                            @foreach (array_merge($report['issues'] ?? [], $report['problems'] ?? []) as $row)
-                                <tr><td>{{ $row['line'] ?? '-' }}</td><td>{{ $row['barcode'] }}</td><td>{{ $row['name'] }}</td><td>{{ $row['reason'] }}</td></tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+        @if ($issues)
+            <section class="wh-card ws-card al-gap"><h2>{{ $say('count_issues') }}</h2><table class="wm-table"><thead><tr><th>{{ __('panel.col_product') }}</th><th>{{ $say('line') }}</th><th>{{ __('panel.add_barcode') }}</th><th>{{ $say('reason') }}</th></tr></thead>
+                <tbody>@foreach ($issues as $row)<tr><td><bdi>{{ $row['name'] ?: '-' }}</bdi></td><td data-label="{{ $say('line') }}">{{ $row['line'] ?? '-' }}</td><td data-label="{{ __('panel.add_barcode') }}">{{ $row['barcode'] }}</td><td data-label="{{ $say('reason') }}">{{ $row['reason'] }}</td></tr>@endforeach</tbody></table></section>
         @endif
-
         @if (!empty($report['changes']))
-            <div class="card">
-                <div class="card-header"><h5 class="card-title">{{ translate('messages.feed_count_changed') }}</h5></div>
-                @if (($counts['changed'] ?? 0) > count($report['changes']))
-                    <div class="card-body pb-0 text-muted">{{ translate('messages.feed_first_rows', ['count' => count($report['changes'])]) }}</div>
-                @endif
-                <div class="table-responsive">
-                    <table class="table table-borderless table-thead-bordered card-table">
-                        <thead class="thead-light"><tr>
-                            <th>{{ translate('messages.product') }}</th><th>{{ translate('messages.price') }}</th><th>{{ translate('messages.discount') }}</th><th>{{ translate('messages.stock') }}</th>
-                        </tr></thead>
-                        <tbody>
-                            @foreach ($report['changes'] as $row)
-                                <tr>
-                                    <td>{{ $row['name'] }}</td>
-                                    @foreach (['price', 'discount', 'stock'] as $key)
-                                        <td>
-                                            @if (array_key_exists($key, $row['update']))
-                                                {{ (float) $row['before'][$key] }}{{ $key === 'discount' && ($row['before']['discount_type'] ?? '') === 'percent' ? '%' : '' }}
-                                                → <strong>{{ (float) $row['update'][$key] }}</strong>
-                                            @else
-                                                -
-                                            @endif
-                                        </td>
-                                    @endforeach
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+            <section class="wh-card ws-card al-gap"><h2>{{ $say('count_changed') }}</h2>
+                @if (($counts['changed'] ?? 0) > count($report['changes']))<p class="wg-small">{{ $say('first_rows', ['count' => count($report['changes'])]) }}</p>@endif
+                <table class="wm-table"><thead><tr><th>{{ __('panel.col_product') }}</th><th>{{ translate('messages.price') }}</th><th>{{ __('panel.form_discount') }}</th><th>{{ __('panel.add_stock') }}</th></tr></thead>
+                    <tbody>@foreach ($report['changes'] as $row)<tr><td><bdi>{{ $row['name'] }}</bdi></td>
+                        @foreach (['price' => 'messages.price', 'discount' => 'panel.form_discount', 'stock' => 'panel.add_stock'] as $key => $label)<td data-label="{{ translate($label) }}">@if (array_key_exists($key, $row['update']))<span dir="ltr">{{ (float) $row['before'][$key] }}{{ $key === 'discount' && ($row['before']['discount_type'] ?? '') === 'percent' ? '%' : '' }} → <b>{{ (float) $row['update'][$key] }}{{ $key === 'discount' && ($row['update']['discount_type'] ?? $row['before']['discount_type'] ?? '') === 'percent' ? '%' : '' }}</b></span>@else - @endif</td>@endforeach</tr>@endforeach</tbody></table></section>
         @endif
     </div>
 @endsection
+@if ($waits)
+    @push('scripts')<script>setInterval(() => { if (!document.hidden) location.reload(); }, 5000);</script>@endpush
+@endif

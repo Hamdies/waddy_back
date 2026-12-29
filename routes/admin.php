@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\ActAsStore;
+use App\Services\AdminPanel\WordList;
 use Illuminate\Support\Facades\Route;
 
 
@@ -130,6 +131,13 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::get('menu/source', $vendor . 'MenuController@source')->name('menu.source');
                 Route::post('menu/add', $vendor . 'MenuController@add')->name('menu.add');
                 Route::match(['get', 'put'], 'menu/photos', $vendor . 'MenuController@photos')->name('menu.photos');
+                Route::get('bulk-import', $vendor . 'ItemImportController@index')->name('bulk-import');
+                Route::post('bulk-import', $vendor . 'ItemImportController@store')->name('bulk-import.send');
+                Route::get('bulk-import/{id}', $vendor . 'ItemImportController@show')->name('bulk-import.show');
+                Route::get('bulk-import/{id}/status', $vendor . 'ItemImportController@status')->name('bulk-import.status');
+                Route::get('bulk-import/{id}/problems', $vendor . 'ItemImportController@problems')->name('bulk-import.problems');
+                Route::get('bulk-export', $vendor . 'ItemController@bulk_export_index')->name('bulk-export-index');
+                Route::post('bulk-export', $vendor . 'ItemController@bulk_export_data')->name('bulk-export');
             });
         });
 
@@ -139,10 +147,45 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get($before, 'ProductDeskController@open')->name('moved.' . md5($before))->whereNumber('item');
         }
         foreach ([
-            'item/add-new' => 'pick?for=new', 'item/product-gallery' => 'pick', 'item/new/item/list' => 'approvals', 'item/requested/item/view/{id}' => 'approvals', 'panel/products' => '',
+            'item/add-new' => 'pick?for=new', 'item/bulk-import' => 'pick?for=upload', 'item/bulk-export' => 'pick?for=upload', 'item/product-gallery' => 'pick', 'item/new/item/list' => 'approvals', 'item/requested/item/view/{id}' => 'approvals', 'panel/products' => '',
             'report/stock-report' => '?show=low', 'transactions/report/stock-report' => '?show=low', 'transactions/report/low-stock-report' => '?show=low',
         ] as $before => $now) {
             Route::redirect($before, '/admin/products' . (in_array($now[0] ?? '?', ['?']) ? $now : "/$now"))->name('moved.' . md5($before));
+        }
+
+        // Customer reviews of all stores (AD-5).
+        Route::group(['prefix' => 'reviews', 'as' => 'reviews.', 'controller' => 'ReviewDeskController', 'where' => ['review' => '[0-9]+']], function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('file', 'file')->name('file');
+            Route::post('{review}/answer', 'answer')->name('answer');
+            Route::post('{review}/turn', 'turn')->name('turn');
+        });
+        foreach (['item/reviews', 'panel/reviews'] as $before) {
+            Route::redirect($before, '/admin/reviews')->name('moved.' . md5($before));
+        }
+
+        // The lists that stores and products choose from (AD-5): each has its own right.
+        foreach (WordList::LISTS as $list => $about) {
+            Route::group(['prefix' => "lists/$list", 'as' => "lists.$list.", 'middleware' => ["module:$about[right]"], 'controller' => 'WordListController', 'where' => ['id' => '[0-9]+']], function () use ($list, $about) {
+                Route::get('/', 'index')->name('index')->defaults('list', $list);
+                Route::post('/', 'save')->name('add')->defaults('list', $list);
+                Route::get('file', 'file')->name('file')->defaults('list', $list);
+                if ($about['upload'] ?? false) {
+                    Route::post('upload', 'upload')->name('upload')->defaults('list', $list);
+                }
+                Route::post('{id}/save', 'save')->name('save')->defaults('list', $list);
+                Route::post('{id}/set', 'set')->name('set')->defaults('list', $list);
+                Route::delete('{id}', 'delete')->name('delete')->defaults('list', $list);
+            });
+        }
+
+        // The same lists before AD-5.
+        foreach ([
+            'category/add' => 'categories', 'category/update/{id}' => 'categories', 'category/bulk-import' => 'categories', 'category/bulk-export' => 'categories',
+            'cuisine' => 'types', 'cuisine/edit/{id}' => 'types', 'addon' => 'addons', 'addon/edit/{id}' => 'addons', 'addon/bulk-import' => 'addons', 'addon/bulk-export' => 'addons',
+            'addon/addon-category' => 'addon-groups', 'unit' => 'units', 'unit/edit/{id}' => 'units', 'attribute' => 'options', 'attribute/edit/{id}' => 'options',
+        ] as $before => $now) {
+            Route::redirect($before, "/admin/lists/$now")->name('moved.' . md5($before));
         }
 
         // Money (AD-4). Who may see which payouts is asked in PayoutDesk.
@@ -230,9 +273,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
         Route::group(['prefix' => 'item', 'as' => 'item.', 'middleware' => ['module:item']], function () {
             Route::post('variant-combination', 'ItemController@variant_combination')->name('variant-combination');
-            Route::get('review-status/{id}/{status}', 'ItemController@reviews_status')->name('reviews.status');
-            Route::get('reviews', 'ItemController@review_list')->name('reviews');
-            Route::get('reviews-export', 'ItemController@reviews_export')->name('reviews_export');
 
 
             //ajax request
@@ -241,12 +281,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('get-items-flashsale', 'ItemController@get_items_flashsale')->name('getitems-flashsale');
             Route::post('food-variation-generate', 'ItemController@food_variation_generator')->name('food-variation-generate');
             Route::post('variation-generate', 'ItemController@variation_generator')->name('variation-generate');
-
-            //Import and export
-            Route::get('bulk-import', 'ItemController@bulk_import_index')->name('bulk-import');
-            Route::post('bulk-import', 'ItemController@bulk_import_data');
-            Route::get('bulk-export', 'ItemController@bulk_export_index')->name('bulk-export-index');
-            Route::post('bulk-export', 'ItemController@bulk_export_data')->name('bulk-export');
 
             // Master catalogue (docs/catalog_plan.md)
             Route::group(['prefix' => 'catalog', 'as' => 'catalog.'], function () {

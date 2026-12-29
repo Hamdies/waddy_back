@@ -45,10 +45,10 @@ class ProductDeskController extends Controller
         return SheetDownload::make('products-' . AppClock::now()->toDateString() . '.xlsx', $heads, $rows);
     }
 
-    /** Which store: to see its list, to add a product, or to copy one of another store. */
+    /** Which store: to see its list, to add a product, to upload a file, or to copy one of another store. */
     public function pick(Request $request)
     {
-        $for = in_array($request->query('for'), ['new', 'copy'], true) ? $request->query('for') : 'list';
+        $for = in_array($request->query('for'), ['new', 'copy', 'upload'], true) ? $request->query('for') : 'list';
         $item = $for === 'copy' ? self::item(self::number($request, 'item') ?? 0) : null;
         $typed = self::typed($request);
         $stores = StoreDesk::joined()->with('zone')->when($item, fn ($q) => $q->where('module_id', $item->module_id)->whereKeyNot($item->store_id))
@@ -56,6 +56,7 @@ class ProductDeskController extends Controller
 
         return view('admin-views.products.pick', ['for' => $for, 'item' => $item, 'typed' => $typed, 'stores' => $stores, 'to' => fn ($store) => match ($for) {
             'new' => route('admin.products.store.add-new', $store),
+            'upload' => route('admin.products.store.bulk-import', $store),
             'copy' => route('admin.products.store.edit', ['store' => $store, 'id' => $item->id, 'product_gellary' => 1]),
             default => route('admin.products.store.list', $store),
         }]);

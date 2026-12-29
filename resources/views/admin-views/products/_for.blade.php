@@ -9,6 +9,7 @@
     @if (\App\Support\AdminAccess::can('admin.stores.show'))</a>@else</span>@endif
     @unless (request()->routeIs('admin.products.store.list'))<a href="{{ route('admin.products.store.list', $for->id) }}">{{ __('admin.items_its') }}</a>@endunless
     @if (request()->routeIs('admin.products.store.view'))<a href="{{ route('admin.products.pick', ['for' => 'copy', 'item' => request()->route('id')]) }}">{{ __('admin.items_copy') }}</a>@endif
+    @unless (request()->routeIs('admin.products.store.bulk-import'))<a href="{{ route('admin.products.store.bulk-import', $for->id) }}">{{ __('admin.items_upload') }}</a>@endunless
     <a href="{{ route('admin.products.pick') }}">{{ __('admin.items_other_store') }}</a>
     <a href="{{ route('admin.products.index') }}">{{ __('admin.items_all_stores') }}</a>
 </nav>

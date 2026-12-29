@@ -53,6 +53,12 @@ class CatalogProduct extends Model
         return $this->morphMany(Translation::class, 'translationable');
     }
 
+    /** Its name in the page's language. */
+    public function called(): string
+    {
+        return $this->translations->first(fn ($row) => $row->key === 'name' && $row->locale === app()->getLocale())?->value ?: $this->name;
+    }
+
     public function module(): BelongsTo
     {
         return $this->belongsTo(Module::class);

@@ -1,14 +1,15 @@
 {{-- The store's products as a file, to change and upload again (RD-7). --}}
-@extends('layouts.vendor.next')
+@extends(\App\Support\ActingStore::layout())
 
 @section('title', __('panel.export'))
 
 @include('vendor-views.store._files')
 
 @section('content')
+    @includeWhen(\App\Support\ActingStore::on(), 'admin-views.products._for')
     <div class="wp-head"><h1>{{ __('panel.export') }}</h1></div>
     <p class="wp-about">{{ __('panel.export_about') }}</p>
-    <form class="wh-card ws-card" style="max-width: 640px" action="{{ route('vendor.item.bulk-export') }}" method="post">
+    <form class="wh-card ws-card" style="max-width: 640px" action="{{ \App\Support\ActingStore::route('bulk-export') }}" method="post">
         @csrf
         <fieldset class="wg-seg"><legend>{{ __('panel.export_which') }}</legend>
             @foreach (['all', 'date_wise', 'id_wise'] as $type)<label><input type="radio" name="type" value="{{ $type }}" data-type @checked($type === old('type', 'all'))><span>{{ __("panel.export_$type") }}</span></label>@endforeach
