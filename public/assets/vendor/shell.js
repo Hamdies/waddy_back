@@ -205,7 +205,7 @@
     });
     window.addEventListener('pagehide', endLine);
 
-    const toTab = () => document.querySelector('.wd-tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const toTab = () => document.querySelectorAll('.wd-tabs [aria-current], .wd-chips [aria-current]').forEach((tab) => tab.scrollIntoView({ block: 'nearest', inline: 'center' }));
     toTab();
     document.fonts?.ready.then(toTab); // the names are wider in Waddy's own letters
 

@@ -18,6 +18,29 @@ class XpChallenge extends Model
         'status' => 'boolean',
     ];
 
+    protected $with = ['translations'];
+
+    public function translations()
+    {
+        return $this->morphMany(Translation::class, 'translationable');
+    }
+
+    public function getTitleAttribute($value)
+    {
+        return $this->said('title', $value);
+    }
+
+    public function getDescriptionAttribute($value)
+    {
+        return $this->said('description', $value);
+    }
+
+    /** In the language of the person who reads it. */
+    private function said(string $field, $first)
+    {
+        return $this->translations->first(fn ($row) => $row->key === $field && $row->locale === app()->getLocale())?->value ?? $first;
+    }
+
     /**
      * Get user challenges for this challenge template.
      */

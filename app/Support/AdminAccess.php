@@ -52,7 +52,7 @@ class AdminAccess
         'admin.reviews.*' => ['item', 'customer_management'],
         'admin.item.variant-price' => ['item', 'order', 'pos'],
         'admin.pos.variant_price' => ['pos', 'item', 'order'],
-        'admin.grow.pick' => ['coupon', 'cashback', 'banner', 'campaign', 'notification', 'advertisement'], // customers for fewer: GrowPickController
+        'admin.grow.pick' => ['coupon', 'cashback', 'banner', 'campaign', 'notification', 'advertisement', 'customer_management'], // customers for fewer: GrowPickController
         'admin.brand.*' => ['item'],
         'admin.common-condition.*' => ['item'],
 

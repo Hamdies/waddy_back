@@ -121,7 +121,7 @@
             if (more && rows.length) more.open = true;
         }
         const ticks = JSON.parse(button.dataset.ticks ?? 'null');
-        if (ticks) for (const tick of form.querySelectorAll('[name="zones[]"]')) tick.checked = ticks.includes(Number(tick.value));
+        if (ticks) for (const tick of form.querySelectorAll('.gr-ticks [type=checkbox]')) tick.checked = ticks.includes(Number(tick.value));
         sync(form);
     }, true);
     document.addEventListener('change', ({ target }) => { if (target.form?.closest('.gr-window')) sync(target.form); });
@@ -138,6 +138,40 @@
         phone.addEventListener('input', look);
         document.addEventListener('click', ({ target }) => { if (target.closest?.('[data-open=gr-push]')) look(); }, true);
         look();
+    }
+
+    // ------------------------------------------------ what the XP rules come to
+
+    const rules = document.querySelector('form[data-example]');
+    const digits = (field) => Number(field.value.replace(/[٠-٩]/g, (digit) => '٠١٢٣٤٥٦٧٨٩'.indexOf(digit)).replace(/٫/g, '.')) || 0;
+    const count = () => {
+        const { xp_per_order: order, xp_per_currency_unit: unit, happy, times } = rules.elements;
+        rules.querySelector('.gr-happy').hidden = !happy.checked;
+        for (const sum of rules.querySelectorAll('[data-sum]')) {
+            const spent = 200 * digits(unit) * digits(rules.elements[sum.dataset.sum]) * (happy.checked ? digits(times) : 1);
+            sum.textContent = rules.querySelector('[data-day]').dataset.day.replace(':count', (digits(order) + Math.floor(spent + 1e-9)).toLocaleString('en'));
+        }
+    };
+    if (rules) {
+        rules.addEventListener('input', count);
+        count();
+    }
+
+    // ------------------------------------------------- winners in a box of cards
+
+    const box = document.querySelector('form[data-mix]');
+    const mix = () => {
+        const [cards, free, less, value] = ['quantity', 'free', 'less', 'value'].map((name) => digits(box.elements[name]));
+        const [said, cost] = [box.querySelector('[data-mix-said]'), box.querySelector('[data-mix-cost]')];
+        box.querySelector('[data-less]').hidden = !less;
+        said.textContent = free + less > cards ? box.dataset.over : box.dataset.mix.replace(':winners', (free + less).toLocaleString('en')).replace(':cards', cards.toLocaleString('en')).replace(':part', cards ? Math.round((free + less) * 100 / cards) : 0);
+        cost.hidden = !less || !value;
+        cost.textContent = box.dataset.most.replace(':amount', (less * value).toLocaleString('en'));
+    };
+    if (box) {
+        box.addEventListener('input', mix);
+        document.addEventListener('click', ({ target }) => { if (target.closest?.('[data-open=gr-box]')) mix(); }, true);
+        mix();
     }
 
     // Opened by its address: the click came before this script listened.

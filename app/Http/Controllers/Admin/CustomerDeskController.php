@@ -8,6 +8,7 @@ use App\Services\AdminPanel\CustomerDesk;
 use App\Services\AdminPanel\People;
 use App\Services\AdminPanel\Scope;
 use App\Services\AdminPanel\WalletDesk;
+use App\Services\AdminPanel\XpDesk;
 use App\Services\SheetDownload;
 use App\Services\StoreOrderBoard;
 use App\Services\StoreProfile;
@@ -22,7 +23,7 @@ use Illuminate\Validation\Rule;
 /** Customers in the admin (AD-6): the list and one customer's page. */
 class CustomerDeskController extends Controller
 {
-    public const TABS = ['overview', 'orders', 'wallet', 'details'];
+    public const TABS = ['overview', 'orders', 'wallet', 'xp', 'details'];
 
     /** The most that goes into a wallet at once: an extra zero is noticed. */
     public const MOST = 20000;
@@ -77,6 +78,7 @@ class CustomerDeskController extends Controller
             'overview' => ['numbers' => CustomerDesk::overview($user)],
             'orders' => ['orders' => CustomerDesk::ordersOf($user)->with(['store' => fn ($q) => $q->withoutGlobalScopes()->with('translations')])->orderByDesc('id')->paginate(30)->withQueryString()],
             'wallet' => ['on' => CustomerDesk::walletsOn(), 'money' => $money = $moves('money'), 'by' => WalletDesk::by($money->items()), 'pointed' => $points || $user->loyalty_point > 0 ? $moves('points') : null],
+            'xp' => XpDesk::of($user),
             'details' => [],
         });
     }
@@ -144,6 +146,29 @@ class CustomerDeskController extends Controller
         }
 
         return self::done(__('admin.give_done', ['amount' => StoreOrderBoard::exact($booked->credit)]), $user->id, 'wallet');
+    }
+
+    /** XP as a present or to make something good. It can lift the customer to the next level. */
+    public function giveXp(Request $request, $customer): JsonResponse
+    {
+        $user = CustomerDesk::find((int) $customer);
+        $validator = Validator::make($request->all(), ['points' => 'required|integer|min:1|max:' . XpDesk::MOST, 'why' => 'required|string|max:190', 'once' => 'required|string|min:8|max:64'],
+            ['points.*' => __('admin.xp_give_wrong', ['most' => number_format(XpDesk::MOST)]), 'why.*' => __('admin.give_why')]);
+        if ($validator->fails()) {
+            return self::wrong($validator->errors()->first(), $validator->errors()->keys()[0]);
+        }
+        $said = $validator->validated();
+        $key = 'money-once:xp-' . auth('admin')->id() . "-$said[once]";
+        if (!Cache::add($key, 1, now()->addDay())) {
+            return self::wrong(__('admin.money_twice'));
+        }
+        if (!XpDesk::give($user, (int) $said['points'], trim($said['why']))) {
+            Cache::forget($key);
+
+            return self::wrong(__('admin.xp_is_off'));
+        }
+
+        return self::done(__('admin.xp_give_done', ['count' => number_format((int) $said['points'])]), $user->id, 'xp');
     }
 
     private static function done(string $message, int $user, ?string $tab = null): JsonResponse

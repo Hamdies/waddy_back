@@ -236,6 +236,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::post('customers/{customer}/block', 'CustomerDeskController@turn')->name('customer.block');
             Route::post('customers/{customer}/details', 'CustomerDeskController@details')->name('customer.details');
             Route::post('customers/{customer}/give', 'CustomerDeskController@give')->name('customer.give');
+            Route::post('customers/{customer}/xp', 'CustomerDeskController@giveXp')->name('customer.xp');
             Route::get('customers/{customer}/{tab?}', 'CustomerDeskController@show')->name('customer');
             Route::get('wallets/{which}', 'WalletDeskController@moves')->name('wallets');
             Route::get('bonuses', 'WalletDeskController@bonuses')->name('bonuses');
@@ -290,7 +291,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         }
 
         // Offers (AD-7): each page has its own right.
-        Route::group(['prefix' => 'grow', 'as' => 'grow.', 'where' => ['coupon' => '[0-9]+', 'offer' => '[0-9]+', 'banner' => '[0-9]+', 'campaign' => '[0-9]+', 'store' => '[0-9]+', 'product' => '[0-9]+', 'sale' => '[0-9]+', 'row' => '[0-9]+', 'ad' => '[0-9]+', 'note' => '[0-9]+']], function () {
+        Route::group(['prefix' => 'grow', 'as' => 'grow.', 'where' => ['coupon' => '[0-9]+', 'offer' => '[0-9]+', 'banner' => '[0-9]+', 'campaign' => '[0-9]+', 'store' => '[0-9]+', 'product' => '[0-9]+', 'sale' => '[0-9]+', 'row' => '[0-9]+', 'ad' => '[0-9]+', 'note' => '[0-9]+', 'level' => '[0-9]+', 'prize' => '[0-9]+', 'challenge' => '[0-9]+', 'box' => '[0-9]+', 'hand' => '[0-9]+']], function () {
             Route::get('pick/{what}', 'GrowPickController')->name('pick');
             Route::group(['prefix' => 'coupons', 'middleware' => 'module:coupon'], function () {
                 Route::get('/', 'CouponDeskController@index')->name('coupons');
@@ -350,13 +351,43 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::post('{note}/turn', 'PushDeskController@turn')->name('push.turn');
                 Route::delete('{note}', 'PushDeskController@drop')->name('push.drop');
             });
+            Route::group(['prefix' => 'xp', 'middleware' => 'module:customer_management'], function () {
+                Route::get('/', 'XpDeskController@levels')->name('xp');
+                Route::post('levels/{level}', 'XpDeskController@saveLevel')->name('xp.level.save');
+                Route::post('levels/{level}/turn', 'XpDeskController@turnLevel')->name('xp.level.turn');
+                Route::post('levels/{level}/prizes', 'XpDeskController@savePrize')->name('xp.prize.add');
+                Route::post('levels/{level}/prizes/{prize}', 'XpDeskController@savePrize')->name('xp.prize.save');
+                Route::post('levels/{level}/prizes/{prize}/turn', 'XpDeskController@turnPrize')->name('xp.prize.turn');
+                Route::delete('levels/{level}/prizes/{prize}', 'XpDeskController@dropPrize')->name('xp.prize.drop');
+                Route::get('challenges', 'XpDeskController@challenges')->name('xp.challenges');
+                Route::post('challenges', 'XpDeskController@saveChallenge')->name('xp.challenges.add');
+                Route::post('challenges/{challenge}', 'XpDeskController@saveChallenge')->name('xp.challenges.save');
+                Route::post('challenges/{challenge}/turn', 'XpDeskController@turnChallenge')->name('xp.challenges.turn');
+                Route::delete('challenges/{challenge}', 'XpDeskController@dropChallenge')->name('xp.challenges.drop');
+                Route::get('people', 'XpDeskController@people')->name('xp.people');
+                Route::get('rules', 'XpDeskController@rules')->name('xp.rules');
+                Route::post('rules', 'XpDeskController@saveRules')->name('xp.rules.save');
+            });
+            Route::group(['prefix' => 'scratch', 'middleware' => 'module:customer_management'], function () {
+                Route::get('/', 'ScratchDeskController@index')->name('scratch');
+                Route::post('/', 'ScratchDeskController@save')->name('scratch.add');
+                Route::post('rules', 'ScratchDeskController@rules')->name('scratch.rules');
+                Route::get('{box}', 'ScratchDeskController@show')->name('scratch.show');
+                Route::get('{box}/file', 'ScratchDeskController@file')->name('scratch.file');
+                Route::post('{box}/turn', 'ScratchDeskController@turn')->name('scratch.turn');
+                Route::post('{box}/day', 'ScratchDeskController@extend')->name('scratch.day');
+                Route::post('{box}/hands', 'ScratchDeskController@hand')->name('scratch.hand');
+                Route::delete('{box}/hands/{hand}', 'ScratchDeskController@dropHand')->name('scratch.hand.drop');
+            });
         });
         foreach (['coupon' => 'coupons', 'coupon/edit/{id}' => 'coupons', 'coupon/view/{id}' => 'coupons', 'panel/promotions' => 'coupons', 'users/cashback' => 'cashback', 'users/cashback/edit/{id}' => 'cashback',
             'banner' => 'banners', 'banner/edit/{id}' => 'banners', 'promotional-banner/{any}/{id?}' => 'banners',
             'campaign/{type}/list' => 'campaigns', 'campaign/{type}/add-new' => 'campaigns', 'campaign/{type}/edit/{id}' => 'campaigns', 'campaign/{type}/view/{id}' => 'campaigns',
             'flash-sale/add-new' => 'sales', 'flash-sale/edit/{id}' => 'sales', 'flash-sale/add-product/{sale}' => 'sales/{sale}',
             'advertisement' => 'ads', 'advertisement/requests' => 'ads?show=waiting', 'advertisement/create' => 'ads?add=1', 'advertisement/details/{id}' => 'ads', 'advertisement/{id}/edit' => 'ads', 'advertisement/copy-advertisement/{id}' => 'ads',
-            'notification/add-new' => 'push', 'notification' => 'push', 'notification/edit/{id}' => 'push', 'notification/update/{id}' => 'push'] as $before => $now) {
+            'notification/add-new' => 'push', 'notification' => 'push', 'notification/edit/{id}' => 'push', 'notification/update/{id}' => 'push',
+            'users/customer/xp/levels' => 'xp', 'users/customer/xp/levels/edit/{id}' => 'xp', 'users/customer/xp/challenges' => 'xp/challenges', 'users/customer/xp/challenges/edit/{id}' => 'xp/challenges', 'users/customer/xp/settings' => 'xp/rules',
+            'users/customer/xp/users' => 'xp/people', 'users/customer/xp/monitoring' => 'xp/people?show=week', 'users/customer/scratch-cards' => 'scratch', 'users/customer/scratch-cards/{box}' => 'scratch/{box}'] as $before => $now) {
             Route::redirect($before, "/admin/grow/$now")->name('moved.' . md5($before));
         }
 
@@ -370,7 +401,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             }
             Route::redirect("$place/settings", '/admin/business-settings/business-setup/customer')->name('moved.' . md5("$place/settings"));
         }
-        foreach (['transactions/customer/view/{customer}' => 'customers/{customer}', 'panel/customers' => 'customers', 'users/contact/contact-list' => 'messages', 'users/contact/contact-view/{id}' => 'messages',
+        foreach (['transactions/customer/view/{customer}' => 'customers/{customer}', 'users/customer/xp/users/{customer}' => 'customers/{customer}/xp', 'panel/customers' => 'customers', 'users/contact/contact-list' => 'messages', 'users/contact/contact-view/{id}' => 'messages',
             'users' => 'customers', 'panel/couriers' => 'riders', 'users/delivery-man' => 'riders', 'users/delivery-man/list' => 'riders', 'users/delivery-man/add' => 'riders/new', 'users/delivery-man/new' => 'riders/applications', 'users/delivery-man/deny' => 'riders/applications?show=refused',
             'users/delivery-man/preview/{rider}/{tab?}' => 'riders/{rider}', 'users/delivery-man/update/{rider}' => 'riders/{rider}/details', 'users/delivery-man/reviews/list' => 'riders/reviews', 'users/delivery-man/vehicle' => 'riders/vehicles',
             'users/delivery-man/vehicle/{any}/{id?}' => 'riders/vehicles'] as $before => $now) {
@@ -831,59 +862,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             });
         });
 
-        Route::group(['prefix' => 'users', 'as' => 'users.'], function () {
-            // Route::get('disbursement-export/{id}/{type}', 'DeliveryManController@disbursement_export')->name('disbursement-export');
-            // Route::get('export', 'DeliveryManController@export')->name('export');
-
-            // Subscribed customer Routes
-            Route::group(['prefix' => 'customer', 'as' => 'customer.'], function () {
-
-
-                Route::group(['middleware' => ['module:customer_management']], function () {
-
-                    // XP Leveling System
-                    Route::group(['prefix' => 'xp', 'as' => 'xp.'], function () {
-                        // Levels
-                        Route::get('levels', 'XpController@levels')->name('levels');
-                        Route::get('levels/edit/{id}', 'XpController@levelEdit')->name('levels.edit');
-                        Route::post('levels/update/{id}', 'XpController@levelUpdate')->name('levels.update');
-
-                        // Challenges
-                        Route::get('challenges', 'XpController@challenges')->name('challenges');
-                        Route::post('challenges/store', 'XpController@challengeStore')->name('challenges.store');
-                        Route::get('challenges/edit/{id}', 'XpController@challengeEdit')->name('challenges.edit');
-                        Route::post('challenges/update/{id}', 'XpController@challengeUpdate')->name('challenges.update');
-                        Route::delete('challenges/delete/{id}', 'XpController@challengeDelete')->name('challenges.delete');
-                        Route::get('challenges/status', 'XpController@challengeStatus')->name('challenges.status');
-
-                        // Settings
-                        Route::get('settings', 'XpController@settings')->name('settings');
-                        Route::post('settings/update', 'XpController@settingsUpdate')->name('settings.update');
-
-                        // Users XP Report
-                        Route::get('users', 'XpController@users')->name('users');
-                        Route::get('users/{id}', 'XpController@userDetail')->name('users.detail');
-                        Route::post('users/{id}/add-xp', 'XpController@addUserXp')->name('users.add-xp');
-
-                        // Abuse monitoring
-                        Route::get('monitoring', 'XpController@monitoring')->name('monitoring');
-                    });
-
-                    // Physical scratch cards (docs/scratch_card_plan.md, SC-*)
-                    Route::group(['prefix' => 'scratch-cards', 'as' => 'scratch.'], function () {
-                        Route::get('/', 'ScratchCardController@index')->name('index');
-                        Route::post('store', 'ScratchCardController@store')->name('store');
-                        Route::post('settings', 'ScratchCardController@settingsUpdate')->name('settings');
-                        Route::get('{id}', 'ScratchCardController@show')->name('show');
-                        Route::post('{id}/toggle', 'ScratchCardController@toggle')->name('toggle');
-                        Route::post('{id}/extend', 'ScratchCardController@extend')->name('extend');
-                        Route::get('{id}/export', 'ScratchCardController@export')->name('export');
-                        Route::post('{id}/ranges', 'ScratchCardController@rangeStore')->name('ranges.store');
-                        Route::delete('{id}/ranges/{rangeId}', 'ScratchCardController@rangeDelete')->name('ranges.delete');
-                    });
-                });
-            });
-        });
         Route::group(['prefix' => 'transactions', 'as' => 'transactions.'], function () {
             Route::get('order/details/{id}', 'OrderController@details')->name('order.details');
             Route::get('parcel/order/details/{id}', 'ParcelController@order_details')->name('parcel.order.details');

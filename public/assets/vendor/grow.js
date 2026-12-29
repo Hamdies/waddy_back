@@ -131,7 +131,12 @@
             data.set('status', box.checked ? 1 : 0);
             box.disabled = true;
             try {
-                wdToast((await send(box.dataset.switch, { method: 'POST', body: data })).message);
+                const { message, to } = await send(box.dataset.switch, { method: 'POST', body: data });
+                if (to) {
+                    sessionStorage.setItem('wm-said', message); // money.js says it on the next page
+                    return location.assign(to);
+                }
+                wdToast(message);
             } catch (error) {
                 box.checked = !box.checked;
                 wdToast(error instanceof TypeError ? text.failed : error.message);
