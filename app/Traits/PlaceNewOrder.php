@@ -871,7 +871,10 @@ trait PlaceNewOrder
             } else {
                 $store = Store::with(['discount', 'store_sub'])->selectRaw('*, IF(((select count(*) from `store_schedule` where `stores`.`id` = `store_schedule`.`store_id` and `store_schedule`.`day` = ? and `store_schedule`.`opening_time` < ? and `store_schedule`.`closing_time` > ?) > 0), true, false) as open', [$schedule_at->format('w'), $schedule_at->format('H:i:s'), $schedule_at->format('H:i:s')])->where('id', $request->store_id)->first();
                 if ($store) {
-                    $zone = Zone::active()->where('id', $store->zone_id)->whereContains('coordinates', new Point($request->latitude, $request->longitude, POINT_SRID))->first();
+                    // Pickup isn't delivered, so where the customer is doesn't matter.
+                    $zone = Zone::active()->where('id', $store->zone_id)
+                        ->when($request->order_type != 'take_away', fn ($q) => $q->whereContains('coordinates', new Point($request->latitude, $request->longitude, POINT_SRID)))
+                        ->first();
                 }
             }
         }
@@ -882,14 +885,19 @@ trait PlaceNewOrder
     private function zoneAndStoreValidationCheck($request, $schedule_at, $zone, $store)
     {
         $store_sub = $store?->store_sub;
-        $validationError = match (true) {
-            !$zone => [
+        // Returned here, not carried in $validationError: the store checks below
+        // assign that variable again, so for every non-parcel order this answer
+        // was thrown away and placing the order crashed on the missing zone.
+        // A missing store has no zone either; that keeps its own answer below.
+        if (!$zone && ($store || $request->order_type === 'parcel')) {
+            return [
                 'code'    => 'zone',
                 'message' => translate('messages.out_of_coverage_area'),
                 'status_code' => 403,
-            ],
-            default => null,
-        };
+            ];
+        }
+
+        $validationError = null;
 
         if ($request->order_type !== 'parcel') {
             $validationError = match (true) {
