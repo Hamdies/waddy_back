@@ -1,0 +1,1 @@
+<i class="ao-letter as-logo pe-face" aria-hidden="true">{{ mb_strtoupper(mb_substr(ltrim($name, '#'), 0, 1)) }}@if ($photo ?? null)<img src="{{ $photo }}" alt="" loading="lazy" onerror="this.remove()">@endif</i>

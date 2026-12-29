@@ -48,7 +48,7 @@ class OrdersResource extends Resource
                 ['key' => 'date', 'label' => self::L('Date', 'التاريخ'), 'fmt' => 'date', 'w' => '0.8fr', 'sort' => 'date'],
             ],
             'fields' => [
-                ['key' => 'customer', 'label' => self::L('Customer', 'العميل'), 'readonly' => true, 'link' => ['customers', 'customer_id']],
+                ['key' => 'customer', 'label' => self::L('Customer', 'العميل'), 'readonly' => true] + (\App\Support\AdminAccess::can('admin.people.customer') ? ['page' => [url('admin/people/customers'), 'customer_id']] : []),
                 ['key' => 'phone', 'label' => self::L('Phone', 'الهاتف'), 'readonly' => true, 'tel' => true],
                 ['key' => 'merchant', 'label' => self::L('Store', 'المتجر'), 'readonly' => true],
                 ['key' => 'module', 'label' => self::L('Kind', 'النوع'), 'readonly' => true, 'mod' => true],

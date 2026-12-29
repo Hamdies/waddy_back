@@ -16,7 +16,13 @@ class CustomerLogic
     public static function create_wallet_transaction($user_id, float $amount, $transaction_type, $referance)
     {
         if (BusinessSetting::where('key', 'wallet_status')->first()->value != 1) return false;
-        $user = User::find($user_id);
+
+        // One change of a wallet at a time: two at the same moment would both start from the same balance, and one would be lost.
+        return DB::transaction(fn () => self::book_wallet_transaction(User::lockForUpdate()->find($user_id), $amount, $transaction_type, $referance));
+    }
+
+    private static function book_wallet_transaction(?User $user, float $amount, $transaction_type, $referance)
+    {
         $current_balance = $user->wallet_balance;
 
         $wallet_transaction = new WalletTransaction();
@@ -86,9 +92,13 @@ class CustomerLogic
             return false;
         }
 
+        return DB::transaction(fn () => self::book_loyalty_point_transaction(User::lockForUpdate()->find($user_id), $settings, $referance, $amount, $transaction_type));
+    }
+
+    private static function book_loyalty_point_transaction(?User $user, array $settings, $referance, $amount, $transaction_type)
+    {
         $credit = 0;
         $debit = 0;
-        $user = User::find($user_id);
 
         $loyalty_point_transaction = new LoyaltyPointTransaction();
         $loyalty_point_transaction->user_id = $user->id;

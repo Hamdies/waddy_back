@@ -281,7 +281,7 @@
                             <td>
                                 @if($order->order->customer)
                                     <a class="text-body text-capitalize"
-                                       href="{{route('admin.customer.view',[$order->order['user_id']])}}">{{$order->order->customer['f_name'].' '.$order->order->customer['l_name']}}</a>
+                                       href="{{route('admin.people.customer',[$order->order['user_id']])}}">{{$order->order->customer['f_name'].' '.$order->order->customer['l_name']}}</a>
                                 @else
                                     <label class="badge badge-danger">{{translate('messages.invalid_customer_data')}}</label>
                                 @endif

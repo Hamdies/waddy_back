@@ -19,7 +19,7 @@
     </td>
     <td>
         @if($order->customer)
-            <a class="text-body text-capitalize" href="{{route('admin.users.customer.view',[$order['user_id']])}}">
+            <a class="text-body text-capitalize" href="{{route('admin.people.customer',[$order['user_id']])}}">
                 <strong>{{$order->customer['f_name'].' '.$order->customer['l_name']}}</strong>
                 <div>{{$order->customer['phone']}}</div>
             </a>

@@ -21,7 +21,6 @@ class Panel
         'couriers' => Resources\CouriersResource::class,
         'zones' => Resources\ZonesResource::class,
         'promotions' => Resources\PromotionsResource::class,
-        'customers' => Resources\CustomersResource::class,
         'admins' => Resources\AdminsResource::class,
         'spotPlaces' => Spots\PlacesResource::class,
         'spotVotes' => Spots\VotesResource::class,

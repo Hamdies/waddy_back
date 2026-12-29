@@ -662,7 +662,7 @@
                                     <td>
                                         @if ($review->customer)
                                             <a class="d-flex align-items-center"
-                                                href="{{ route('admin.customer.view', [$review['user_id']]) }}">
+                                                href="{{ route('admin.people.customer', [$review['user_id']]) }}">
                                                 <span class="d-block text-dark">
                                                     {{ $review->customer ? $review->customer['f_name'] . ' ' . $review->customer['l_name'] : '' }}
                                                 </span>
@@ -745,7 +745,7 @@
                                     <td>
                                         @if ($review->customer)
                                             <a class="d-flex align-items-center"
-                                                href="{{ route('admin.customer.view', [$review['user_id']]) }}">
+                                                href="{{ route('admin.people.customer', [$review['user_id']]) }}">
                                                 <div class="avatar avatar-circle">
                                                     <img class="avatar-img" width="75" height="75"
                                                         src="{{ asset('storage/app/public/profile/') }}/{{ $review->customer ? $review->customer->image : '' }}"

@@ -39,7 +39,7 @@
 
         <div class="row g-2 pb-4 mb-0">
             <div class="col-sm-6 col-lg-4">
-                <a href="{{ route('admin.users.customer.list',['zone_id' => $params['zone_id'] ?? null]) }}">
+                <a href="{{ route('admin.people.customers',['zone' => $params['zone_id'] ?? null]) }}">
                     <div class="__user-dashboard-card">
                         <div class="__user-dashboard-card-thumbs">
                         @php($total_customers = $blocked_customers + $active_customers)
@@ -57,7 +57,7 @@
                     </a>
             </div>
             <div class="col-sm-6 col-lg-4">
-                <a href="{{ route('admin.users.delivery-man.list',['zone_id' => $params['zone_id'] ?? null]) }}">
+                <a href="{{ route('admin.users.delivery-man.list',['zone' => $params['zone_id'] ?? null]) }}">
                 <div class="__user-dashboard-card" style="--theme-clr:#006AB4">
 
                     <div class="__user-dashboard-card-thumbs">
@@ -77,7 +77,7 @@
             </a>
             </div>
             <div class="col-sm-6 col-lg-4">
-                <a href="{{ route('admin.users.employee.list',['zone_id' => $params['zone_id'] ?? null]) }}">
+                <a href="{{ route('admin.users.employee.list',['zone' => $params['zone_id'] ?? null]) }}">
                 <div class="__user-dashboard-card" style="--theme-clr:#FFA800">
                     <div class="__user-dashboard-card-thumbs">
                         @php($total_employees = $employees->count())
@@ -107,7 +107,7 @@
                     <div class="col-md-4">
                         <div class="row gap__10">
                             <div class="col-md-12 col-sm-6">
-                                <a href="{{ route('admin.users.customer.list',['zone_id' => $params['zone_id'] ?? null, 'filter'  => 'active']) }}">
+                                <a href="{{ route('admin.people.customers',['zone' => $params['zone_id'] ?? null, 'show' => 'all']) }}">
                                 <div class="__customer-statistics-card">
                                     <div class="title">
                                         <img src="{{asset('/public/assets/admin/img/new-img/customer/active.svg')}}" alt="new-img">
@@ -118,7 +118,7 @@
                             </a>
                             </div>
                             <div class="col-md-12 col-sm-6">
-                                <a href="{{ route('admin.users.customer.list',['zone_id' => $params['zone_id'] ?? null, 'filter'  => 'new']) }}">
+                                <a href="{{ route('admin.people.customers',['zone' => $params['zone_id'] ?? null, 'show' => 'new']) }}">
                                 <div class="__customer-statistics-card" style="--clr:#006AB4">
                                     <div class="title">
                                         <img src="{{asset('/public/assets/admin/img/new-img/customer/newly.svg')}}" alt="new-img">
@@ -129,7 +129,7 @@
                             </a>
                             </div>
                             <div class="col-md-12 col-sm-6">
-                                <a href="{{ route('admin.users.customer.list',['zone_id' => $params['zone_id'] ?? null , 'filter'  => 'blocked']) }}">
+                                <a href="{{ route('admin.people.customers',['zone' => $params['zone_id'] ?? null , 'show' => 'blocked']) }}">
                                 <div class="__customer-statistics-card" style="--clr:#FF5A54">
                                     <div class="title">
                                         <img src="{{asset('/public/assets/admin/img/new-img/customer/blocked.svg')}}" alt="new-img">
@@ -334,7 +334,7 @@
             <div class="col-lg-8">
                 <div class="row gap__10">
                     <div class="col-md-3 col-sm-6">
-                          <a href="{{ route('admin.users.delivery-man.list',['zone_id' => $params['zone_id'] ?? null , 'filter' => 'active']) }}">
+                          <a href="{{ route('admin.users.delivery-man.list',['zone' => $params['zone_id'] ?? null , 'filter' => 'active']) }}">
                         <div class="__customer-statistics-card h-100">
                             <div class="title">
                                 <img src="{{asset('/public/assets/admin/img/new-img/deliveryman/active.svg')}}" alt="new-img">
@@ -345,7 +345,7 @@
                     </a>
                     </div>
                     <div class="col-md-3 col-sm-6">
-                          <a href="{{ route('admin.users.delivery-man.list',['zone_id' => $params['zone_id'] ?? null , 'filter' => 'new']) }}">
+                          <a href="{{ route('admin.users.delivery-man.list',['zone' => $params['zone_id'] ?? null , 'filter' => 'new']) }}">
                         <div class="__customer-statistics-card h-100" style="--clr:#006AB4">
                             <div class="title">
                                 <img src="{{asset('/public/assets/admin/img/new-img/deliveryman/newly.svg')}}" alt="new-img">
@@ -356,7 +356,7 @@
                     </a>
                     </div>
                     <div class="col-md-3 col-sm-6">
-                          <a href="{{ route('admin.users.delivery-man.list',['zone_id' => $params['zone_id'] ?? null , 'filter' => 'inactive']) }}">
+                          <a href="{{ route('admin.users.delivery-man.list',['zone' => $params['zone_id'] ?? null , 'filter' => 'inactive']) }}">
                         <div class="__customer-statistics-card h-100" style="--clr:#FF5A54">
                             <div class="title">
                                 <img src="{{asset('/public/assets/admin/img/new-img/deliveryman/in-active.svg')}}" alt="new-img">
@@ -367,7 +367,7 @@
                     </a>
                     </div>
                     <div class="col-md-3 col-sm-6">
-                          <a href="{{ route('admin.users.delivery-man.list',['zone_id' => $params['zone_id'] ?? null , 'filter' => 'blocked']) }}">
+                          <a href="{{ route('admin.users.delivery-man.list',['zone' => $params['zone_id'] ?? null , 'filter' => 'blocked']) }}">
                         <div class="__customer-statistics-card h-100" style="--clr:#FF5A54">
                             <div class="title">
                                 <img src="{{asset('/public/assets/admin/img/new-img/customer/blocked.svg')}}" alt="new-img">

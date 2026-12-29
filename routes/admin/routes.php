@@ -11,7 +11,6 @@ use App\Enums\ViewPaths\Admin\Employee;
 use App\Enums\ViewPaths\Admin\DmVehicle;
 use App\Enums\ViewPaths\Admin\CustomRole;
 use App\Enums\ViewPaths\Admin\DeliveryMan;
-use App\Enums\ViewPaths\Admin\WalletBonus;
 use App\Enums\ViewPaths\Admin\Notification;
 use App\Enums\ViewPaths\Admin\CommonCondition;
 use App\Http\Controllers\Admin\VendorController;
@@ -25,7 +24,6 @@ use App\Http\Controllers\Admin\Module\ModuleController;
 use App\Http\Controllers\Admin\Employee\EmployeeController;
 use App\Http\Controllers\Admin\Promotion\CashBackController;
 use App\Http\Controllers\Admin\Employee\CustomRoleController;
-use App\Http\Controllers\Admin\Customer\WalletBonusController;
 use App\Http\Controllers\Admin\Item\CommonConditionController;
 use App\Http\Controllers\Admin\DeliveryMan\DmVehicleController;
 use App\Http\Controllers\Admin\DeliveryMan\DeliveryManController;
@@ -216,21 +214,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::delete(Employee::DELETE[URI].'/{id}', [EmployeeController::class, 'delete'])->name('delete');
                 Route::post(Employee::SEARCH[URI], [EmployeeController::class, 'getSearchList'])->name('search');
                 Route::get(Employee::EXPORT[URI], [EmployeeController::class, 'exportList'])->name('export');
-            });
-
-            // customer routes
-            Route::group(['prefix' => 'customer', 'as' => 'customer.'], function () {
-                Route::group(['prefix' => 'wallet', 'as' => 'wallet.', 'middleware' => ['module:customer_management']], function () {
-                    Route::group(['prefix' => 'bonus', 'as' => 'bonus.'], function () {
-                        Route::get(WalletBonus::INDEX[URI], [WalletBonusController::class,'index'])->name('add-new');
-                        Route::post(WalletBonus::ADD[URI], [WalletBonusController::class,'add'])->name('store');
-                        Route::get(WalletBonus::UPDATE[URI].'/{id}', [WalletBonusController::class,'getUpdateView'])->name('edit');
-                        Route::post(WalletBonus::UPDATE[URI].'/{id}', [WalletBonusController::class,'update'])->name('update');
-                        Route::delete(WalletBonus::DELETE[URI].'/{id}', [WalletBonusController::class,'delete'])->name('delete');
-                        Route::get(WalletBonus::UPDATE_STATUS[URI].'/{id}/{status}', [WalletBonusController::class,'updateStatus'])->name('status');
-                        Route::post(WalletBonus::SEARCH[URI], [WalletBonusController::class,'getSearchList'])->name('search');
-                    });
-                });
             });
 
             Route::group(['prefix' => 'cashback', 'as' => 'cashback.' , 'middleware' => ['module:cashback']], function () {

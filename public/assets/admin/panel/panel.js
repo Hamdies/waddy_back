@@ -479,6 +479,7 @@
         var v = f.show ? row[f.show] : row[f.key], text = esc(f.show ? fmt(v, f.fmt) : fmt(v, f.fmt || (f.status ? 'status' : f.mod ? 'module' : null)));
         var target = f.link && RES[f.link[0]] && row[f.link[1]];
         if (target) text = '<button class="u dlink" data-a="openRecord" data-v="' + f.link[0] + '" data-id="' + esc(target) + '">' + text + ' ' + (S.lang === 'ar' ? '←' : '→') + '</button>';
+        if (f.page && row[f.page[1]]) text = '<a class="dlink" href="' + esc(f.page[0] + '/' + row[f.page[1]]) + '">' + text + ' ' + (S.lang === 'ar' ? '←' : '→') + '</a>';
         else if (f.tel && v) text = '<a class="dlink" href="tel:' + esc(String(v).replace(/[^+\d]/g, '')) + '">' + text + '</a>';
         h += '<div class="dfield" style="grid-column:' + (f.wide ? '1 / -1' : 'auto') + '"><small>' + esc(L(f.label)) + '</small><span>' + text + '</span>' + (f.status ? late(row) : '') + '</div>';
       });

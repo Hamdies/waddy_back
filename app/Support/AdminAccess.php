@@ -65,10 +65,10 @@ class AdminAccess
 
         // Customers, riders and messages.
         'admin.message.*' => ['customer_management'],
+        'admin.people.*' => ['customer_management'],
         'admin.home.riders' => ['order'],
         'admin.home.papers' => ['store'],
         'admin.customer.select-list' => ['customer_management', 'report', 'order', 'coupon'],
-        'admin.users.customer.select-list' => ['customer_management', 'report', 'order', 'coupon'],
         'admin.users.dashboard' => ['customer_management', 'deliveryman', 'employee'],
         'admin.users.delivery-man.get-deliverymen' => ['deliveryman', 'collect_cash', 'provide_dm_earning', 'report'],
         'admin.users.delivery-man.get-account-data' => ['deliveryman', 'collect_cash', 'provide_dm_earning'],
@@ -84,7 +84,6 @@ class AdminAccess
         // Money.
         'admin.transactions.order.*' => ['order', 'report'],
         'admin.transactions.parcel.order.details' => ['parcel', 'order', 'report'],
-        'admin.transactions.customer.view' => ['customer_management', 'report'],
         'admin.money.payouts.give' => ['provide_dm_earning'],
         'admin.money.payouts.sent' => ['account', 'disbursement'],
         'admin.money.payouts.decide' => ['withdraw_list', 'account', 'disbursement'],

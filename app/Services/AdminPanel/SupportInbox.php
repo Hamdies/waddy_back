@@ -179,7 +179,7 @@ class SupportInbox
         [$found, $orders, $page] = match ($kind) {
             'store' => [$store = self::store($id), $store ? $orders->where('store_id', $store->id)->NotDigitalOrder() : null, $store ? ['admin.stores.show', $store->id] : null],
             'rider' => [$rider = DeliveryMan::withoutGlobalScopes()->find($id), $orders->where('delivery_man_id', $id), ['admin.users.delivery-man.preview', $id]],
-            default => [User::withoutGlobalScopes()->find($id), $orders->where('user_id', $id)->where('is_guest', 0), ['admin.users.customer.view', $id]],
+            default => [User::withoutGlobalScopes()->find($id), $orders->where('user_id', $id)->where('is_guest', 0), ['admin.people.customer', $id]],
         };
         if (!$found) {
             return null;

@@ -149,7 +149,7 @@
                                     </td>
                                     <td>
                                         @if ($review->customer)
-                                            <a href="{{route('admin.users.customer.view',[$review->user_id])}}"
+                                            <a href="{{route('admin.people.customer',[$review->user_id])}}"
                                                class="text-dark">
                                                 {{$review->customer->f_name ?? ""}} {{$review->customer->l_name ?? ""}}
                                             </a>

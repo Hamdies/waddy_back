@@ -229,6 +229,43 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::redirect($before, "/admin/money/$now")->name('moved.' . md5($before));
         }
 
+        // People (AD-6): customers, their wallets, and what comes in from the website.
+        Route::group(['prefix' => 'people', 'as' => 'people.', 'where' => ['customer' => '[0-9]+', 'bonus' => '[0-9]+', 'message' => '[0-9]+', 'email' => '[0-9]+']], function () {
+            Route::get('customers', 'CustomerDeskController@index')->name('customers');
+            Route::get('customers/file', 'CustomerDeskController@file')->name('customers.file');
+            Route::post('customers/{customer}/block', 'CustomerDeskController@turn')->name('customer.block');
+            Route::post('customers/{customer}/details', 'CustomerDeskController@details')->name('customer.details');
+            Route::post('customers/{customer}/give', 'CustomerDeskController@give')->name('customer.give');
+            Route::get('customers/{customer}/{tab?}', 'CustomerDeskController@show')->name('customer');
+            Route::get('wallets/{which}', 'WalletDeskController@moves')->name('wallets');
+            Route::get('bonuses', 'WalletDeskController@bonuses')->name('bonuses');
+            Route::post('bonuses', 'WalletDeskController@saveBonus')->name('bonuses.add');
+            Route::post('bonuses/{bonus}', 'WalletDeskController@saveBonus')->name('bonuses.save');
+            Route::post('bonuses/{bonus}/turn', 'WalletDeskController@turnBonus')->name('bonuses.turn');
+            Route::delete('bonuses/{bonus}', 'WalletDeskController@dropBonus')->name('bonuses.drop');
+            Route::get('messages', 'WebMessageController@index')->name('messages');
+            Route::post('messages/{message}/reply', 'WebMessageController@reply')->name('messages.reply');
+            Route::post('messages/{message}/set', 'WebMessageController@set')->name('messages.set');
+            Route::delete('messages/{message}', 'WebMessageController@drop')->name('messages.drop');
+            Route::get('emails', 'WebMessageController@emails')->name('emails');
+            Route::get('emails/file', 'WebMessageController@emailsFile')->name('emails.file');
+            Route::delete('emails/{email}', 'WebMessageController@dropEmail')->name('emails.drop');
+        });
+
+        // The same pages before AD-6: bookmarks and links in mails still find their way.
+        foreach (['customer', 'users/customer'] as $place) {
+            foreach ([
+                'list' => 'customers', 'view/{customer}' => 'customers/{customer}', 'subscribed' => 'emails', 'wallet/add-fund' => 'customers', 'wallet/report' => 'wallets/money', 'loyalty-point/report' => 'wallets/points',
+                'wallet/bonus' => 'bonuses', 'wallet/bonus/edit/{id}' => 'bonuses',
+            ] as $before => $now) {
+                Route::redirect("$place/$before", "/admin/people/$now")->name('moved.' . md5("$place/$before"));
+            }
+            Route::redirect("$place/settings", '/admin/business-settings/business-setup/customer')->name('moved.' . md5("$place/settings"));
+        }
+        foreach (['transactions/customer/view/{customer}' => 'customers/{customer}', 'panel/customers' => 'customers', 'users/contact/contact-list' => 'messages', 'users/contact/contact-view/{id}' => 'messages'] as $before => $now) {
+            Route::redirect($before, "/admin/people/$now")->name('moved.' . md5($before));
+        }
+
         // Pets module: vet clinics, their own records apart from Spots.
         Route::group(['prefix' => 'vet-clinics', 'as' => 'vet-clinic.'], function () {
             Route::get('/', 'VetClinicController@index')->name('index');
@@ -673,31 +710,8 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
         });
 
-        // Subscribed customer Routes
-        Route::group(['prefix' => 'customer', 'as' => 'customer.'], function () {
-
-
-
-            Route::group(['prefix' => 'wallet', 'as' => 'wallet.', 'middleware' => ['module:customer_wallet']], function () {
-                Route::get('add-fund', 'CustomerWalletController@add_fund_view')->name('add-fund');
-                Route::post('add-fund', 'CustomerWalletController@add_fund');
-                Route::get('report', 'CustomerWalletController@report')->name('report');
-            });
-            Route::group(['middleware' => ['module:customer_management']], function () {
-
-                // Subscribed customer Routes
-                Route::get('subscribed', 'CustomerController@subscribedCustomers')->name('subscribed');
-                // Route::post('subscriber-search', 'CustomerController@subscriberMailSearch')->name('subscriberMailSearch');
-                Route::get('subscriber-search', 'CustomerController@subscribed_customer_export')->name('subscriber-export');
-
-                Route::get('loyalty-point/report', 'LoyaltyPointController@report')->name('loyalty-point.report');
-                Route::get('settings', 'CustomerController@settings')->name('settings');
-                Route::post('update-settings', 'CustomerController@update_settings')->name('update-settings');
-                Route::get('export', 'CustomerController@export')->name('export');
-                Route::get('order-export', 'CustomerController@customer_order_export')->name('order-export');
-                Route::get('trip-export', 'CustomerController@customer_trip_export')->name('trip-export');
-            });
-        });
+        // The customer tab of the business settings saves here.
+        Route::post('customer/update-settings', 'CustomerController@update_settings')->name('customer.update-settings')->middleware('module:customer_management');
         //Pos system
         Route::group(['prefix' => 'pos', 'as' => 'pos.'], function () {
             Route::post('variant_price', 'POSController@variant_price')->name('variant_price');
@@ -732,14 +746,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         });
 
         Route::get('customer/select-list', 'CustomerController@get_customers')->name('customer.select-list');
-
-
-        Route::group(['prefix' => 'customer', 'as' => 'customer.', 'middleware' => ['module:customer_management']], function () {
-            Route::get('list', 'CustomerController@customer_list')->name('list');
-            Route::get('view/{user_id}', 'CustomerController@view')->name('view');
-            Route::post('search', 'CustomerController@search')->name('search');
-            Route::get('status/{customer}/{status}', 'CustomerController@status')->name('status');
-        });
 
 
         Route::group(['prefix' => 'file-manager', 'as' => 'file-manager.'], function () {
@@ -777,24 +783,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::group(['prefix' => 'customer', 'as' => 'customer.'], function () {
 
 
-                Route::group(['prefix' => 'wallet', 'as' => 'wallet.', 'middleware' => ['module:customer_management']], function () {
-                    Route::get('add-fund', 'CustomerWalletController@add_fund_view')->name('add-fund');
-                    Route::post('add-fund', 'CustomerWalletController@add_fund');
-                    Route::post('set-date', 'CustomerWalletController@set_date')->name('set-date');
-                    Route::get('report', 'CustomerWalletController@report')->name('report');
-                    Route::get('export', 'CustomerWalletController@export')->name('export');
-                });
-
                 Route::group(['middleware' => ['module:customer_management']], function () {
-
-                    // Subscribed customer Routes
-                    Route::get('subscribed', 'CustomerController@subscribedCustomers')->name('subscribed');
-                    // Route::post('subscriber-search', 'CustomerController@subscriberMailSearch')->name('subscriberMailSearch');
-                    Route::get('subscriber-search', 'CustomerController@subscribed_customer_export')->name('subscriber-export');
-
-                    Route::get('loyalty-point/report', 'LoyaltyPointController@report')->name('loyalty-point.report');
-                    Route::get('loyalty-point/export', 'LoyaltyPointController@export')->name('loyalty-point.export');
-                    Route::post('loyalty-point/set-date', 'LoyaltyPointController@set_date')->name('loyalty-point.set-date');
 
                     // XP Leveling System
                     Route::group(['prefix' => 'xp', 'as' => 'xp.'], function () {
@@ -836,38 +825,13 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                         Route::post('{id}/ranges', 'ScratchCardController@rangeStore')->name('ranges.store');
                         Route::delete('{id}/ranges/{rangeId}', 'ScratchCardController@rangeDelete')->name('ranges.delete');
                     });
-
-                    Route::get('settings', 'CustomerController@settings')->name('settings');
-                    Route::post('update-settings', 'CustomerController@update_settings')->name('update-settings');
-                    Route::get('export', 'CustomerController@export')->name('export');
-                    Route::get('order-export', 'CustomerController@customer_order_export')->name('order-export');
                 });
             });
-            Route::get('customer/select-list', 'CustomerController@get_customers')->name('customer.select-list');
-
-            Route::group(['prefix' => 'customer', 'as' => 'customer.', 'middleware' => ['module:customer_management']], function () {
-                Route::get('list', 'CustomerController@customer_list')->name('list');
-                Route::get('rental-view/{user_id}', 'CustomerController@rentalView')->name('rental.view');
-                Route::get('view/{user_id}', 'CustomerController@view')->name('view');
-                Route::post('search', 'CustomerController@search')->name('search');
-                Route::get('status/{customer}/{status}file-manager', 'CustomerController@status')->name('status');
-            });
-            Route::group(['prefix' => 'contact', 'as' => 'contact.', 'middleware' => ['module:customer_management']], function () {
-                Route::get('contact-list', 'ContactController@list')->name('contact-list');
-                Route::get('contact-list-export', 'ContactController@exportList')->name('exportList');
-                Route::delete('contact-delete/{id}', 'ContactController@destroy')->name('contact-delete');
-                Route::get('contact-view/{id}', 'ContactController@view')->name('contact-view');
-                Route::post('contact-update/{id}', 'ContactController@update')->name('contact-update');
-                Route::post('contact-send-mail/{id}', 'ContactController@send_mail')->name('contact-send-mail');
-            });
-
-
         });
         Route::group(['prefix' => 'transactions', 'as' => 'transactions.'], function () {
             Route::get('order/details/{id}', 'OrderController@details')->name('order.details');
             Route::get('parcel/order/details/{id}', 'ParcelController@order_details')->name('parcel.order.details');
             Route::get('order/generate-invoice/{id}', 'OrderController@generate_invoice')->name('order.generate-invoice');
-            Route::get('customer/view/{user_id}', 'CustomerController@view')->name('customer.view');
             Route::group(['prefix' => 'report', 'as' => 'report.', 'middleware' => ['module:report']], function () {
                 Route::post('set-date', 'ReportController@set_date')->name('set-date');
             });

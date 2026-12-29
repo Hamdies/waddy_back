@@ -47,6 +47,8 @@ class AdminMenu
         'payouts_all' => 'withdraw withdrawal rider earnings disbursement automatic approve سحب أرباح المندوبين تحويل',
         'cash' => 'collect cash in hand تحصيل نقدية',
         'push' => 'notification إشعار إشعارات',
+        'customers_all' => 'client account wallet block user حظر حساب مستخدم محفظة رصيد',
+        'wallet_report' => 'balance add money credit fund transactions رصيد إضافة حركة حركات المحفظة',
         'riders_all' => 'courier driver delivery man سائق',
         'stores_all' => 'restaurant vendor merchant commission hours owner password مطعم مطاعم عمولة مواعيد كلمة السر',
         'papers' => 'licence tax card register expiry verification bank رخصة بطاقة ضريبية سجل تجاري انتهاء',
@@ -131,9 +133,10 @@ class AdminMenu
         ],
         'people' => [
             'customers' => [
-                ['customers_all', 'panel:customers'],
-                ['customers_list', 'admin.users.customer.list'],
-                ['subscribers_mail', 'admin.users.customer.subscribed'],
+                ['customers_all', 'admin.people.customers'],
+                ['~customers_quiet', 'admin.people.customers', ['show' => 'quiet']],
+                ['~customers_blocked', 'admin.people.customers', ['show' => 'blocked']],
+                ['subscribers_mail', 'admin.people.emails'],
                 ['people_numbers', 'admin.users.dashboard'],
             ],
             'riders' => [
@@ -146,13 +149,12 @@ class AdminMenu
             ],
             'support' => [
                 ['chats', 'admin.message.list'],
-                ['contact', 'admin.users.contact.contact-list'],
+                ['contact', 'admin.people.messages'],
             ],
             'wallets' => [
-                ['wallet_add', 'admin.users.customer.wallet.add-fund'],
-                ['wallet_report', 'admin.users.customer.wallet.report'],
-                ['wallet_bonus', 'admin.users.customer.wallet.bonus.add-new'],
-                ['points_report', 'admin.users.customer.loyalty-point.report'],
+                ['wallet_report', 'admin.people.wallets', ['which' => 'money']],
+                ['points_report', 'admin.people.wallets', ['which' => 'points']],
+                ['wallet_bonus', 'admin.people.bonuses'],
             ],
         ],
         'grow' => [
@@ -304,9 +306,9 @@ class AdminMenu
         'admin.brand.*' => 'products.units', 'admin.common-condition.*' => 'products.units',
         'admin.users.cashback.*' => 'grow.coupons', 'admin.users.customer.xp.*' => 'grow.xp', 'admin.users.customer.scratch.*' => 'grow.xp',
         'admin.users.custom-role.*' => 'settings.team', 'admin.users.employee.*' => 'settings.team',
-        'admin.users.delivery-man.*' => 'people.riders', 'admin.users.contact.*' => 'people.support', 'admin.message.*' => 'people.support',
-        'admin*.customer.wallet.*' => 'people.wallets', 'admin*.customer.loyalty-point.*' => 'people.wallets',
-        'admin.users.*' => 'people.customers', 'admin.customer.*' => 'people.customers', 'admin.transactions.customer.*' => 'people.customers',
+        'admin.users.delivery-man.*' => 'people.riders', 'admin.message.*' => 'people.support',
+        'admin.people.wallets' => 'people.wallets', 'admin.people.bonuses*' => 'people.wallets', 'admin.people.messages*' => 'people.support', 'admin.people.*' => 'people.customers',
+        'admin.users.*' => 'people.customers', 'admin.customer.*' => 'people.customers',
         'admin.coupon.*' => 'grow.coupons', 'admin.banner.*' => 'grow.banners', 'admin.promotional-banner.*' => 'grow.banners',
         'admin.campaign.*' => 'grow.campaigns', 'admin.flash-sale.*' => 'grow.campaigns', 'admin.advertisement.*' => 'grow.ads',
         'admin.notification.*' => 'grow.push', 'admin.places.*' => 'grow.spots',

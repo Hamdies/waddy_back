@@ -299,7 +299,6 @@ class GenerateAdminRoute extends Command
             'admin-views.zone.index' => ['admin/business-settings/zone'],
             'admin-views.product.bulk-export' => ['admin/item/bulk-export'],
             'admin-views.vendor.bulk-export' => ['admin/store/bulk-export'],
-            'admin-views.wallet-bonus.index' => ['admin/users/customer/wallet/bonus'],
             'admin-views.dm-vehicle.list' => ['admin/users/delivery-man/vehicle'],
             'admin-views.delivery-man.index' => ['admin/users/delivery-man/add'],
             'admin-views.delivery-man.list' => ['admin/users/delivery-man'],

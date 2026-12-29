@@ -1483,7 +1483,7 @@
                             </h5>
 
                             <a class="media align-items-center deco-none customer--information-single"
-                               href="{{ route('admin.users.customer.view', [$order->customer['id']]) }}">
+                               href="{{ route('admin.people.customer', [$order->customer['id']]) }}">
                                 <div class="avatar avatar-circle">
                                     <img class="avatar-img onerror-image"
                                          data-onerror-image="{{ asset('public/assets/admin/img/160x160/img1.jpg') }}"
@@ -2082,7 +2082,7 @@
                                     @elseif($order->customer)
                                         <div class="d-flex align-items-center gap-2">
                                             <span>{{translate('Name')}}</span>:
-                                            <span class="text-dark"> <a class="text-body text-capitalize" href="{{route('admin.customer.view',[$order['user_id']])}}"> {{$order->customer['f_name'].' '.$order->customer['l_name']}}  </a>  </span>
+                                            <span class="text-dark"> <a class="text-body text-capitalize" href="{{route('admin.people.customer',[$order['user_id']])}}"> {{$order->customer['f_name'].' '.$order->customer['l_name']}}  </a>  </span>
                                         </div>
 
                                         <div class="d-flex align-items-center gap-2">

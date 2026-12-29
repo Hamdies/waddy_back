@@ -56,7 +56,7 @@ class HomeDesk
             ...($order ? $this->running() : []),
             ...($order ? $this->money() : []),
             AdminAccess::can('admin.message.list') ? $this->messages() : null,
-            AdminAccess::can('admin.users.contact.contact-list') ? $this->contacts() : null,
+            AdminAccess::can('admin.people.messages') ? $this->contacts() : null,
             AdminAccess::can('admin.stores.applications') ? $this->applications() : null,
             AdminAccess::can('admin.users.delivery-man.new') ? $this->riders() : null,
             ...(AdminAccess::can('admin.stores.papers') ? $this->papers() : []),
@@ -192,7 +192,7 @@ class HomeDesk
         $count = (clone $unread)->count();
 
         return $count ? self::line('contact', 'doc', '', __('admin.need_contact', ['count' => $count]), "\u{2068}{$unread->first()->name}\u{2069} · " . self::since($unread->first()->created_at),
-            ['text' => __('admin.need_answer'), 'url' => route('admin.users.contact.contact-list')]) : null;
+            ['text' => __('admin.need_answer'), 'url' => route('admin.people.messages')]) : null;
     }
 
     private function applications(): ?array

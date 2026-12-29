@@ -120,7 +120,7 @@
                                 <div>{{$customer_details['contact_person_number']}}</div>
                                 @elseif($order->customer)
 
-                                <a class="text-body" title="{{$order->customer['f_name'].' '.$order->customer['l_name']}}" href="{{route('admin.customer.view',[$order['user_id']])}}">
+                                <a class="text-body" title="{{$order->customer['f_name'].' '.$order->customer['l_name']}}" href="{{route('admin.people.customer',[$order['user_id']])}}">
                                     <strong> <div> {{$order->customer['f_name'].' '.$order->customer['l_name']}}</div></strong>
                                 </a>
                                 <a href="tel:{{$order->customer['phone']}}">

@@ -2,7 +2,7 @@
     <h5 class="card-title d-flex justify-content-between">
         <span>{{ translate('messages.top_customers') }}</span>
     </h5>
-    <a href="{{ route('admin.users.customer.list') }}"
+    <a href="{{ route('admin.people.customers') }}"
         class="fz-12px font-medium text-006AE5">{{ translate('view_all') }}</a>
 </div>
 
@@ -12,7 +12,7 @@
         <div class="top--selling">
 
             @forelse($top_customers as $key=>$item)
-                <a class="grid--card" href="{{ route('admin.users.customer.view', [$item['id']]) }}">
+                <a class="grid--card" href="{{ route('admin.people.customer', [$item['id']]) }}">
                     <img class="onerror-image"
                         data-onerror-image="{{ asset('public/assets/admin/img/160x160/img1.jpg') }}"
                         src="{{ $item->image_full_url ?? asset('public/assets/admin/img/160x160/img1.jpg') }}">
