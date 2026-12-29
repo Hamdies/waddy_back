@@ -363,11 +363,13 @@ class ConfigController extends Controller
             return response()->json(['zone_id' => json_encode(array_column($data, 'id')), 'zone_data' => array_values($data)], 200);
         }
 
+        // 404 like "no zone here": the app reads any other status as a network
+        // blip and keeps the old zone, so a paused zone still looked open.
         return response()->json([
             'errors' => [
                 ['code' => 'coordinates', 'message' => translate('messages.we_are_temporarily_unavailable_in_this_area')]
             ]
-        ], 403);
+        ], 404);
     }
 
     public function place_api_autocomplete(Request $request)

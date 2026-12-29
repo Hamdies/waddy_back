@@ -854,13 +854,13 @@ trait PlaceNewOrder
         if ($request->latitude && $request->longitude) {
             if ($request->order_type == 'parcel') {
                 $zone_ids = $request->header('zoneId') ? json_decode($request->header('zoneId'), true) : [];
-                $zone = Zone::whereIn('id', $zone_ids)->whereContains('coordinates', new Point($request->latitude, $request->longitude, POINT_SRID))->wherehas('modules', function ($q) {
+                $zone = Zone::active()->whereIn('id', $zone_ids)->whereContains('coordinates', new Point($request->latitude, $request->longitude, POINT_SRID))->wherehas('modules', function ($q) {
                     $q->where('module_type', 'parcel');
                 })->first();
 
 
                 $receiver_zone_id =  json_decode($request->receiver_details, true)['zone_id'];
-                $receiverZone = Zone::where('id', $receiver_zone_id)->whereContains('coordinates', new Point(json_decode($request->receiver_details, true)['latitude'], json_decode($request->receiver_details, true)['longitude'], POINT_SRID))->first();
+                $receiverZone = Zone::active()->where('id', $receiver_zone_id)->whereContains('coordinates', new Point(json_decode($request->receiver_details, true)['latitude'], json_decode($request->receiver_details, true)['longitude'], POINT_SRID))->first();
                 if (!$receiverZone) {
                     return [
                         'status_code' => 403,
@@ -871,7 +871,7 @@ trait PlaceNewOrder
             } else {
                 $store = Store::with(['discount', 'store_sub'])->selectRaw('*, IF(((select count(*) from `store_schedule` where `stores`.`id` = `store_schedule`.`store_id` and `store_schedule`.`day` = ? and `store_schedule`.`opening_time` < ? and `store_schedule`.`closing_time` > ?) > 0), true, false) as open', [$schedule_at->format('w'), $schedule_at->format('H:i:s'), $schedule_at->format('H:i:s')])->where('id', $request->store_id)->first();
                 if ($store) {
-                    $zone = Zone::where('id', $store->zone_id)->whereContains('coordinates', new Point($request->latitude, $request->longitude, POINT_SRID))->first();
+                    $zone = Zone::active()->where('id', $store->zone_id)->whereContains('coordinates', new Point($request->latitude, $request->longitude, POINT_SRID))->first();
                 }
             }
         }

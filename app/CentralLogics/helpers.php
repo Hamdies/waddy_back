@@ -138,7 +138,7 @@ class Helpers
     public static function address_data_formatting($data)
     {
         foreach ($data as $key=>$item) {
-            $data[$key]['zone_ids'] = array_column(Zone::query()->whereContains('coordinates', new Point($item->latitude, $item->longitude, POINT_SRID))->latest()->get(['id'])->toArray(), 'id');
+            $data[$key]['zone_ids'] = array_column(Zone::active()->whereContains('coordinates', new Point($item->latitude, $item->longitude, POINT_SRID))->latest()->get(['id'])->toArray(), 'id');
         }
         return $data;
     }

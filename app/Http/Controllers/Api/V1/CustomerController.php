@@ -65,7 +65,7 @@ class CustomerController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
 
-        $zone = Zone::whereContains('coordinates', new Point($request->latitude, $request->longitude, POINT_SRID))->get(['id']);
+        $zone = Zone::active()->whereContains('coordinates', new Point($request->latitude, $request->longitude, POINT_SRID))->get(['id']);
         if (count($zone) == 0) {
             $errors = [];
             array_push($errors, ['code' => 'coordinates', 'message' => translate('messages.service_not_available_in_this_area')]);
@@ -112,13 +112,23 @@ class CustomerController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
-        $zone = Zone::whereContains('coordinates', new Point($request->latitude, $request->longitude, POINT_SRID))->get(['id']);
-        if (!$zone) {
+        $zone = Zone::active()->whereContains('coordinates', new Point($request->latitude, $request->longitude, POINT_SRID))->get(['id']);
+        // A collection is always truthy, so `!$zone` let an out-of-zone edit through
+        // to `$zone[0]` below and answered 500 instead of this message.
+        if ($zone->isEmpty()) {
             $errors = [];
             array_push($errors, ['code' => 'coordinates', 'message' => translate('messages.service_not_available_in_this_area')]);
             return response()->json([
                 'errors' => $errors
             ], 403);
+        }
+        // Ownership, before anything is stored or written: the update used to
+        // match on id alone, so any customer could take over another's address.
+        $ownedAddress = DB::table('customer_addresses')->where('id', $id)->where('user_id', $request->user()->id);
+        if (!(clone $ownedAddress)->exists()) {
+            return response()->json(['errors' => [
+                ['code' => 'address', 'message' => translate('messages.not_found')]
+            ]], 404);
         }
         $address = [
             'user_id' => $request->user()->id,
@@ -138,7 +148,7 @@ class CustomerController extends Controller
         ];
         // A new file replaces the old one; remove_voice_instruction clears it;
         // neither leaves the saved note alone.
-        $oldVoice = DB::table('customer_addresses')->where('id', $id)->where('user_id', $request->user()->id)->value('voice_instruction');
+        $oldVoice = (clone $ownedAddress)->value('voice_instruction');
         if ($request->hasFile('voice_instruction')) {
             $address['voice_instruction'] = $request->file('voice_instruction')->store('addresses/voice_instructions', 'public');
         } elseif ($request->boolean('remove_voice_instruction')) {
@@ -147,7 +157,7 @@ class CustomerController extends Controller
         if ($oldVoice && array_key_exists('voice_instruction', $address)) {
             Storage::disk('public')->delete($oldVoice);
         }
-        DB::table('customer_addresses')->where('id', $id)->update($address);
+        $ownedAddress->update($address);
         return response()->json(['message' => translate('messages.updated_successfully'), 'zone_id' => $zone[0]->id], 200);
     }
 
@@ -335,9 +345,15 @@ class CustomerController extends Controller
             ], 403);
         }
 
-        $customer = $request->user();
-        $customer->zone_id = (integer)$request->header('zoneId');
-        $customer->save();
+        // The app sends a JSON array ("[3,7]"), and casting that to an integer
+        // gives 0. Out of zone sends "[]": keep the last real zone then.
+        $zoneIds = json_decode((string) $request->header('zoneId'), true);
+        $zoneId = (int) (is_array($zoneIds) ? (reset($zoneIds) ?: 0) : $zoneIds);
+        if ($zoneId > 0) {
+            $customer = $request->user();
+            $customer->zone_id = $zoneId;
+            $customer->save();
+        }
         return response()->json([], 200);
     }
 
