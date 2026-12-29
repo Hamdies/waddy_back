@@ -8965,4 +8965,5 @@ Smartly or Earn. ',
   'role_has_more_rights' => 'You can only manage roles that have no more rights than your own.',
   'payout_already_decided' => 'This request was already decided. Nothing was booked again.',
   'payout_over_earnings' => 'This would be more than the earnings of',
+  'coupon_needs_a_bigger_order' => 'This coupon needs an order of at least :amount.',
 );

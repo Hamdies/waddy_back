@@ -28,4 +28,14 @@ class CouponTotalLimitTest extends TestCase
         $this->assertSame(200, CouponLogic::is_valid_for_guest($this->coupon(100, 99), 7, 1));
         $this->assertSame(200, CouponLogic::is_valid_for_guest($this->coupon(null, 5000), 7, 1));
     }
+
+    public function test_the_basket_must_reach_the_smallest_order(): void
+    {
+        $coupon = new Coupon(['min_purchase' => 100]);
+
+        $this->assertFalse(CouponLogic::reaches_minimum($coupon, 99.9));
+        $this->assertTrue(CouponLogic::reaches_minimum($coupon, 100));
+        $this->assertTrue(CouponLogic::reaches_minimum($coupon, 99.995), 'rounding is let through');
+        $this->assertTrue(CouponLogic::reaches_minimum(new Coupon(['min_purchase' => null]), 0));
+    }
 }

@@ -27,6 +27,16 @@ class CouponLogic
         return $discount_ammount;
     }
 
+    /**
+     * Whether the basket is big enough for the coupon. The amount is what the
+     * customer pays for the products after the store's and flash sale discounts,
+     * the same figure the app compares. A cent of rounding is let through.
+     */
+    public static function reaches_minimum($coupon, $order_amount): bool
+    {
+        return (float) $coupon->min_purchase <= (float) $order_amount + 0.01;
+    }
+
     public static function is_valide($coupon, $user_id, $store_id, $module_id = null)
     {
 

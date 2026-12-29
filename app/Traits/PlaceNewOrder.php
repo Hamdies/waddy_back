@@ -156,8 +156,6 @@ trait PlaceNewOrder
                 } else {
                     $coupon = data_get($couponData, 'coupon');
                     $coupon_created_by = data_get($couponData, 'coupon_created_by');
-                    $delivery_charge = data_get($couponData, 'delivery_charge');
-                    $free_delivery_by = data_get($couponData, 'free_delivery_by');
                 }
             }
 
@@ -393,7 +391,18 @@ trait PlaceNewOrder
                 $order->discount_on_product_by = 'vendor';
                 $order->store_offer_id = $store_offer_id;
 
-                $coupon_discount_amount = $coupon ? CouponLogic::get_discount($coupon, $product_price + $total_addon_price - $store_discount_amount - $flash_sale_admin_discount_amount - $flash_sale_vendor_discount_amount) : 0;
+                $couponBasket = $product_price + $total_addon_price - $store_discount_amount - $flash_sale_admin_discount_amount - $flash_sale_vendor_discount_amount;
+
+                if ($coupon && !CouponLogic::reaches_minimum($coupon, $couponBasket)) {
+                    DB::rollBack();
+                    return response()->json([
+                        'errors' => [
+                            ['code' => 'coupon', 'message' => translate('messages.coupon_needs_a_bigger_order', ['amount' => Helpers::format_currency($coupon->min_purchase)])]
+                        ]
+                    ], 406);
+                }
+
+                $coupon_discount_amount = $coupon ? CouponLogic::get_discount($coupon, $couponBasket) : 0;
 
                 $total_price = $product_price + $total_addon_price - $store_discount_amount - $flash_sale_admin_discount_amount - $flash_sale_vendor_discount_amount  - $coupon_discount_amount;
 
@@ -463,10 +472,8 @@ trait PlaceNewOrder
 
                 if ($coupon) {
                     if ($coupon->coupon_type == 'free_delivery') {
-                        if ($coupon->min_purchase <= $product_price + $total_addon_price - $store_discount_amount - $flash_sale_admin_discount_amount - $flash_sale_vendor_discount_amount) {
-                            $order->delivery_charge = 0;
-                            $free_delivery_by = $coupon->created_by;
-                        }
+                        $order->delivery_charge = 0;
+                        $free_delivery_by = $coupon->created_by;
                     }
                     $coupon->increment('total_uses');
                 }
@@ -976,8 +983,8 @@ trait PlaceNewOrder
             $coupon_created_by = $coupon->created_by;
 
             if ($coupon->coupon_type === 'free_delivery') {
-                $delivery_charge = 0;
-                $free_delivery_by = $coupon_created_by;
+                // The fee itself is dropped once the basket is known to reach
+                // the coupon's smallest order.
                 $coupon_created_by = null;
             }
         }
@@ -985,8 +992,6 @@ trait PlaceNewOrder
         return [
             'coupon' => $coupon ?? null,
             'coupon_created_by' => $coupon_created_by ?? null,
-            'delivery_charge' => $delivery_charge ?? null,
-            'free_delivery_by' => $free_delivery_by ?? null,
         ];
     }
 
@@ -1824,7 +1829,8 @@ trait PlaceNewOrder
                 $order_details = $order_details['order_details'];
             }
 
-            $coupon_discount_amount = $coupon ? CouponLogic::get_discount($coupon, $product_price + $total_addon_price - $store_discount_amount - $flash_sale_admin_discount_amount - $flash_sale_vendor_discount_amount) : 0;
+            $couponBasket = $product_price + $total_addon_price - $store_discount_amount - $flash_sale_admin_discount_amount - $flash_sale_vendor_discount_amount;
+            $coupon_discount_amount = $coupon && CouponLogic::reaches_minimum($coupon, $couponBasket) ? CouponLogic::get_discount($coupon, $couponBasket) : 0;
         }
 
         $total_price = $product_price + $total_addon_price - $store_discount_amount - $flash_sale_admin_discount_amount - $flash_sale_vendor_discount_amount  - $coupon_discount_amount;
