@@ -175,7 +175,7 @@ class LoginController extends Controller
 
                 return redirect()->route('admin.panel.index')->withCookies($forgetCookies);
             }
-            return redirect()->route('admin.business-settings.business-setup')->withCookies($forgetCookies);
+            return redirect()->route('admin.setup.show', 'company')->withCookies($forgetCookies);
         }
         RateLimiter::hit($key, $decayMinutes * 60);
         return redirect()->back()->withInput($request->only('email', 'remember'))

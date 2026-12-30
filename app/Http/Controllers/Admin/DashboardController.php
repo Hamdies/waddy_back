@@ -44,7 +44,7 @@ class DashboardController extends Controller
         $label = $data['label'];
         $module_type = Config::get('module.current_module_type');
         if($module_type == 'settings'){
-            return redirect()->route('admin.business-settings.business-setup');
+            return redirect()->route('admin.setup.show', 'company');
         }
         if($module_type == 'rental' && addon_published_status('Rental') == 1){
             return redirect()->route('admin.rental.dashboard');

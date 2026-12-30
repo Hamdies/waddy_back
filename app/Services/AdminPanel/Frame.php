@@ -48,7 +48,7 @@ class Frame
         ];
     }
 
-    /** Orders, stores, products, customers and riders that fit, each as {icon, text, about, url}. */
+    /** Settings, orders, stores, products, customers and riders that fit, each as {icon, text, about, url}. */
     public static function find(string $typed): array
     {
         $typed = trim(mb_substr($typed, 0, SearchQuery::MAX_LENGTH));
@@ -61,12 +61,21 @@ class Frame
         $words = $number === null ? array_map([SearchQuery::class, 'contains'], SearchQuery::fromString($typed)->terms()) : [];
 
         return [
+            ...($number === null ? self::settings($typed) : []),
             ...self::orders($number, $phone, $words),
             ...self::people('admin.stores.show', Store::withoutGlobalScope('translate')->with('module'), 'store', $phone, $words, ['name'], fn ($store) => [$store->name, $store->module?->module_name]),
             ...self::people('admin.people.customer', User::query(), 'customer', $phone, $words, ['f_name', 'l_name'], fn ($user) => [trim("$user->f_name $user->l_name"), $user->phone]),
             ...self::people('admin.people.rider', DeliveryMan::query()->whereNull('store_id'), 'rider', $phone, $words, ['f_name', 'l_name'], fn ($rider) => [trim("$rider->f_name $rider->l_name"), $rider->phone]),
             ...($words ? self::people('admin.products.open', Item::withoutGlobalScope(StoreScope::class)->withoutGlobalScope('translate')->with(['store' => fn ($q) => $q->withoutGlobalScopes()]), 'product', null, $words, ['name'], fn ($item) => [$item->name, $item->store?->name]) : []),
         ];
+    }
+
+    private static function settings(string $typed): array
+    {
+        return AdminAccess::can('admin.setup.show') ? array_map(fn ($found) => [
+            'icon' => 'settings', 'text' => __("admin.st_$found[key]"), 'about' => __("admin.page_set_$found[page]"),
+            'url' => route('admin.setup.show', $found['page']) . "#$found[key]",
+        ], SettingsBook::find($typed, self::SHOWN)) : [];
     }
 
     private static function orders(?string $number, ?string $phone, array $words): array

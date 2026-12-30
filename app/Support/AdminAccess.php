@@ -88,11 +88,9 @@ class AdminAccess
         'admin.moved.*' => self::ANYONE, // they only lead on
 
         // Settings.
-        'admin.maintenance-mode' => ['settings'],
-        'admin.ramadan-mode' => ['settings'],
+        'admin.setup.*' => ['settings'],
         'admin.landing-page' => ['settings'],
         'admin.remove_image' => ['settings'],
-        'admin.system_currency' => ['settings'],
         'admin.apple-login.*' => ['settings', 'business_settings'],
         'admin.file-manager.download' => ['settings', 'order'],
         'admin.file-manager.*' => ['settings'],
@@ -102,10 +100,10 @@ class AdminAccess
     /** Addresses that change something although they are opened with GET. */
     private const CHANGES = [
         '*status*', '*.featured', '*.toggle-*', '*.priority', '*.application', '*.earning',
-        'admin.maintenance-mode', 'admin.ramadan-mode', 'admin.landing-page',
+        'admin.landing-page',
         'admin.store.recommended_store_add', 'admin.store.shuffle_recommended_store',
         'admin.order.offline_payment', 'admin.order.add-delivery-man', 'admin.order.remove-proof-image', 'admin.order.update',
-        'admin.refund.refund_mode', 'admin.business-settings.language.delete', 'admin.business-settings.language.auto*translate*',
+        'admin.business-settings.language.delete', 'admin.business-settings.language.auto*translate*',
         'admin.business-settings.subscriptionackage.trialStatus',
         'admin.business-settings.zone.digital-payment', 'admin.business-settings.zone.cash-on-delivery', 'admin.business-settings.zone.offline-payment',
         'taxvat.systemTaxVatVendorStatus',

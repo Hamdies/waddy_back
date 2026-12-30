@@ -339,7 +339,7 @@
                             </div>
 
                             <div class="text-center mb-4" >
-                                <a class="text--underline" href="{{ route('admin.business-settings.business-setup') }}"> {{ translate('View_Currency_Settings.') }}</a>
+                                <a class="text--underline" href="{{ route('admin.setup.show', 'careful') . '#currency' }}"> {{ translate('View_Currency_Settings.') }}</a>
                             </div>
                             </div>
 

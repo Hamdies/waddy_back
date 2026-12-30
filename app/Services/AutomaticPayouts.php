@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\CentralLogics\Helpers;
 use App\Models\BusinessSetting;
 use App\Models\DeliveryMan;
 use App\Models\DeliveryManWallet;
@@ -9,16 +10,57 @@ use App\Models\Disbursement;
 use App\Models\DisbursementDetails;
 use App\Models\Store;
 use App\Models\StoreWallet;
+use App\Support\AppClock;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Makes the list of automatic payouts: what stores or riders have to get, when
- * it is more than the least amount and they gave their bank details. The
- * commands store:disbursement and dm:disbursement call it; Waddy pays the list
- * under Money, Payouts.
+ * it is more than the least amount and they gave their bank details. It is made on
+ * the day and time of the settings; Waddy pays the list under Money, Payouts.
  */
 class AutomaticPayouts
 {
+    /** What the settings call each side. */
+    private const SIDES = ['store' => 'store', 'delivery_man' => 'dm'];
+
+    /** Every minute (Kernel): makes the lists whose day and time have come, in Cairo time. */
+    public static function run(): void
+    {
+        foreach (array_keys(self::SIDES) as $for) {
+            self::makeDue($for);
+        }
+    }
+
+    /** Once per day, and up to an hour late, for when the server was busy or being updated. */
+    public static function makeDue(string $for): ?Disbursement
+    {
+        $side = self::SIDES[$for];
+        $settings = DB::table('business_settings')->whereIn('key', ['disbursement_type', "{$side}_disbursement_time_period", "{$side}_disbursement_week_start", "{$side}_disbursement_create_time", "{$side}_disbursement_made_on"])->pluck('value', 'key');
+        $now = AppClock::now();
+        if (!self::isDue($now, $settings->all(), $side) || ($settings["{$side}_disbursement_made_on"] ?? null) === $now->toDateString()) {
+            return null;
+        }
+        Helpers::businessUpdateOrInsert(['key' => "{$side}_disbursement_made_on"], ['value' => $now->toDateString()]);
+
+        return self::make($for);
+    }
+
+    private static function isDue(Carbon $now, array $settings, string $side): bool
+    {
+        if (($settings['disbursement_type'] ?? null) !== 'automated') {
+            return false;
+        }
+        $time = $settings["{$side}_disbursement_create_time"] ?? '';
+        $late = $now->copy()->setTimeFromTimeString(preg_match('/^\d\d:\d\d/', (string) $time) ? substr($time, 0, 5) : '12:00')->diffInMinutes($now, false);
+
+        return $late >= 0 && $late < 60 && match ($settings["{$side}_disbursement_time_period"] ?? 'daily') {
+            'weekly' => strtolower($now->englishDayOfWeek) === ($settings["{$side}_disbursement_week_start"] ?? 'sunday'),
+            'monthly' => $now->isLastOfMonth(),
+            default => true,
+        };
+    }
+
     /** @param  string  $for  "store" or "delivery_man" */
     public static function make(string $for): ?Disbursement
     {

@@ -2,23 +2,20 @@
 
 namespace App\Console\Commands;
 
-use App\Models\BusinessSetting;
+use App\Services\AutomaticPayouts;
 use Illuminate\Console\Command;
-use Illuminate\Console\Scheduling\Schedule;
 
+/** The server's own timetable (crontab) may still call this from before AD-8. The app keeps the time itself now, so a wrong moment does nothing. */
 class DeliveryManDisbursementScheduler extends Command
 {
     protected $signature = 'dm:disbursement';
-    protected $description = 'DeliveryMan disbursement scheduling based on business settings';
+    protected $description = 'Makes the automatic payouts of riders, when their day and time have come';
 
-    public function __construct()
+    public function handle(): int
     {
-        parent::__construct();
-    }
+        $list = AutomaticPayouts::makeDue('delivery_man');
+        $this->info($list ? "Made payouts $list->id." : 'Nothing is due now.');
 
-    public function handle()
-    {
-        \App\Services\AutomaticPayouts::make('delivery_man');
-        $this->info('DeliveryMan disbursement scheduler executed successfully.');
+        return self::SUCCESS;
     }
 }

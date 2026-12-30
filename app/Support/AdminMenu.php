@@ -32,16 +32,20 @@ class AdminMenu
         'board' => 'live preparing ready on the way dispatch late no rider مباشر توزيع متأخر بدون مندوب',
         'chats' => 'support inbox chat tickets messages دعم رسائل محادثات شكوى',
         'refunds' => 'complaint money back شكوى شكاوى استرجاع',
-        'business' => 'commission currency logo company country address time zone maintenance ramadan free delivery extra charge tax عمولة العمولة عملة العملة شعار الشركة العنوان التوقيت صيانة رمضان توصيل مجاني',
-        'set_order' => 'cancel cancellation reasons scheduled handover code prescription إلغاء أسباب الإلغاء مجدول كود التسليم',
-        'set_store' => 'approval registration gallery reviews reply موافقة تسجيل المتاجر الرد',
-        'set_customer' => 'wallet loyalty points referral guest checkout محفظة نقاط الولاء دعوة ضيف',
-        'set_rider' => 'tips dispatch cash limit employee freelance إكرامية توزيع حد النقدية موظف',
+        'set_company' => 'logo name address country time zone شعار الشركة العنوان',
+        'set_fees' => 'commission free delivery extra charge service fee cash cod عمولة العمولة رسوم الخدمة توصيل مجاني كاش',
+        'set_orders' => 'scheduled pickup takeaway handover code packaging مجدول استلام كود التسليم تغليف',
+        'set_complaints' => 'refund return money back استرجاع شكوى',
+        'set_stores' => 'approval registration gallery reviews reply cash limit موافقة تسجيل المتاجر الرد',
+        'set_customers' => 'wallet loyalty points referral guest checkout ramadan محفظة نقاط الولاء دعوة ضيف رمضان',
         'set_payouts' => 'disbursement automatic minimum تحويل تلقائي حد أدنى',
+        'set_reasons' => 'cancel cancellation reasons refund automated message إلغاء أسباب الإلغاء رسائل جاهزة',
+        'set_careful' => 'maintenance currency time zone subscription model business صيانة عملة العملة التوقيت اشتراك',
+        'set_riders' => 'tips dispatch cash limit employee freelance إكرامية توزيع حد النقدية موظف',
+        'set_versions' => 'update version android ios store link تحديث إصدار',
         'zones_fees' => 'delivery fee price سعر رسوم التوصيل',
         'zones' => 'area polygon delivery fee منطقة',
         'payment_cards' => 'card gateway paymob cash on delivery بطاقة دفع عند الاستلام',
-        'app_versions' => 'update version android ios تحديث إصدار',
         'team' => 'employee staff admin admins sign out password موظف موظفين مشرف مشرفين كلمة السر المرور',
         'roles' => 'permission صلاحيات',
         'payouts_all' => 'withdraw withdrawal rider earnings disbursement automatic approve سحب أرباح المندوبين تحويل',
@@ -255,25 +259,27 @@ class AdminMenu
         ],
         'settings' => [
             'business' => [
-                ['business', 'admin.business-settings.business-setup'],
-                ['~set_order', 'admin.business-settings.business-setup', ['tab' => 'order']],
-                ['~set_store', 'admin.business-settings.business-setup', ['tab' => 'store']],
-                ['~set_customer', 'admin.business-settings.business-setup', ['tab' => 'customer']],
-                ['~set_refund', 'admin.business-settings.business-setup', ['tab' => 'refund-settings']],
-                ['~set_payouts', 'admin.business-settings.business-setup', ['tab' => 'disbursement']],
-                ['~set_sorting', 'admin.business-settings.business-setup', ['tab' => 'priority']],
+                ['set_company', 'admin.setup.show', ['page' => 'company']],
+                ['set_fees', 'admin.setup.show', ['page' => 'fees']],
+                ['set_orders', 'admin.setup.show', ['page' => 'orders']],
+                ['set_complaints', 'admin.setup.show', ['page' => 'complaints']],
+                ['set_stores', 'admin.setup.show', ['page' => 'stores']],
+                ['set_customers', 'admin.setup.show', ['page' => 'customers']],
+                ['set_payouts', 'admin.setup.show', ['page' => 'payouts']],
+                ['set_reasons', 'admin.setup.reasons'],
+                ['set_careful', 'admin.setup.show', ['page' => 'careful']],
+                ['set_sorting', 'admin.business-settings.business-setup', ['tab' => 'priority']],
                 ['~set_live', 'admin.business-settings.business-setup', ['tab' => 'websocket']],
-                ['quick', 'panel:settings'],
                 ['modules', 'admin.business-settings.module.index'],
                 ['qr', 'admin.business-settings.qr-code'],
             ],
             'delivery' => [
                 ['zones', 'admin.business-settings.zone.home'],
                 ['zones_fees', 'panel:zones'],
-                ['set_rider', 'admin.business-settings.business-setup', ['tab' => 'deliveryman']],
+                ['set_riders', 'admin.setup.show', ['page' => 'riders']],
             ],
             'apps' => [
-                ['app_versions', 'admin.business-settings.app-settings'],
+                ['set_versions', 'admin.setup.show', ['page' => 'versions']],
                 ['sign_in', 'admin.business-settings.login-settings.index'],
                 ['~sign_in_address', 'admin.business-settings.login_url_page'],
             ],
@@ -337,7 +343,7 @@ class AdminMenu
         'admin.grow.spots.place*' => 'grow.spots.spots_places', 'admin.grow.spots*' => 'grow.spots', 'admin.grow.*' => 'grow.coupons',
         'admin.money.payouts*' => 'money.payouts', 'admin.money.methods*' => 'money.payouts', 'admin.money.cash*' => 'money.cash', 'admin.money.reports' => 'money.reports', 'admin.money.taxes' => 'money.taxes', 'taxvat.*' => 'money.taxes',
         '*.report.*' => 'money.reports',
-        'admin.business-settings.zone.*' => 'settings.delivery', 'admin.business-settings.language.*' => 'settings.texts',
+        'admin.setup.*' => 'settings.business', 'admin.business-settings.zone.*' => 'settings.delivery', 'admin.business-settings.language.*' => 'settings.texts',
         'admin.business-settings.offline*' => 'settings.payment', 'admin.business-settings.third-party.*' => 'settings.connections',
         'admin.business-settings.email-setup' => 'settings.messages', 'admin.business-settings.social-media.*' => 'settings.texts',
         'admin.social-login.*' => 'settings.connections', 'admin.file-manager.*' => 'settings.connections', 'admin.business-settings.file-manager.*' => 'settings.connections',
@@ -414,7 +420,7 @@ class AdminMenu
     /** The panel's sections with an address of their own. */
     public static function sections(): array
     {
-        return ['settings', ...array_keys(Panel::RESOURCES)];
+        return array_keys(Panel::RESOURCES);
     }
 
     /** The kind of store the person works in now, when the page has it, else the first one the page has. */

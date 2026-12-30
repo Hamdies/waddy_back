@@ -1,0 +1,33 @@
+/* The settings pages (AD-8). The rest is the look of the other new pages. */
+.st-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px; }
+.st-columns.st-single { grid-template-columns: minmax(0, 720px); }
+.st-columns .as-side:last-child { order: 0; }
+.st-fields { margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px 12px; }
+.st-one { min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 14px; scroll-margin: 120px; }
+.st-one[hidden], .st section[hidden] { display: none; }
+.st-one[data-wide] { grid-column: 1 / -1; }
+.st-one > .wg-small { display: block; margin-top: 6px; }
+.st-one .ws-row { margin: 0; min-height: 44px; }
+.st-one textarea { width: 100%; padding: 12px 14px; border: 1.5px solid var(--wd-edge); border-radius: 14px; font-size: 16px; font-weight: 600; line-height: 1.5; resize: vertical; }
+.st-one textarea:focus { border-color: var(--wd-teal); outline: 3px solid var(--wd-fresh); }
+.st-one .wg-seg { flex-wrap: nowrap; }
+.st-one .wg-seg legend { float: none; width: 100%; }
+.st-found { outline: 3px solid var(--wd-fresh); outline-offset: 8px; }
+.st-picture { max-width: 340px; }
+.st-picture[data-small] { max-width: 150px; }
+.st-picture .wg-file, .st-picture .wg-file:first-child { width: 100%; }
+.st-name { margin: 0; color: var(--wd-mid); font-size: 14px; font-weight: 700; }
+.st-one .as-place { margin-top: 10px; }
+.st-one .as-map { height: 240px; }
+/* Saving stays in sight on a long page. */
+.st-form > .st-save { position: sticky; bottom: 14px; z-index: 5; width: fit-content; max-width: 100%; margin-top: 18px !important; padding: 12px 18px; display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.st-form > .st-save:has(.wp-go:disabled) { position: static; }
+.st-save .wm-field { flex: 0 1 280px; margin: 0; }
+.st-save .wp-go { min-width: 180px; }
+.st-save .wp-wrong { flex: 1 1 220px; order: 3; margin: 0; align-self: center; }
+.st-save .wp-go { margin: 0; }
+.st-changes { margin-top: 18px !important; }
+.st-changes li > small { text-align: end; }
+.st-gap { margin: 12px 0 0; }
+@media (max-width: 1000px) { .st-columns, .st-columns.st-single { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .st-fields { grid-template-columns: minmax(0, 1fr); } .st-form > .st-save { bottom: calc(76px + env(safe-area-inset-bottom)); width: auto; } .st-save .wm-field { flex: 1 1 100%; } .st-save .wp-go { flex: 1; } }

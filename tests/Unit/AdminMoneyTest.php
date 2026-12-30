@@ -316,7 +316,12 @@ class AdminMoneyTest extends VendorApiTestCase
 
     public function test_the_nightly_list_has_everyone_with_bank_details_and_enough(): void
     {
-        DB::table('business_settings')->insert(['key' => 'store_disbursement_min_amount', 'value' => '1000']);
+        DB::table('business_settings')->insert([
+            ['key' => 'store_disbursement_min_amount', 'value' => '1000'],
+            ['key' => 'disbursement_type', 'value' => 'automated'],
+            ['key' => 'store_disbursement_time_period', 'value' => 'daily'],
+            ['key' => 'store_disbursement_create_time', 'value' => \App\Support\AppClock::now()->format('H:i')],
+        ]);
         foreach ([1, 2] as $store) {
             DB::table('disbursement_withdrawal_methods')->insert(['store_id' => $store, 'method_name' => 'Bank', 'method_fields' => self::BANK, 'is_default' => 1]);
         }

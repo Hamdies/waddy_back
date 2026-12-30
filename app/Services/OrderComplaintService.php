@@ -29,7 +29,7 @@ class OrderComplaintService
 {
     public const WINDOW_KEY = 'refund_window_minutes';
 
-    private const DEFAULT_WINDOW = 120;
+    public const DEFAULT_WINDOW = 120;
 
     public static function windowMinutes(): int
     {

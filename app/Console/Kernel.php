@@ -51,6 +51,9 @@ class Kernel extends ConsoleKernel
         $schedule->call(fn () => \App\Services\NoonPaymentService::reconcilePayments())->everyFiveMinutes()->name('payments:noon-reconcile')->withoutOverlapping();
         $schedule->call(fn () => \App\Services\NoonRefundService::processDue())->everyMinute()->name('payments:noon-refunds')->withoutOverlapping();
 
+        // AD-8: automatic payouts of stores and riders, on the day and time of the settings.
+        $schedule->call(fn () => \App\Services\AutomaticPayouts::run())->everyMinute()->name('payouts:automatic')->withoutOverlapping();
+
         // Menu: show items that were out of stock for a while (2 hours / rest of today).
         $schedule->call(fn () => \App\Services\ItemAvailabilityService::reopenDue())->everyMinute()->name('items:reopen')->withoutOverlapping();
 

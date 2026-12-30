@@ -22,9 +22,6 @@ class Panel
 
     public static function allowed(string $key): bool
     {
-        if ($key === 'settings') {
-            return Helpers::module_permission_check('settings') || Helpers::module_permission_check('business_settings');
-        }
         $resource = self::resource($key);
         return $resource && ($resource->permission === null || Helpers::module_permission_check($resource->permission));
     }

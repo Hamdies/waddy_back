@@ -31,9 +31,9 @@
         'who' => $wdUser->id,
         'orders' => $wdOrders,
         'live' => request()->routeIs('admin.orders.board', 'admin.panel.live'),
-        'sound' => $wdOrders && \App\CentralLogics\Helpers::get_business_settings('admin_order_notification', false) ? VendorDesign::asset('sounds/bell.mp3') : null,
+        'sound' => $wdOrders && \App\CentralLogics\Helpers::get_business_settings('admin_order_notification', false) ? asset('public/assets/admin/frame/bell.mp3') : null,
         'inbox' => request()->routeIs('admin.message.*'),
-        'soundChat' => $wdMay('admin.message.list') ? VendorDesign::asset('sounds/chime.mp3') : null,
+        'soundChat' => $wdMay('admin.message.list') ? asset('public/assets/admin/frame/chime.mp3') : null,
         'text' => ['failed' => __('panel.failed'), 'noFile' => __('panel.no_file'), 'liveOne' => __('admin.live_orders_one'), 'live' => __('admin.live_orders'), 'waiting' => __('admin.waiting')],
     ];
 @endphp
