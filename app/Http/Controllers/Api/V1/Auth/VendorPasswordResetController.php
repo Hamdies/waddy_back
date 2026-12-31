@@ -5,17 +5,24 @@ namespace App\Http\Controllers\Api\V1\Auth;
 use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonInterval;
-use App\Models\BusinessSetting;
 use App\Models\Vendor;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class VendorPasswordResetController extends Controller
 {
+    private const OWNER = 'vendor_app';
+    private const MAX_WRONG = 5;
+    private const BLOCK_MINUTES = 10;
+    private const VALID_MINUTES = 15;
+
     public function reset_password_request(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -29,18 +36,38 @@ class VendorPasswordResetController extends Controller
         $vendor = Vendor::Where(['email' => $request['email']])->first();
 
         if (isset($vendor)) {
-            $token = rand(100000,999999);
+            if ($blocked = $this->blocked($vendor->email)) {
+                return $blocked;
+            }
+            $token = random_int(100000, 999999);
+            $last = $this->codes($vendor->email)->first();
+            // Wrong tries carry over to the new code, so asking for codes
+            // again and again does not buy more guesses.
+            $carry = $last && !$last->temp_block_time && Carbon::parse($last->created_at)->gt(now()->subMinutes(self::BLOCK_MINUTES));
             DB::table('password_resets')->updateOrInsert(
-                ['email' => $vendor['email']],
+                ['email' => $vendor->email, 'created_by' => self::OWNER],
                 [
                     'token' => $token,
                     'created_at' => now(),
+                    'otp_hit_count' => $carry ? $last->otp_hit_count : 0,
+                    'is_temp_blocked' => 0,
+                    'temp_block_time' => null,
                 ]
             );
-            if (config('mail.status')) {
-                Mail::to($vendor['email'])->send(new \App\Mail\PasswordResetMail($token));
+            try {
+                $sent = (bool) config('mail.status');
+                if ($sent) {
+                    Mail::to($vendor['email'])->send(new \App\Mail\PasswordResetMail($token));
+                }
+            } catch (\Throwable $e) {
+                report($e);
+                $sent = false;
             }
-            return response()->json(['message' => 'Email sent successfully.'], 200);
+            return $sent
+                ? response()->json(['message' => 'Email sent successfully.'], 200)
+                : response()->json(['errors' => [
+                    ['code' => 'mail', 'message' => translate('messages.reset_mail_not_sent')]
+                ]], 405);
         }
         return response()->json(['errors' => [
             ['code' => 'not-found', 'message' => 'Email not found!']
@@ -58,69 +85,7 @@ class VendorPasswordResetController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
 
-        $data = DB::table('password_resets')->where(['token' => $request['reset_token'],'email'=>$request->email])->first();
-        if (isset($data)) {
-            return response()->json(['message'=>translate("OTP found, you can proceed")], 200);
-        } else{
-            // $otp_hit = BusinessSetting::where('key', 'max_otp_hit')->first();
-            // $max_otp_hit =isset($otp_hit) ? $otp_hit->value : 5 ;
-            $max_otp_hit = 5;
-            // $otp_hit_time = BusinessSetting::where('key', 'max_otp_hit_time')->first();
-            // $max_otp_hit_time = isset($otp_hit_time) ? $otp_hit_time->value : 30 ;
-            $max_otp_hit_time = 60; // seconds
-            $temp_block_time = 600; // seconds
-            $verification_data= DB::table('password_resets')->where('email', $request->email)->first();
-
-
-            if(isset($verification_data)){
-                $time= $temp_block_time - Carbon::parse($verification_data->temp_block_time)->DiffInSeconds();
-
-                if(isset($verification_data->temp_block_time ) && Carbon::parse($verification_data->temp_block_time)->DiffInSeconds() <= $temp_block_time){
-                    $time= $temp_block_time - Carbon::parse($verification_data->temp_block_time)->DiffInSeconds();
-
-                    $errors = [];
-                    array_push($errors, ['code' => 'otp_block_time', 'message' => translate('messages.please_try_again_after_').CarbonInterval::seconds($time)->cascade()->forHumans()
-                ]);
-                return response()->json([
-                    'errors' => $errors
-                ], 405);
-                }
-
-                if($verification_data->is_temp_blocked == 1 && Carbon::parse($verification_data->created_at)->DiffInSeconds() >= $max_otp_hit_time){
-                    DB::table('password_resets')->updateOrInsert(['email' => $request->email],
-                        [
-                            'otp_hit_count' => 0,
-                            'is_temp_blocked' => 0,
-                            'temp_block_time' => null,
-                            'created_at' => now(),
-                        ]);
-                    }
-
-                if($verification_data->otp_hit_count >= $max_otp_hit &&  Carbon::parse($verification_data->created_at)->DiffInSeconds() < $max_otp_hit_time &&  $verification_data->is_temp_blocked == 0){
-
-                    DB::table('password_resets')->updateOrInsert(['email' => $request->email],
-                        [
-                        'is_temp_blocked' => 1,
-                        'temp_block_time' => now(),
-                        'created_at' => now(),
-                        ]);
-                    $errors = [];
-                    array_push($errors, ['code' => 'otp_temp_blocked', 'message' => translate('messages.Too_many_attemps') ]);
-                    return response()->json([
-                        'errors' => $errors
-                    ], 405);
-                }
-            }
-            DB::table('password_resets')->updateOrInsert(['email' => $request->email],
-            [
-                'otp_hit_count' => DB::raw('otp_hit_count + 1'),
-                'created_at' => now(),
-                'temp_block_time' => null,
-            ]);
-        }
-        return response()->json(['errors' => [
-            ['code' => 'reset_token', 'message' => 'Invalid OTP.']
-        ]], 400);
+        return $this->refuse($request) ?? response()->json(['message' => translate('OTP found, you can proceed')], 200);
     }
 
     public function reset_password_submit(Request $request)
@@ -145,23 +110,77 @@ class VendorPasswordResetController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
-        $data = DB::table('password_resets')->where(['email'=>$request['email'],'token' => $request['reset_token']])->first();
-        if (isset($data)) {
-            if ($request['password'] == $request['confirm_password']) {
-                // Logs out every phone: login no longer rotates the token.
-                DB::table('vendors')->where(['email' => $data->email])->update([
-                    'password' => bcrypt($request['confirm_password']),
-                    'auth_token' => null,
-                ]);
-                DB::table('password_resets')->where(['token' => $request['reset_token']])->delete();
-                return response()->json(['message' => translate('Password changed successfully.')], 200);
-            }
-            return response()->json(['errors' => [
-                ['code' => 'mismatch', 'message' => translate('messages.password_mismatch')]
-            ]], 401);
+        if ($refused = $this->refuse($request)) {
+            return $refused;
         }
-        return response()->json(['errors' => [
-            ['code' => 'invalid', 'message' => translate('messages.invalid_otp')]
+        $email = Vendor::where('email', $request['email'])->value('email');
+        // Logs out every phone: login no longer rotates the token.
+        DB::table('vendors')->where('email', $email)->update([
+            'password' => bcrypt($request['password']),
+            'auth_token' => null,
+        ]);
+        $this->codes($email)->delete();
+        return response()->json(['message' => translate('Password changed successfully.')], 200);
+    }
+
+    /** The code of this store login, apart from customer, admin and dashboard resets with the same email. */
+    private function codes(string $email): Builder
+    {
+        return DB::table('password_resets')->where(['email' => $email, 'created_by' => self::OWNER]);
+    }
+
+    /**
+     * Null when the code is right, else the answer to send. Both steps count
+     * wrong codes on the code itself: request limits go by address and by
+     * fields the caller fills in, so they do not stop guessing.
+     */
+    private function refuse(Request $request): ?JsonResponse
+    {
+        $email = Vendor::where('email', $request['email'])->value('email');
+        if ($blocked = $this->blocked($email)) {
+            return $blocked;
+        }
+        $invalid = response()->json(['errors' => [
+            ['code' => 'reset_token', 'message' => translate('messages.invalid_otp')]
         ]], 400);
+
+        $row = $this->codes($email)->first();
+        if (!$row || Carbon::parse($row->created_at)->lt(now()->subMinutes(self::VALID_MINUTES))) {
+            return $invalid;
+        }
+        // Counted before looking at the code, in one statement, so many
+        // requests at the same moment do not get extra guesses.
+        if (!$this->codes($email)->where('otp_hit_count', '<', self::MAX_WRONG)->increment('otp_hit_count')) {
+            return $invalid;
+        }
+        $code = $request['reset_token'];
+        if (is_scalar($code) && hash_equals((string) $row->token, (string) $code)) {
+            $this->codes($email)->where('otp_hit_count', '>', 0)->decrement('otp_hit_count');
+            return null;
+        }
+        // The last wrong one also ends the code: after the wait a new one is needed.
+        $ended = $this->codes($email)->where('otp_hit_count', '>=', self::MAX_WRONG)
+            ->update(['token' => Str::random(60), 'is_temp_blocked' => 1, 'temp_block_time' => now()]);
+        return $ended ? $this->tooMany() : $invalid;
+    }
+
+    private function blocked(string $email): ?JsonResponse
+    {
+        $since = $this->codes($email)->value('temp_block_time');
+        $until = $since ? Carbon::parse($since)->addMinutes(self::BLOCK_MINUTES) : null;
+        if (!$until || $until->isPast()) {
+            return null;
+        }
+        $wait = CarbonInterval::seconds((int) ceil(abs(now()->diffInSeconds($until))))->cascade()->forHumans();
+        return response()->json(['errors' => [
+            ['code' => 'otp_block_time', 'message' => translate('messages.please_try_again_after_') . $wait]
+        ]], 405);
+    }
+
+    private function tooMany(): JsonResponse
+    {
+        return response()->json(['errors' => [
+            ['code' => 'otp_temp_blocked', 'message' => translate('messages.Too_many_attemps')]
+        ]], 405);
     }
 }

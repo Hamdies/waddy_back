@@ -5741,6 +5741,8 @@
   'no_account_on_this_phone' => 'لا يوجد حساب متجر بهذا الرقم.',
   'otp_does_not_match' => 'الرمز غير صحيح. تحقق منه وحاول مرة أخرى.',
   'Too_many_attemps' => 'محاولات خاطئة كثيرة. انتظر قليلًا ثم حاول مرة أخرى.',
+  'reset_mail_not_sent' => 'لم نتمكن من إرسال البريد. حاول لاحقًا أو تواصل مع دعم وادي.',
+  'please_try_again_after_' => 'حاول مرة أخرى بعد ',
   'too_many_requests_try_again_shortly' => 'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.',
   'verify_your_phone_again_to_continue' => 'يرجى تأكيد رقم هاتفك مرة أخرى للمتابعة.',
   'vet_apply_badge' => 'للأطباء البيطريين والعيادات',

@@ -67,9 +67,9 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
             Route::post('login', 'VendorLoginController@login');
             Route::post('send-otp', 'VendorLoginController@send_otp');
             Route::post('verify-otp', 'VendorLoginController@verify_otp');
-            Route::post('forgot-password', 'VendorPasswordResetController@reset_password_request');
-            Route::post('verify-token', 'VendorPasswordResetController@verify_token');
-            Route::put('reset-password', 'VendorPasswordResetController@reset_password_submit');
+            Route::post('forgot-password', 'VendorPasswordResetController@reset_password_request')->middleware('throttle:otp');
+            Route::post('verify-token', 'VendorPasswordResetController@verify_token')->middleware('throttle:otp');
+            Route::put('reset-password', 'VendorPasswordResetController@reset_password_submit')->middleware('throttle:otp');
             Route::post('register','VendorLoginController@register');
         });
 
