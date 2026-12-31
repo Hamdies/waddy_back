@@ -7,7 +7,7 @@
         const parts = [...form.querySelectorAll('[data-when]')];
         const shown = (part) => {
             const [name, ...values] = part.dataset.when.split(' ');
-            const field = form.querySelector(`input[name="${name}"]:checked`);
+            const field = form.querySelector(`input[name="${name}"]:checked, select[name="${name}"]`);
             const before = document.getElementById(name);
             return values.includes(field?.value ?? '0') && (!before?.dataset.when || shown(before));
         };

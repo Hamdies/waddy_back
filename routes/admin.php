@@ -462,10 +462,18 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::post('reasons/{list}/{id}', 'SetupController@write')->whereNumber('id')->name('reasons.save');
             Route::post('reasons/{list}/{id}/turn', 'SetupController@turn')->whereNumber('id')->name('reasons.turn');
             Route::delete('reasons/{list}/{id}', 'SetupController@drop')->whereNumber('id')->name('reasons.drop');
+            Route::post('mail/test', 'SetupController@mail')->name('mail');
             Route::get('{page}', 'SetupController@show')->name('show');
             Route::post('{page}', 'SetupController@save')->name('save');
         });
-        foreach (['panel/settings' => 'company', 'business-settings/app-settings' => 'versions', 'refund/settings' => 'complaints'] as $before => $now) {
+        foreach ([
+            'panel/settings' => 'company', 'business-settings/app-settings' => 'versions', 'refund/settings' => 'complaints',
+            'business-settings/login-settings/login-setup' => 'signin', 'business-settings/login-url-setup' => 'doors', 'business-settings/fcm-config' => 'firebase', 'social-login/view' => 'social',
+            'business-settings/third-party/sms-module' => 'codes', 'business-settings/third-party/firebase-otp' => 'codes', 'business-settings/third-party/payment-method' => 'cards',
+            'business-settings/third-party/config-setup' => 'maps', 'business-settings/third-party/mail-config' => 'mail', 'business-settings/third-party/test-mail' => 'mail',
+            'business-settings/third-party/social-login/view' => 'social', 'business-settings/third-party/recaptcha' => 'robots', 'business-settings/third-party/meta-capi' => 'meta',
+            'business-settings/third-party/storage-connection' => 'files',
+        ] as $before => $now) {
             Route::redirect($before, "/admin/setup/$now")->name('moved.' . md5($before));
         }
 
@@ -642,7 +650,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::post('react-update', 'BusinessSettingsController@react_update')->name('react-update');
             Route::post('update-landing-setup', 'BusinessSettingsController@landing_page_settings_update')->name('update-landing-setup');
             Route::delete('delete-custom-landing-page', 'BusinessSettingsController@delete_custom_landing_page')->name('delete-custom-landing-page');
-            Route::post('update-websocket', 'BusinessSettingsController@update_websocket')->name('update-websocket');
             Route::post('update-priority', 'BusinessSettingsController@update_priority')->name('update-priority');
             Route::get('pages/admin-landing-page-settings/{tab?}', 'BusinessSettingsController@admin_landing_page_settings')->name('admin-landing-page-settings');
             Route::POST('pages/admin-landing-page-settings/{tab}', 'BusinessSettingsController@update_admin_landing_page_settings');
@@ -680,27 +687,14 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::POST('landing-page-settings/{tab}', 'BusinessSettingsController@update_landing_page_settings');
             Route::DELETE('landing-page-settings/{tab}/{key}', 'BusinessSettingsController@delete_landing_page_settings')->name('landing-page-settings-delete');
 
-            // Centerlize login
-            Route::group(['prefix' => 'login-settings', 'as' => 'login-settings.'], function () {
-                Route::get('login-setup', 'BusinessSettingsController@login_settings')->name('index');
-                Route::post('login-setup/update', 'BusinessSettingsController@login_settings_update')->name('update');
-            });
-
-            Route::get('login-url-setup', 'BusinessSettingsController@login_url_page')->name('login_url_page');
-            Route::post('login-url-setup/update', 'BusinessSettingsController@login_url_page_update')->name('login_url_update');
-
             Route::get('email-setup/{type}/{tab?}', 'BusinessSettingsController@email_index')->name('email-setup');
             Route::POST('email-setup/{type}/{tab?}', 'BusinessSettingsController@update_email_index');
             Route::get('email-status/{type}/{tab}/{status}', 'BusinessSettingsController@update_email_status')->name('email-status');
 
-            Route::get('toggle-settings/{key}/{value}', 'BusinessSettingsController@toggle_settings')->name('toggle-settings');
             Route::get('site_direction', 'BusinessSettingsController@site_direction')->name('site_direction');
 
 
             Route::get('fcm-index', 'BusinessSettingsController@fcm_index')->name('fcm-index');
-            Route::get('fcm-config', 'BusinessSettingsController@fcm_config')->name('fcm-config');
-            Route::post('update-fcm', 'BusinessSettingsController@update_fcm')->name('update-fcm');
-
             Route::post('update-fcm-messages', 'BusinessSettingsController@update_fcm_messages')->name('update-fcm-messages');
             Route::post('update-fcm-messages-rental', 'BusinessSettingsController@update_fcm_messages_rental')->name('update-fcm-messages-rental');
 
@@ -758,37 +752,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             //     Route::get('drivemond-configuration', 'ExternalConfigurationController@index')->name('drivemond-configuration');
             //     Route::post('update-drivemond-configuration', 'ExternalConfigurationController@updateDrivemondConfiguration')->name('update-drivemond-configuration');
             // });
-            Route::group(['prefix' => 'third-party', 'as' => 'third-party.'], function () {
-                Route::get('sms-module', 'SMSModuleController@sms_index')->name('sms-module');
-                Route::post('sms-module-update/{sms_module}', 'SMSModuleController@sms_update')->name('sms-module-update');
-                Route::get('payment-method', 'BusinessSettingsController@payment_index')->name('payment-method');
-                // Route::post('payment-method-update/{payment_method}', 'BusinessSettingsController@payment_update')->name('payment-method-update');
-                Route::post('payment-method-update', 'BusinessSettingsController@payment_config_update')->name('payment-method-update');
-                Route::get('config-setup', 'BusinessSettingsController@config_setup')->name('config-setup');
-                Route::post('config-update', 'BusinessSettingsController@config_update')->name('config-update');
-                Route::get('mail-config', 'BusinessSettingsController@mail_index')->name('mail-config');
-                Route::get('test-mail', 'BusinessSettingsController@test_mail')->name('test');
-                Route::post('mail-config', 'BusinessSettingsController@mail_config');
-                Route::post('mail-config-status', 'BusinessSettingsController@mail_config_status')->name('mail-config-status');
-                Route::get('send-mail', 'BusinessSettingsController@send_mail')->name('mail.send');
-                // social media login
-                Route::group(['prefix' => 'social-login', 'as' => 'social-login.'], function () {
-                    Route::get('view', 'BusinessSettingsController@viewSocialLogin')->name('view');
-                    Route::post('update/{service}', 'BusinessSettingsController@updateSocialLogin')->name('update');
-                });
-                //recaptcha
-                Route::get('recaptcha', 'BusinessSettingsController@recaptcha_index')->name('recaptcha_index');
-                Route::post('recaptcha-update', 'BusinessSettingsController@recaptcha_update')->name('recaptcha_update');
-                //firebase-otp
-                Route::get('firebase-otp', 'BusinessSettingsController@firebase_otp_index')->name('firebase_otp_index');
-                Route::post('firebase-otp-update', 'BusinessSettingsController@firebase_otp_update')->name('firebase_otp_update');
-                //meta conversions api
-                Route::get('meta-capi', 'BusinessSettingsController@meta_capi_index')->name('meta_capi_index');
-                Route::post('meta-capi-update', 'BusinessSettingsController@meta_capi_update')->name('meta_capi_update');
-                //file_system
-                Route::get('storage-connection', 'BusinessSettingsController@storage_connection_index')->name('storage_connection_index');
-                Route::post('storage-connection-update/{name}', 'BusinessSettingsController@storage_connection_update')->name('storage_connection_update');
-            });
             // Offline payment Methods
             Route::get('/offline-payment', 'OfflinePaymentMethodController@index')->name('offline');
             Route::get('/offline-payment/new', 'OfflinePaymentMethodController@create')->name('offline.new');
@@ -863,15 +826,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('/index/{folder_path?}//{storage?}', 'FileManagerController@index')->name('index');
             Route::post('/image-upload', 'FileManagerController@upload')->name('image-upload');
             Route::delete('/delete/{file_path}', 'FileManagerController@destroy')->name('destroy');
-        });
-
-        // social media login
-        Route::group(['prefix' => 'social-login', 'as' => 'social-login.', 'middleware' => ['module:business_settings']], function () {
-            Route::get('view', 'BusinessSettingsController@viewSocialLogin')->name('view');
-            Route::post('update/{service}', 'BusinessSettingsController@updateSocialLogin')->name('update');
-        });
-        Route::group(['prefix' => 'apple-login', 'as' => 'apple-login.'], function () {
-            Route::post('update/{service}', 'BusinessSettingsController@updateAppleLogin')->name('update');
         });
 
         Route::group(['prefix' => 'dispatch', 'as' => 'dispatch.'], function () {

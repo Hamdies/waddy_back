@@ -31,3 +31,16 @@
 .st-gap { margin: 12px 0 0; }
 @media (max-width: 1000px) { .st-columns, .st-columns.st-single { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { .st-fields { grid-template-columns: minmax(0, 1fr); } .st-form > .st-save { bottom: calc(76px + env(safe-area-inset-bottom)); width: auto; } .st-save .wm-field { flex: 1 1 100%; } .st-save .wp-go { flex: 1; } }
+/* A key: the field is always empty; what is saved is only named. */
+.st-kept { margin: 8px 0 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; color: var(--wd-teal); font-size: 13.5px; font-weight: 700; }
+.st-kept[data-none] { color: var(--wd-mid); font-weight: 600; }
+.st-kept label { min-height: 32px; display: inline-flex; align-items: center; gap: 7px; color: var(--wd-mid); font-weight: 600; cursor: pointer; }
+.st-kept input { width: 18px; height: 18px; accent-color: var(--wd-teal); }
+.st-key textarea { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+.st .wm-field input[readonly] { background: var(--wd-mist, #f1f6f5); }
+.st-try { margin-top: 18px !important; max-width: 720px; }
+.st-try > div { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.st-try .wm-field { flex: 1 1 240px; margin: 0; }
+/* The password is asked for once there is something to save. */
+.st-save:has(.wp-go:disabled) .wm-field { display: none; }
+@media (min-width: 761px) { .st-form > .st-save:not(:has(.wp-wrong:not([hidden]))) { flex-wrap: nowrap; } .st-save .wm-field { flex: 0 0 260px; } }

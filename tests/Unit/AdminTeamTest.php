@@ -183,7 +183,7 @@ class AdminTeamTest extends VendorApiTestCase
     {
         $this->postJson('/admin/team/roles', ['name_en' => 'Night', 'name_ar' => 'الليل', 'parts' => ['orders', 'settings', 'payouts_auto', 'nothing', ['x']]])->assertOk();
         $role = AdminRole::orderByDesc('id')->first();
-        $this->assertSame(['order', 'disbursement', 'account', 'settings', 'business_settings'], $this->words($role->id));
+        $this->assertSame(['order', 'disbursement', 'account', 'settings'], $this->words($role->id));
         $this->assertSame('Night', $role->getRawOriginal('name'));
         app()->setLocale('ar');
         $this->assertSame('الليل', AdminRole::find($role->id)->name);

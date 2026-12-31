@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\PriorityList;
 use Carbon\Carbon;
-use App\Models\Setting;
 use App\Models\Currency;
 use App\Traits\Processor;
 use App\Models\DataSetting;
@@ -25,7 +24,6 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Mail;
 use App\Models\AdminPromotionalBanner;
 use App\Models\FlutterSpecialCriteria;
-use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
@@ -46,8 +44,6 @@ class BusinessSettingsController extends Controller
                 Helpers::insert_business_settings_key('landing_integration_type', 'none');
             }
             return view('admin-views.business-settings.landing-index');
-        } else if ($tab == 'websocket') {
-            return view('admin-views.business-settings.websocket-index');
         } else if ($tab == 'priority') {
             return view('admin-views.business-settings.priority-index');
         }
@@ -93,240 +89,6 @@ class BusinessSettingsController extends Controller
         }
 
         Toastr::success(translate('messages.successfully_updated_to_changes_restart_app'));
-        return back();
-    }
-
-    public function update_websocket(Request $request)
-    {
-        if (env('APP_MODE') == 'demo') {
-            Toastr::info(translate('messages.update_option_is_disable_for_demo'));
-            return back();
-        }
-        Helpers::businessUpdateOrInsert(['key' => 'websocket_status'], [
-            'value' => $request['websocket_status']
-        ]);
-        Helpers::businessUpdateOrInsert(['key' => 'websocket_url'], [
-            'value' => $request['websocket_url']
-        ]);
-
-        Helpers::businessUpdateOrInsert(['key' => 'websocket_port'], [
-            'value' => $request['websocket_port']
-        ]);
-
-        Toastr::success(translate('messages.successfully_updated_to_changes_restart_app'));
-        return back();
-    }
-
-    public function mail_index()
-    {
-        return view('admin-views.business-settings.mail-index');
-    }
-
-    public function test_mail()
-    {
-        return view('admin-views.business-settings.send-mail-index');
-    }
-
-    public function mail_config(Request $request)
-    {
-        if (env('APP_MODE') == 'demo') {
-            Toastr::info(translate('messages.update_option_is_disable_for_demo'));
-            return back();
-        }
-        Helpers::businessUpdateOrInsert(
-            ['key' => 'mail_config'],
-            [
-                'value' => json_encode([
-                    "status" => $request['status'] ?? 0,
-                    "name" => $request['name'],
-                    "host" => $request['host'],
-                    "driver" => $request['driver'],
-                    "port" => $request['port'],
-                    "username" => $request['username'],
-                    "email_id" => $request['email'],
-                    "encryption" => $request['encryption'],
-                    "password" => $request['password']
-                ]),
-                'updated_at' => now()
-            ]
-        );
-        Toastr::success(translate('messages.configuration_updated_successfully'));
-        return back();
-    }
-
-    public function mail_config_status(Request $request)
-    {
-        if (env('APP_MODE') == 'demo') {
-            Toastr::info(translate('messages.update_option_is_disable_for_demo'));
-            return back();
-        }
-        $config = BusinessSetting::where(['key' => 'mail_config'])->first();
-
-        $data = $config ? json_decode($config['value'], true) : null;
-
-        Helpers::businessUpdateOrInsert(
-            ['key' => 'mail_config'],
-            [
-                'value' => json_encode([
-                    "status" => $request['status'] ?? 0,
-                    "name" => $data['name'] ?? '',
-                    "host" => $data['host'] ?? '',
-                    "driver" => $data['driver'] ?? '',
-                    "port" => $data['port'] ?? '',
-                    "username" => $data['username'] ?? '',
-                    "email_id" => $data['email_id'] ?? '',
-                    "encryption" => $data['encryption'] ?? '',
-                    "password" => $data['password'] ?? ''
-                ]),
-                'updated_at' => now()
-            ]
-        );
-        Toastr::success(translate('messages.configuration_updated_successfully'));
-        return back();
-    }
-
-    public function payment_index()
-    {
-        $published_status = 0; // Set a default value
-        $payment_published_status = config('get_payment_publish_status');
-        if (isset($payment_published_status[0]['is_published'])) {
-            $published_status = $payment_published_status[0]['is_published'];
-        }
-
-        $routes = config('addon_admin_routes');
-        $desiredName = 'payment_setup';
-        $payment_url = '';
-
-        foreach ($routes as $routeArray) {
-            foreach ($routeArray as $route) {
-                if ($route['name'] === $desiredName) {
-                    $payment_url = $route['url'];
-                    break 2;
-                }
-            }
-        }
-        $data_values = Setting::whereIn('settings_type', ['payment_config'])->whereIn('key_name', ['noon'])->get();
-
-        return view('admin-views.business-settings.payment-index', compact('published_status', 'payment_url', 'data_values'));
-    }
-
-    public function payment_update(Request $request, $name)
-    {
-        // dd($name);
-        if (env('APP_MODE') == 'demo') {
-            Toastr::info(translate('messages.update_option_is_disable_for_demo'));
-            return back();
-        }
-        if ($name == 'cash_on_delivery') {
-            $payment = BusinessSetting::where('key', 'cash_on_delivery')->first();
-            if (isset($payment) == false) {
-                Helpers::businessInsert([
-                    'key' => 'cash_on_delivery',
-                    'value' => json_encode([
-                        'status' => $request['status'],
-                    ]),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            } else {
-                BusinessSetting::where(['key' => 'cash_on_delivery'])->update([
-                    'key' => 'cash_on_delivery',
-                    'value' => json_encode([
-                        'status' => $request['status'],
-                    ]),
-                    'updated_at' => now(),
-                ]);
-            }
-        } elseif ($name == 'digital_payment') {
-            $payment = BusinessSetting::where('key', 'digital_payment')->first();
-            if (isset($payment) == false) {
-                Helpers::businessInsert([
-                    'key' => 'digital_payment',
-                    'value' => json_encode([
-                        'status' => $request['status'],
-                    ]),
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-            } else {
-                BusinessSetting::where(['key' => 'digital_payment'])->update([
-                    'key' => 'digital_payment',
-                    'value' => json_encode([
-                        'status' => $request['status'],
-                    ]),
-                    'updated_at' => now(),
-                ]);
-            }
-        }
-
-        Toastr::success(translate('messages.payment_settings_updated'));
-        return back();
-    }
-
-    public function payment_config_update(Request $request)
-    {
-        if ($request->toggle_type) {
-            Helpers::businessUpdateOrInsert(['key' => $request->toggle_type], [
-                'value' => $request->toggle_type == 'offline_payment_status' ? $request?->status : json_encode(['status' => $request?->status]),
-                'updated_at' => now()
-            ]);
-            Toastr::success(translate('messages.payment_settings_updated'));
-            return back();
-        }
-
-        $request['status'] = $request->status ?? 0;
-
-        $validation = [
-            'gateway' => 'required|in:noon',
-            'mode' => 'required|in:live,test'
-        ];
-
-        $additional_data = [];
-
-        if ($request['gateway'] == 'noon') {
-            $additional_data = [
-                'status' => 'required|in:1,0',
-                'region' => 'required|in:eg,sa,global',
-                'business_identifier' => 'required_if:status,1',
-                'application_identifier' => 'required_if:status,1',
-                'application_key' => 'required_if:status,1',
-                'order_category' => 'required_if:status,1',
-                'webhook_key_id' => 'required_if:status,1',
-                'webhook_secret' => 'required_if:status,1',
-                'card_refund_enabled' => 'required|in:0,1'
-            ];
-        }
-
-        $request->validate(array_merge($validation, $additional_data));
-
-        $settings = Setting::where('key_name', $request['gateway'])->where('settings_type', 'payment_config')->first();
-
-        $additional_data_image = $settings['additional_data'] != null ? json_decode($settings['additional_data']) : null;
-
-        if ($request->has('gateway_image')) {
-            $gateway_image = $this->file_uploader('payment_modules/gateway_image/', 'png', $request['gateway_image'], $additional_data_image != null ? $additional_data_image->gateway_image : '');
-        } else {
-            $gateway_image = $additional_data_image != null ? $additional_data_image->gateway_image : '';
-        }
-
-        $payment_additional_data = [
-            'gateway_title' => $request['gateway_title'],
-            'gateway_image' => $gateway_image,
-            'storage' => self::getDisk(),
-        ];
-
-        $validator = Validator::make($request->all(), array_merge($validation, $additional_data));
-
-
-        $settings = Setting::firstOrNew(['key_name' => $request['gateway'], 'settings_type' => 'payment_config']);
-        $settings->live_values = $validator->validate();
-        $settings->test_values = $validator->validate();
-        $settings->mode = $request['mode'];
-        $settings->is_active = $request['status'];
-        $settings->additional_data = json_encode($payment_additional_data);
-        $settings->save();
-
-        Toastr::success(GATEWAYS_DEFAULT_UPDATE_200['message']);
         return back();
     }
 
@@ -878,7 +640,6 @@ class BusinessSettingsController extends Controller
         return back();
     }
 
-
     public function currency_index()
     {
         return view('admin-views.business-settings.currency-index');
@@ -966,7 +727,6 @@ class BusinessSettingsController extends Controller
         return true;
     }
 
-
     private function policy_status_update($key_data, $status)
     {
         $data = DataSetting::firstOrNew(
@@ -978,7 +738,6 @@ class BusinessSettingsController extends Controller
 
         return true;
     }
-
 
     public function terms_and_conditions()
     {
@@ -1041,7 +800,6 @@ class BusinessSettingsController extends Controller
         return back();
     }
 
-
     public function shipping_policy_status($status)
     {
         $this->policy_status_update('shipping_policy_status', $status);
@@ -1089,92 +847,6 @@ class BusinessSettingsController extends Controller
         return view($request->module_type == 'rental' && addon_published_status('Rental')
             ? 'admin-views.business-settings.fcm-index-rental'
             : 'admin-views.business-settings.fcm-index');
-    }
-
-    public function fcm_config()
-    {
-        $fcm_credentials = Helpers::get_business_settings('fcm_credentials');
-        return view('admin-views.business-settings.fcm-config', compact('fcm_credentials'));
-    }
-
-    public function update_fcm(Request $request)
-    {
-        Helpers::businessUpdateOrInsert(['key' => 'push_notification_service_file_content'], [
-            'value' => $request['push_notification_service_file_content'],
-        ]);
-
-        Helpers::businessUpdateOrInsert(['key' => 'fcm_project_id'], [
-            'value' => $request['projectId']
-        ]);
-
-        Helpers::businessUpdateOrInsert(['key' => 'fcm_credentials'], [
-            'value' => json_encode([
-                'apiKey' => $request->apiKey,
-                'authDomain' => $request->authDomain,
-                'projectId' => $request->projectId,
-                'storageBucket' => $request->storageBucket,
-                'messagingSenderId' => $request->messagingSenderId,
-                'appId' => $request->appId,
-                'measurementId' => $request->measurementId
-            ])
-        ]);
-        self::firebase_message_config_file_gen();
-        Toastr::success(translate('messages.settings_updated'));
-        return back();
-    }
-
-    function firebase_message_config_file_gen()
-    {
-        $config = Helpers::get_business_settings('fcm_credentials');
-
-        $apiKey = $config['apiKey'] ?? '';
-        $authDomain = $config['authDomain'] ?? '';
-        $projectId = $config['projectId'] ?? '';
-        $storageBucket = $config['storageBucket'] ?? '';
-        $messagingSenderId = $config['messagingSenderId'] ?? '';
-        $appId = $config['appId'] ?? '';
-        $measurementId = $config['measurementId'] ?? '';
-
-        $filePath = base_path('firebase-messaging-sw.js');
-
-        try {
-            if (file_exists($filePath) && !is_writable($filePath)) {
-                if (!chmod($filePath, 0644)) {
-                    throw new \Exception('File is not writable and permission change failed: ' . $filePath);
-                }
-            }
-
-            $fileContent = <<<JS
-                importScripts('https://www.gstatic.com/firebasejs/8.3.2/firebase-app.js');
-                importScripts('https://www.gstatic.com/firebasejs/8.3.2/firebase-messaging.js');
-
-                firebase.initializeApp({
-                    apiKey: "$apiKey",
-                    authDomain: "$authDomain",
-                    projectId: "$projectId",
-                    storageBucket: "$storageBucket",
-                    messagingSenderId: "$messagingSenderId",
-                    appId: "$appId",
-                    measurementId: "$measurementId"
-                });
-
-                const messaging = firebase.messaging();
-                messaging.setBackgroundMessageHandler(function (payload) {
-                    return self.registration.showNotification(payload.data.title, {
-                        body: payload.data.body ? payload.data.body : '',
-                        icon: payload.data.icon ? payload.data.icon : ''
-                    });
-                });
-                JS;
-
-
-            if (file_put_contents($filePath, $fileContent) === false) {
-                throw new \Exception('Failed to write to file: ' . $filePath);
-            }
-
-        } catch (\Exception $e) {
-            //
-        }
     }
 
     public function update_fcm_messages(Request $request)
@@ -1227,7 +899,6 @@ class BusinessSettingsController extends Controller
             }
         }
         if ($request->module_type != 'parcel') {
-
 
             $notification = NotificationMessage::where('module_type', $request->module_type)->where('key', 'order_processing_message')->first();
             if ($notification == null) {
@@ -1326,7 +997,6 @@ class BusinessSettingsController extends Controller
                 }
             }
         }
-
 
         $notification = NotificationMessage::where('module_type', $request->module_type)->where('key', 'out_for_delivery_message')->first();
         if ($notification == null) {
@@ -1496,7 +1166,6 @@ class BusinessSettingsController extends Controller
             }
         }
 
-
         Toastr::success(translate('messages.message_updated'));
         return back();
     }
@@ -1516,7 +1185,6 @@ class BusinessSettingsController extends Controller
                     'module_type' => 'rental',
                     'key' => $notificationKey,
                 ]);
-
 
                 $notification->message = $request[$requestKey][array_search('en', $request->lang)];
                 $notification->status = isset($request[$requestKey . '_status']) && $request[$requestKey . '_status'] == 1 ? 1 : 0;
@@ -1541,7 +1209,6 @@ class BusinessSettingsController extends Controller
         return back();
     }
 
-
     public function location_setup(Request $request)
     {
         $store = Helpers::get_store_id();
@@ -1552,434 +1219,6 @@ class BusinessSettingsController extends Controller
         Toastr::success(translate('messages.settings_updated'));
         return back();
     }
-
-    public function config_setup()
-    {
-        return view('admin-views.business-settings.config');
-    }
-
-    public function config_update(Request $request)
-    {
-        Helpers::businessUpdateOrInsert(['key' => 'map_api_key'], [
-            'value' => $request['map_api_key']
-        ]);
-
-        Helpers::businessUpdateOrInsert(['key' => 'map_api_key_server'], [
-            'value' => $request['map_api_key_server']
-        ]);
-
-        Toastr::success(translate('messages.config_data_updated'));
-        return back();
-    }
-
-    public function toggle_settings($key, $value)
-    {
-        Helpers::businessUpdateOrInsert(['key' => $key], [
-            'value' => $value
-        ]);
-
-        Toastr::success(translate('messages.app_settings_updated'));
-        return back();
-    }
-
-    public function viewSocialLogin()
-    {
-        $data = BusinessSetting::where('key', 'social_login')->first();
-        if (!$data) {
-            Helpers::insert_business_settings_key('social_login', '[{"login_medium":"google","client_id":"","client_secret":"","status":"0"},{"login_medium":"facebook","client_id":"","client_secret":"","status":""}]');
-            $data = BusinessSetting::where('key', 'social_login')->first();
-        }
-        $apple = BusinessSetting::where('key', 'apple_login')->first();
-        if (!$apple) {
-            Helpers::insert_business_settings_key('apple_login', '[{"login_medium":"apple","client_id":"","client_secret":"","team_id":"","key_id":"","service_file":"","redirect_url":"","status":""}]');
-            $apple = BusinessSetting::where('key', 'apple_login')->first();
-        }
-        $appleLoginServices = json_decode($apple->value, true);
-        $socialLoginServices = json_decode($data->value, true);
-        return view('admin-views.business-settings.social-login.view', compact('socialLoginServices', 'appleLoginServices'));
-    }
-
-    public function updateSocialLogin($service, Request $request)
-    {
-        $login_setup_status = Helpers::get_business_settings($service.'_login_status')??0;
-        if($login_setup_status && ($request['status']==0)){
-            Toastr::warning(translate($service.'_login_status_is_enabled_in_login_setup._First_disable_from_login_setup.'));
-            return redirect()->back();
-        }
-        $socialLogin = BusinessSetting::where('key', 'social_login')->first();
-        $credential_array = [];
-        foreach (json_decode($socialLogin['value'], true) as $key => $data) {
-            if ($data['login_medium'] == $service) {
-                $cred = [
-                    'login_medium' => $service,
-                    'client_id' => $request['client_id'],
-                    'client_secret' => $request['client_secret'],
-                    'status' => $request['status'],
-                ];
-                array_push($credential_array, $cred);
-            } else {
-                array_push($credential_array, $data);
-            }
-        }
-
-        Helpers::businessUpdateOrInsert(['key' => 'social_login'], [
-            'value' =>$credential_array
-        ]);
-
-        Toastr::success(translate('messages.credential_updated', ['service' => $service]));
-        return redirect()->back();
-    }
-
-    public function updateAppleLogin($service, Request $request)
-    {
-        $appleLogin = BusinessSetting::where('key', 'apple_login')->firstOrNew(['key' => 'apple_login']);
-        $credential_array = [];
-        if ($request->hasfile('service_file')) {
-            $fileName = Helpers::upload('apple-login/', 'p8', $request->file('service_file'));
-        }
-        foreach (json_decode($appleLogin['value'], true) as $key => $data) {
-            if ($data['login_medium'] == $service) {
-                $cred = [
-                    'login_medium' => $service,
-                    'client_id' => $request['client_id'],
-                    'client_id_app' => $request['client_id_app'],
-                    'client_secret' => $request['client_secret'],
-                    'status' => $request['status'],
-                    'team_id' => $request['team_id'],
-                    'key_id' => $request['key_id'],
-                    'service_file' => isset($fileName) ? $fileName : $data['service_file'],
-                    'redirect_url_flutter' => $request['redirect_url_flutter'],
-                    'redirect_url_react' => $request['redirect_url_react'],
-                ];
-                array_push($credential_array, $cred);
-            } else {
-                array_push($credential_array, $data);
-            }
-        }
-        $appleLogin->value = $credential_array;
-
-        $appleLogin->save();
-
-        Toastr::success(translate('messages.credential_updated', ['service' => $service]));
-        return redirect()->back();
-    }
-
-    public function login_settings(){
-        $data = array_column(BusinessSetting::whereIn('key',['manual_login_status','otp_login_status','social_login_status','google_login_status','facebook_login_status','apple_login_status','email_verification_status','phone_verification_status'
-        ])->get(['key','value'])->toArray(), 'value', 'key');
-
-        return view('admin-views.login-setup.login_page',compact('data'));
-    }
-
-    public function login_settings_update(Request $request)
-    {
-        $social_login = [];
-        $social_login_data=Helpers::get_business_settings('social_login') ?? [];
-        foreach ($social_login_data as $social) {
-            $social_login[$social['login_medium']] = (boolean)$social['status'];
-        }
-        $social_login_data=Helpers::get_business_settings('apple_login') ?? [];
-        foreach ($social_login_data as $social) {
-            $social_login[$social['login_medium']] = (boolean)$social['status'];
-        }
-
-        $is_firebase_active=Helpers::get_business_settings('firebase_otp_verification') ?? 0;
-
-        $is_sms_active= Setting::whereJsonContains('live_values->status','1')->where('settings_type', 'sms_config')->exists();
-
-        $is_mail_active= config('mail.status');
-
-        if(!$request['manual_login_status'] && !$request['otp_login_status'] && !$request['social_login_status']){
-            Session::flash('select-one-method', true);
-            return back();
-        }
-
-        if($request['otp_login_status'] && !$is_sms_active && !$is_firebase_active){
-            Session::flash('sms-config', true);
-            return back();
-        }
-
-        if(!$request['manual_login_status'] && !$request['otp_login_status'] && $request['social_login_status']){
-            if(!$request['google_login_status'] && !$request['facebook_login_status']){
-                Session::flash('select-one-method-android', true);
-                return back();
-            }
-        }
-        if( $request['social_login_status'] &&  !$request['google_login_status'] && !$request['facebook_login_status'] && !$request['apple_login_status']){
-            Session::flash('select-one-method-social-login', true);
-            return back();
-        }
-
-        if(($request['social_login_status'] && $request['google_login_status'] && !isset($social_login['google'])) || ($request['social_login_status'] && ($request['google_login_status'] && isset($social_login['google'])) && !$social_login['google'])){
-            Session::flash('setup-google', true);
-            return back();
-        }
-
-        if(($request['social_login_status'] && $request['facebook_login_status'] && !isset($social_login['facebook'])) || ($request['social_login_status'] && ($request['facebook_login_status'] && isset($social_login['facebook'])) && !$social_login['facebook'])){
-            Session::flash('setup-facebook', true);
-            return back();
-        }
-
-        if(($request['social_login_status'] && $request['apple_login_status'] && !isset($social_login['apple'])) || ($request['social_login_status'] && ($request['apple_login_status'] && isset($social_login['apple'])) && !$social_login['apple'])){
-            Session::flash('setup-apple', true);
-            return back();
-        }
-
-        if($request['phone_verification_status'] && !$is_sms_active && !$is_firebase_active){
-            Session::flash('sms-config-verification', true);
-            return back();
-        }
-
-        if($request['email_verification_status'] && !$is_mail_active){
-            Session::flash('mail-config-verification', true);
-            return back();
-        }
-
-
-        Helpers::businessUpdateOrInsert(['key' => 'manual_login_status'], [
-            'value' => $request['manual_login_status'] ? 1 : 0
-        ]);
-
-        Helpers::businessUpdateOrInsert(['key' => 'otp_login_status'], [
-            'value' => $request['otp_login_status'] ? 1 : 0
-        ]);
-
-        Helpers::businessUpdateOrInsert(['key' => 'social_login_status'], [
-            'value' => $request['social_login_status'] ? 1 : 0
-        ]);
-
-        Helpers::businessUpdateOrInsert(['key' => 'google_login_status'], [
-            'value' => $request['social_login_status']?($request['google_login_status'] ? 1 : 0):0
-        ]);
-
-        Helpers::businessUpdateOrInsert(['key' => 'facebook_login_status'], [
-            'value' => $request['social_login_status']?($request['facebook_login_status'] ? 1 : 0):0
-        ]);
-
-        Helpers::businessUpdateOrInsert(['key' => 'apple_login_status'], [
-            'value' => $request['social_login_status']?($request['apple_login_status'] ? 1 : 0):0
-        ]);
-
-        Helpers::businessUpdateOrInsert(['key' => 'email_verification_status'], [
-            'value' => $request['email_verification_status'] ? 1 : 0
-        ]);
-
-        Helpers::businessUpdateOrInsert(['key' => 'phone_verification_status'], [
-            'value' => $request['phone_verification_status'] ? 1 : 0
-        ]);
-
-        Toastr::success(translate('messages.login_settings_data_updated_successfully'));
-        return back();
-    }
-
-    //recaptcha
-    public function recaptcha_index(Request $request)
-    {
-        return view('admin-views.business-settings.recaptcha-index');
-    }
-
-    public function recaptcha_update(Request $request)
-    {
-        Helpers::businessUpdateOrInsert(['key' => 'recaptcha'], [
-            'key' => 'recaptcha',
-            'value' => json_encode([
-                'status' => $request['status'],
-                'site_key' => $request['site_key'],
-                'secret_key' => $request['secret_key']
-            ]),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        Toastr::success(translate('messages.updated_successfully'));
-        return back();
-    }
-
-    //recaptcha
-
-    public function meta_capi_index(Request $request)
-    {
-        return view('admin-views.business-settings.meta-capi-index');
-    }
-
-    public function meta_capi_update(Request $request)
-    {
-        Helpers::businessUpdateOrInsert(['key' => 'meta_capi'], [
-            'key' => 'meta_capi',
-            'value' => json_encode([
-                'status' => $request['status'] ?? 0,
-                'dataset_id' => $request['dataset_id'],
-                'access_token' => $request['access_token'],
-            ]),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        Toastr::success(translate('messages.updated_successfully'));
-        return back();
-    }
-
-    public function firebase_otp_index(Request $request)
-    {
-        $is_sms_active= Setting::whereJsonContains('live_values->status','1')->where('settings_type', 'sms_config')
-        ->exists();
-        $is_mail_active= config('mail.status');
-        return view('admin-views.business-settings.firebase-otp-index',compact('is_sms_active','is_mail_active'));
-    }
-
-    public function firebase_otp_update(Request $request)
-    {
-        $login_setup_status = Helpers::get_business_settings('otp_login_status')??0;
-        $phone_verification_status = Helpers::get_business_settings('phone_verification_status')??0;
-        $is_sms_active= Setting::whereJsonContains('live_values->status','1')->where('settings_type', 'sms_config')
-            ->exists();
-        if(!$is_sms_active && $login_setup_status && ($request['firebase_otp_verification']==0)){
-            Toastr::warning(translate('otp_login_status_is_enabled_in_login_setup._First_disable_from_login_setup.'));
-            return redirect()->back();
-        }
-        if(!$is_sms_active && $phone_verification_status && ($request['firebase_otp_verification']==0)){
-            Toastr::warning(translate('phone_verification_status_is_enabled_in_login_setup._First_disable_from_login_setup.'));
-            return redirect()->back();
-        }
-        Helpers::businessUpdateOrInsert(['key' => 'firebase_otp_verification'], [
-            'value' => $request['firebase_otp_verification'] ?? 0
-        ]);
-        Helpers::businessUpdateOrInsert(['key' => 'firebase_web_api_key'], [
-            'value' => $request['firebase_web_api_key']
-        ]);
-
-        Toastr::success(translate('messages.updated_successfully'));
-        return back();
-    }
-    public function storage_connection_index(Request $request)
-    {
-        return view('admin-views.business-settings.storage-connection-index');
-    }
-
-    public function storage_connection_update(Request $request, $name)
-    {
-        if ($name == 'local_storage') {
-            Helpers::businessUpdateOrInsert(['key' => 'local_storage'], [
-                'key' => 'local_storage',
-                'value' => $request->status ?? 0,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            Helpers::businessUpdateOrInsert(['key' => '3rd_party_storage'], [
-                'key' => '3rd_party_storage',
-                'value' => $request->status == '1' ? 0 : 1,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
-        if ($name == '3rd_party_storage') {
-            Helpers::businessUpdateOrInsert(['key' => '3rd_party_storage'], [
-                'key' => '3rd_party_storage',
-                'value' => $request->status ?? 0,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            Helpers::businessUpdateOrInsert(['key' => 'local_storage'], [
-                'key' => 'local_storage',
-                'value' => $request->status == '1' ? 0 : 1,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
-        if ($name == 'storage_connection') {
-            Helpers::businessUpdateOrInsert(['key' => 's3_credential'], [
-                'key' => 's3_credential',
-                'value' => json_encode([
-                    'key' => $request['key'],
-                    'secret' => $request['secret'],
-                    'region' => $request['region'],
-                    'bucket' => $request['bucket'],
-                    'url' => $request['url'],
-                    'end_point' => $request['end_point']
-                ]),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        }
-
-//        $credentials=\App\CentralLogics\Helpers::get_business_settings('s3_credential');
-//        $config=\App\CentralLogics\Helpers::get_business_data('local_storage');
-//
-//        $s3Credentials = [
-//            'FILESYSTEM_DRIVER' => isset($config)?($config==0?'s3':'local'):'local',
-//            'AWS_ACCESS_KEY_ID' => $credentials['key'],
-//            'AWS_SECRET_ACCESS_KEY' => $credentials['secret'],
-//            'AWS_DEFAULT_REGION' => $credentials['region'],
-//            'AWS_BUCKET' => $credentials['bucket'],
-//            'AWS_URL' => $credentials['url'],
-//            'AWS_ENDPOINT' => $credentials['end_point']
-//        ];
-
-//        // Load existing environment file into an array
-//        $envFile = file(base_path('.env'), FILE_IGNORE_NEW_LINES);
-//        $data = [];
-//        foreach ($envFile as $line) {
-//            if (!empty(trim($line))) {
-//                list($key, $value) = explode('=', $line, 2);
-//                $data[$key] = $value;
-//            } else {
-//                // Preserve empty lines
-//                $data[] = '';
-//            }
-//        }
-//
-//        // Update existing keys
-//        foreach ($s3Credentials as $key => $value) {
-//            if (isset($data[$key])) {
-//                // Update the value
-//                $data[$key] = $value;
-//            }
-//        }
-//
-//        // Append any new keys that were not present in the original file
-//        foreach ($s3Credentials as $key => $value) {
-//            if (!isset($data[$key])) {
-//                $data[$key] = $value;
-//            }
-//        }
-//
-//        // Write the updated environment file
-//        $lines = [];
-//        foreach ($data as $key => $value) {
-//            if (is_numeric($key)) {
-//                // Preserve empty lines
-//                $lines[] = '';
-//            } else {
-//                $lines[] = $key . '=' . $value;
-//            }
-//        }
-//
-//        file_put_contents(base_path('.env'), implode(PHP_EOL, $lines) . PHP_EOL);
-
-
-        Toastr::success(translate('messages.updated_successfully'));
-        return back();
-    }
-
-    //Send Mail
-    public function send_mail(Request $request)
-    {
-        if (env('APP_MODE') == 'demo') {
-            Toastr::info(translate('messages.update_option_is_disable_for_demo'));
-            return back();
-        }
-        $response_flag = 0;
-        try {
-            Mail::to($request->email)->send(new \App\Mail\TestEmailSender());
-            $response_flag = 1;
-        } catch (\Exception $exception) {
-            info($exception->getMessage());
-            $response_flag = 2;
-        }
-
-        return response()->json(['success' => $response_flag]);
-    }
-
 
     public function site_direction(Request $request)
     {
@@ -2527,7 +1766,6 @@ class BusinessSettingsController extends Controller
             $feature_short_description->value = $request->feature_short_description[array_search('default', $request->lang)];
             $feature_short_description->save();
 
-
             $data = [];
             $default_lang = str_replace('_', '-', app()->getLocale());
             foreach ($request->lang as $index => $key) {
@@ -2605,7 +1843,6 @@ class BusinessSettingsController extends Controller
             $earning_sub_title->value = $request->earning_sub_title[array_search('default', $request->lang)];
             $earning_sub_title->save();
 
-
             $data = [];
             $default_lang = str_replace('_', '-', app()->getLocale());
             foreach ($request->lang as $index => $key) {
@@ -2672,7 +1909,6 @@ class BusinessSettingsController extends Controller
             $earning_seller_image->value = $request->has('earning_seller_image') ? Helpers::update('earning/', $earning_seller_image->value, 'png', $request->file('earning_seller_image')) : $earning_seller_image->value;
             $earning_seller_image->save();
 
-
             if($request['playstore_url_status'] && !$request['playstore_url']){
                 Toastr::error(translate('messages.playstore download_url_is_empty'));
                 return back();
@@ -2681,7 +1917,6 @@ class BusinessSettingsController extends Controller
                 Toastr::error(translate('messages.App_store download_url_is_empty'));
                 return back();
             }
-
 
             Helpers::dataUpdateOrInsert(['key' => 'seller_app_earning_links', 'type' => 'admin_landing_page'], [
                 'value' => json_encode([
@@ -2701,7 +1936,6 @@ class BusinessSettingsController extends Controller
             $earning_delivery_image->type = 'admin_landing_page';
             $earning_delivery_image->value = $request->has('earning_delivery_image') ? Helpers::update('earning/', $earning_delivery_image->value, 'png', $request->file('earning_delivery_image')) : $earning_delivery_image->value;
             $earning_delivery_image->save();
-
 
             if($request['playstore_url_status'] && !$request['playstore_url']){
                 Toastr::error(translate('messages.playstore download_url_is_empty'));
@@ -2902,7 +2136,6 @@ class BusinessSettingsController extends Controller
                 ])
             ]);
 
-
             Toastr::success(translate('messages.download_app_section_updated'));
         } else if ($tab == 'download-counter-section') {
             Helpers::dataUpdateOrInsert(['key' => 'counter_section', 'type' => 'admin_landing_page'], [
@@ -3080,7 +2313,6 @@ class BusinessSettingsController extends Controller
                 ]);
             }
 
-
             Toastr::success(translate('messages.contact_section_updated'));
         } elseif ($tab == 'available-zone-section') {
             if($request['available_zone_status']){
@@ -3185,7 +2417,6 @@ class BusinessSettingsController extends Controller
             Helpers::dataUpdateOrInsert(['type' => 'admin_landing_page','key' => 'available_zone_status'], [
                 'value' => $request['available_zone_status']
             ]);
-
 
             Toastr::success(translate('messages.available_zone_section_updated'));
         } elseif ($tab == 'background-color') {
@@ -3671,7 +2902,6 @@ class BusinessSettingsController extends Controller
                 ])
             ]);
 
-
             Toastr::success(translate('messages.download_app_section_updated'));
         } elseif ($tab == 'available-zone-section') {
             if($request['available_zone_status']){
@@ -3777,7 +3007,6 @@ class BusinessSettingsController extends Controller
                 'value' => $request['available_zone_status']
             ]);
 
-
             Toastr::success(translate('messages.available_zone_section_updated'));
         } elseif ($tab == 'earning-title') {
             $earning_title = DataSetting::where('type', 'react_landing_page')->where('key', 'earning_title')->first();
@@ -3799,7 +3028,6 @@ class BusinessSettingsController extends Controller
             $earning_sub_title->type = 'react_landing_page';
             $earning_sub_title->value = $request->earning_sub_title[array_search('default', $request->lang)];
             $earning_sub_title->save();
-
 
             $data = [];
             $default_lang = str_replace('_', '-', app()->getLocale());
@@ -3913,7 +3141,6 @@ class BusinessSettingsController extends Controller
             $earning_seller_button_url->type = 'react_landing_page';
             $earning_seller_button_url->value = $request->earning_seller_button_url;
             $earning_seller_button_url->save();
-
 
             $data = [];
             $default_lang = str_replace('_', '-', app()->getLocale());
@@ -4050,7 +3277,6 @@ class BusinessSettingsController extends Controller
             $earning_dm_button_url->type = 'react_landing_page';
             $earning_dm_button_url->value = $request->earning_dm_button_url;
             $earning_dm_button_url->save();
-
 
             $data = [];
             $default_lang = str_replace('_', '-', app()->getLocale());
@@ -4289,7 +3515,6 @@ class BusinessSettingsController extends Controller
                 ])
             ]);
 
-
             Toastr::success(translate('messages.business_section_updated'));
         } elseif ($tab == 'header-section') {
             $request->validate([
@@ -4345,7 +3570,6 @@ class BusinessSettingsController extends Controller
             $header_icon->type = 'react_landing_page';
             $header_icon->value = $request->has('image') ? Helpers::update('header_icon/', $header_icon->value, 'png', $request->file('image')) : $header_icon->value;
             $header_icon->save();
-
 
             $header_banner->key = 'header_banner';
             $header_banner->type = 'react_landing_page';
@@ -4433,7 +3657,6 @@ class BusinessSettingsController extends Controller
 
             Toastr::success(translate('messages.header_section_updated'));
         } elseif ($tab == 'company-section') {
-
 
             $request->validate([
                 'company_title.0' => 'required',
@@ -4642,7 +3865,6 @@ class BusinessSettingsController extends Controller
             Toastr::success(translate('messages.landing_page_promotion_banner_updated'));
         } else if ($tab == 'fixed-newsletter') {
 
-
             $request->validate([
                 'fixed_newsletter_title.0' => 'required',
                 'fixed_newsletter_sub_title.0' => 'required',
@@ -4651,7 +3873,6 @@ class BusinessSettingsController extends Controller
                 'fixed_newsletter_sub_title.0.required' => translate('messages.Default_subtitle_is_required'),
 
             ]);
-
 
             $fixed_newsletter_title = DataSetting::where('type', 'react_landing_page')->where('key', 'fixed_newsletter_title')->first();
             if ($fixed_newsletter_title == null) {
@@ -5018,7 +4239,6 @@ class BusinessSettingsController extends Controller
                 'value' => $request['available_zone_status']
             ]);
 
-
             Toastr::success(translate('messages.available_zone_section_updated'));
         } elseif ($tab == 'download-app-section') {
             $download_user_app_title = DataSetting::where('type', 'flutter_landing_page')->where('key', 'download_user_app_title')->first();
@@ -5113,7 +4333,6 @@ class BusinessSettingsController extends Controller
                     'apple_store_url' => $request['apple_store_url']
                 ])
             ]);
-
 
             Toastr::success(translate('messages.download_app_section_updated'));
         } elseif ($tab == 'fixed-header') {
@@ -5478,7 +4697,6 @@ class BusinessSettingsController extends Controller
             Toastr::success(translate('messages.join_as_seller_section_status_updated'));
             return back();
             }
-
 
             $join_delivery_man_title = DataSetting::where('type', 'flutter_landing_page')->where('key', 'join_delivery_man_title')->first();
             if ($join_delivery_man_title == null) {
@@ -6300,54 +5518,6 @@ class BusinessSettingsController extends Controller
 
     }
 
-    public function login_url_page()
-    {
-        $data = array_column(DataSetting::whereIn('key', ['store_employee_login_url', 'store_login_url', 'admin_employee_login_url', 'admin_login_url'
-        ])->get(['key', 'value'])->toArray(), 'value', 'key');
-
-        return view('admin-views.login-setup.login_setup', compact('data'));
-    }
-
-
-    public function login_page()
-    {
-
-        abort(404);
-        return view('admin-views.login-setup.login_page');
-    }
-
-    public function login_url_page_update(Request $request)
-    {
-
-        $request->validate([
-            'type' => 'required',
-            'admin_login_url' => 'nullable|regex:/^[a-zA-Z0-9\-\_]+$/u|unique:data_settings,value',
-            'admin_employee_login_url' => 'nullable|regex:/^[a-zA-Z0-9\-\_]+$/u|unique:data_settings,value',
-            'store_login_url' => 'nullable|regex:/^[a-zA-Z0-9\-\_]+$/u|unique:data_settings,value',
-            'store_employee_login_url' => 'nullable|regex:/^[a-zA-Z0-9\-\_]+$/u|unique:data_settings,value',
-        ]);
-
-        if ($request->type == 'admin') {
-            DataSetting::query()->updateOrInsert(['key' => 'admin_login_url', 'type' => 'login_admin'], [
-                'value' => $request->admin_login_url
-            ]);
-        } elseif ($request->type == 'admin_employee') {
-            DataSetting::query()->updateOrInsert(['key' => 'admin_employee_login_url', 'type' => 'login_admin_employee'], [
-                'value' => $request->admin_employee_login_url
-            ]);
-        } elseif ($request->type == 'store') {
-            DataSetting::query()->updateOrInsert(['key' => 'store_login_url', 'type' => 'login_store'], [
-                'value' => $request->store_login_url
-            ]);
-        } elseif ($request->type == 'store_employee') {
-            DataSetting::query()->updateOrInsert(['key' => 'store_employee_login_url', 'type' => 'login_store_employee'], [
-                'value' => $request->store_employee_login_url
-            ]);
-        }
-        Toastr::success(translate('messages.update_successfull'));
-        return back();
-    }
-
     public function remove_image(Request $request)
     {
 
@@ -6519,7 +5689,6 @@ class BusinessSettingsController extends Controller
         }
     }
 
-
     public function notification_setup(Request $request)
     {
 
@@ -6550,7 +5719,6 @@ class BusinessSettingsController extends Controller
             ->when($request?->type == 'deliveryman', function ($query) {
                 $query->where('type', 'deliveryman');
             })->get();
-
 
         $business_name = BusinessSetting::where('key', 'business_name')->first()?->value;
 

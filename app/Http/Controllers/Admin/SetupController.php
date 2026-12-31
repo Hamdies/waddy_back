@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\TestEmailSender;
 use App\Models\AutomatedMessage;
 use App\Models\OrderCancelReason;
 use App\Models\RefundReason;
@@ -13,14 +14,16 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 /** Settings of the business on short pages, and the reasons and ready messages people choose from (AD-8). */
 class SetupController extends Controller
 {
     /** Tabs of the page before AD-8 => where their settings are now. The rest of the old tabs come in later parts. */
     private const BEFORE = [
-        'business' => 'company', 'order' => 'orders', 'store' => 'stores', 'customer' => 'customers', 'deliveryman' => 'riders', 'disbursement' => 'payouts', 'refund-settings' => 'complaints',
+        'business' => 'company', 'order' => 'orders', 'store' => 'stores', 'customer' => 'customers', 'deliveryman' => 'riders', 'disbursement' => 'payouts', 'refund-settings' => 'complaints', 'websocket' => 'live',
     ];
 
     /** list => [model, its text, the longest text, who chooses from it] */
@@ -36,7 +39,7 @@ class SetupController extends Controller
 
         return view('admin-views.setup.page', [
             'page' => $page, 'cards' => $cards, 'values' => SettingsBook::values($page), 'changes' => SettingsBook::changes($page),
-            'careful' => $page === SettingsBook::CAREFUL, 'map' => collect($cards)->collapse()->contains(fn ($about) => $about[0] === 'place'),
+            'careful' => in_array($page, SettingsBook::CAREFUL, true), 'map' => collect($cards)->collapse()->contains(fn ($about) => $about[0] === 'place'),
         ]);
     }
 
@@ -44,7 +47,7 @@ class SetupController extends Controller
     {
         SettingsBook::page($page); // 404 for a page that is not there
         $me = auth('admin')->user();
-        if ($page === SettingsBook::CAREFUL) {
+        if (in_array($page, SettingsBook::CAREFUL, true)) {
             $tries = "setup-password:$me->id";
             if (RateLimiter::tooManyAttempts($tries, 5)) {
                 return self::wrong(__('admin.st_wrong_tries'), 'current');
@@ -60,6 +63,11 @@ class SetupController extends Controller
         if ($request->has('latitude')) {
             $asked['default_location'] = $request->input('latitude') . ', ' . $request->input('longitude');
         }
+        foreach ((array) $request->input('remove') as $key) {
+            if (is_string($key) && isset(SettingsBook::all($page)[$key]) && ($asked[$key] ?? '') === '') {
+                $asked[$key] = SettingsBook::REMOVE;
+            }
+        }
         try {
             $many = SettingsBook::save($page, $asked, (array) json_decode((string) $request->input('was'), true), $me->id);
         } catch (SettingError $error) {
@@ -67,6 +75,27 @@ class SetupController extends Controller
         }
 
         return response()->json(['message' => __($many ? 'admin.st_saved' : 'admin.st_same')]);
+    }
+
+    /** Sends a mail with the server that is saved, so that the team sees whether it works. */
+    public function mail(Request $request): JsonResponse
+    {
+        $to = $request->input('to');
+        if (!is_string($to) || !filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            return self::wrong(__('admin.st_wrong_email'), 'to');
+        }
+        if (!RateLimiter::attempt('setup-mail:' . auth('admin')->id(), 5, fn () => true, 300)) {
+            return self::wrong(__('admin.st_wrong_tries'), 'to');
+        }
+        try {
+            Mail::to($to)->send(new TestEmailSender());
+        } catch (\Throwable $error) {
+            report($error);
+
+            return self::wrong(__('admin.st_mail_failed', ['why' => Str::limit($error->getMessage(), 200)]), 'to');
+        }
+
+        return response()->json(['message' => __('admin.st_mail_sent', ['to' => $to])]);
     }
 
     /** Addresses of the old settings page. */

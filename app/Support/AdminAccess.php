@@ -91,7 +91,6 @@ class AdminAccess
         'admin.setup.*' => ['settings'],
         'admin.landing-page' => ['settings'],
         'admin.remove_image' => ['settings'],
-        'admin.apple-login.*' => ['settings', 'business_settings'],
         'admin.file-manager.download' => ['settings', 'order'],
         'admin.file-manager.*' => ['settings'],
         'taxvat.*' => ['settings'],

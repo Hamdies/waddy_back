@@ -6,12 +6,14 @@ use App\CentralLogics\Helpers;
 use App\Models\BusinessSetting;
 use App\Models\Store;
 use App\Models\StoreSubscription;
+use App\Services\FirebaseWorker;
 use App\Services\ItemApproval;
 use App\Services\OrderComplaintService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -21,10 +23,13 @@ use Illuminate\Support\Facades\Schema;
 class SettingsBook
 {
     /** The pages in the menu's order. */
-    public const PAGES = ['company', 'fees', 'orders', 'complaints', 'stores', 'customers', 'payouts', 'careful', 'riders', 'versions'];
+    public const PAGES = ['company', 'fees', 'orders', 'complaints', 'stores', 'customers', 'payouts', 'careful', 'riders', 'versions', ...ConnectionsBook::PAGES];
 
-    /** Its settings are saved with the password only. */
-    public const CAREFUL = 'careful';
+    /** Their settings are saved with the password only. */
+    public const CAREFUL = ['careful', ...ConnectionsBook::PAGES];
+
+    /** What the form sends for a key that should be taken away. An empty field means: keep it. */
+    public const REMOVE = "\0remove";
 
     private const COUNTRIES = 'AF AX AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BQ BA BW BV BR IO BN BG BF BI KH CM CA CV KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM DO EC EG SV GQ ER EE ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HM VA HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MK MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW BL SH KN LC MF PM VC WS SM ST SA SN RS SC SL SG SX SK SI SB SO ZA GS SS ES LK SD SR SJ SZ SE CH SY TW TJ TZ TH TL TG TK TO TT TN TR TM TC TV UG UA AE GB US UM UY UZ VU VE VN VG VI WF EH YE ZM ZW';
 
@@ -32,7 +37,7 @@ class SettingsBook
      * Page => card => key => description:
      * [type, 'usual' => used while nothing is saved, 'min', 'max', 'need' => may not be empty, 'blank' => empty is kept as empty and not as 0,
      *  'when' => "other value value": asked only then, 'in' => [setting, part, the form of its value]: a part of a JSON setting,
-     *  'of' => the values to choose from]
+     *  'of' => the values to choose from, 'at' => kept somewhere else (SettingPlaces), 'has' => a word that has to be in it]
      */
     private static function book(): array
     {
@@ -142,7 +147,7 @@ class SettingsBook
                 'cash' => ['cash_in_hand_overflow_delivery_man' => $switch, 'dm_max_cash_in_hand' => ['money', 'min' => 1, 'need' => true, 'when' => 'cash_in_hand_overflow_delivery_man 1'], 'min_amount_to_pay_dm' => ['money', 'blank' => true]],
             ],
             'versions' => ['customer_app' => $app(''), 'store_app' => $app('_store'), 'rider_app' => $app('_deliveryman')],
-        ];
+        ] + ConnectionsBook::book();
     }
 
     /** @return array<string, array<string, array>> card => key => description */
@@ -193,7 +198,15 @@ class SettingsBook
         $fields = self::all($page);
         $stored = self::stored(array_map(fn ($key) => $fields[$key]['in'][0] ?? $key, array_keys($fields)));
 
-        return collect($fields)->map(fn ($about, $key) => self::shown($about, $stored->get($about['in'][0] ?? $key)))->all();
+        return collect($fields)->map(fn ($about, $key) => self::shown($about, isset($about['at']) ? SettingPlaces::read($about['at'], $key) : $stored->get($about['in'][0] ?? $key)))->all();
+    }
+
+    /** One setting as it is now, for a page that depends on it. */
+    public static function one(string $key): string
+    {
+        $about = self::all()[$key];
+
+        return self::shown($about, isset($about['at']) ? SettingPlaces::read($about['at'], $key) : (self::stored([$about['in'][0] ?? $key])[$about['in'][0] ?? $key] ?? null));
     }
 
     private static function stored(array $keys): Collection
@@ -206,16 +219,32 @@ class SettingsBook
         if (isset($about['in'])) {
             $value = json_decode((string) $value, true)[$about['in'][1]] ?? null;
         }
+        if ($about[0] === 'show') {
+            return Route::has($about['route']) ? route($about['route']) : '';
+        }
         $value = trim((string) ($value ?? $about['usual'] ?? ''));
 
         return match ($about[0]) {
             'switch' => in_array($value, ['', '0'], true) ? '0' : '1',
             'choice' => in_array($value, $about['of'], true) ? $value : $about['usual'],
+            'secret', 'keyfile', 'upload' => self::mask($about, $value),
             'place' => self::place((array) json_decode($value, true)),
             'time' => substr($value, 0, 5),
             'money', 'percent', 'decimal', 'count' => is_numeric($value) ? self::number($value) : '',
             default => $value === '' ? (string) ($about['usual'] ?? '') : $value,
         };
+    }
+
+    /** What may be seen of a key: that there is one, and its end. */
+    private static function mask(array $about, string $value): string
+    {
+        if ($about[0] === 'keyfile' && $value !== '') {
+            $file = json_decode($value, true);
+
+            return trim('•••• ' . ($file['project_id'] ?? '') . ' ' . substr($file['private_key_id'] ?? '', -4));
+        }
+
+        return $value === '' ? '' : (mb_strlen($value) < 12 ? '••••' : '•••• ' . mb_substr($value, -4));
     }
 
     /** With as many digits as the map writes, so that a place nobody moved stays the same. */
@@ -236,7 +265,7 @@ class SettingsBook
             'countries' => collect(explode(' ', self::COUNTRIES))->mapWithKeys(fn ($code) => [$code => class_exists(\Locale::class) ? \Locale::getDisplayRegion("-$code", app()->getLocale()) : $code])->sort()->all(),
             'currencies' => DB::table('currencies')->orderBy('currency_code')->get()->mapWithKeys(fn ($row) => [$row->currency_code => trim($row->currency_code . ' · ' . ($row->country ?? ''), ' ·')])->all(),
             'timezones' => array_combine(timezone_identifiers_list(), timezone_identifiers_list()),
-            default => collect($about['of'])->mapWithKeys(fn ($day) => [$day => __("panel.day_$day")])->all(),
+            default => collect($about['of'])->mapWithKeys(fn ($one) => [$one => __(($about['names'] ?? 'panel.day_') . $one)])->all(),
         };
 
         return $now === '' || isset($options[$now]) ? $options : [$now => $now] + $options;
@@ -258,13 +287,13 @@ class SettingsBook
         $now = self::values($page);
         $new = [];
         foreach (self::all($page) as $key => $about) {
-            if (!array_key_exists($key, $asked)) {
+            if (!array_key_exists($key, $asked) || $about[0] === 'show') {
                 continue;
             }
             if ($asked[$key] !== '' && $asked[$key] !== null && in_array($asked[$key], [$was[$key] ?? null, $now[$key]], true)) {
                 continue; // an old value that would be refused today does not stop the others
             }
-            $value = self::read($key, $about, $asked[$key]);
+            $value = self::read($key, $about, $asked[$key], $now[$key]);
             if ($value instanceof UploadedFile || ($value !== null && $value !== $now[$key] && $value !== ($was[$key] ?? null))) {
                 $new[$key] = $value;
             }
@@ -279,8 +308,14 @@ class SettingsBook
             foreach ($new as $key => $value) {
                 $about = $fields[$key];
                 self::put($key, $about, $value);
-                self::note($admin, $key, $about[0] === 'image' ? null : $now[$key], $about[0] === 'image' ? null : $value);
+                self::note($admin, $key, $about[0] === 'image' ? null : $now[$key], match ($about[0]) {
+                    'image' => null,
+                    'upload' => '••••',
+                    'secret', 'keyfile' => self::mask($about, $value), // a key is never written down
+                    default => $value,
+                });
             }
+            self::complete($fields, $new);
             self::follow($new, $new + $now);
         });
         Cache::forget('business_settings_config_keys');
@@ -294,7 +329,7 @@ class SettingsBook
     }
 
     /** One value as it is kept, or an error that says what to correct. Null: nothing was given and nothing changes. */
-    private static function read(string $key, array $about, mixed $value): string|UploadedFile|null
+    private static function read(string $key, array $about, mixed $value, string $saved): string|UploadedFile|null
     {
         $name = __("admin.st_$key");
         $wrong = fn (string $why, array $with = []) => throw new SettingError(__("admin.st_wrong_$why", $with + ['name' => $name]), $key);
@@ -304,6 +339,31 @@ class SettingsBook
             }
 
             return $value->isValid() && in_array($value->getMimeType(), ['image/jpeg', 'image/png', 'image/webp'], true) && $value->getSize() <= 2 * 1024 * 1024 ? $value : $wrong('image');
+        }
+        if ($about[0] === 'upload') {
+            if (!$value instanceof UploadedFile) {
+                return null;
+            }
+
+            return $value->isValid() && $value->getSize() <= 20 * 1024 && str_contains((string) file_get_contents($value->getRealPath()), 'PRIVATE KEY') ? $value : $wrong('keyfile');
+        }
+        if (in_array($about[0], ['secret', 'keyfile'], true)) {
+            $gone = $value === self::REMOVE;
+            $value = $gone ? '' : (is_scalar($value) || $value === null ? trim((string) $value) : $wrong('value'));
+            if ($value === '') {
+                return ($about['need'] ?? false) && ($gone || $saved === '') ? $wrong('empty') : ($gone ? '' : null);
+            }
+            if (mb_strlen($value) > ($about['max'] ?? 500)) {
+                $wrong('long', ['most' => $about['max'] ?? 500]);
+            }
+            if ($about[0] === 'keyfile') {
+                $file = json_decode($value, true);
+                if (($file['type'] ?? null) !== 'service_account' || empty($file['project_id']) || empty($file['client_email']) || !str_contains($file['private_key'] ?? '', 'PRIVATE KEY')) {
+                    $wrong('service');
+                }
+            }
+
+            return $value;
         }
         $value = is_scalar($value) || $value === null ? trim((string) $value) : $wrong('value');
         if ($about[0] === 'switch') {
@@ -334,6 +394,8 @@ class SettingsBook
                 return preg_match('/^\+?[\d\s()\-]{3,20}$/', $value) ? $value : $wrong('phone');
             case 'url':
                 return filter_var($value, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $value) && mb_strlen($value) <= 500 ? $value : $wrong('url');
+            case 'door':
+                return preg_match('/^[a-zA-Z0-9_-]{3,60}$/', $value) ? $value : $wrong('door');
             case 'version':
                 return preg_match('/^\d{1,4}(\.\d{1,4}){0,3}$/', $value) ? $value : $wrong('version');
             case 'time':
@@ -349,6 +411,9 @@ class SettingsBook
         if (mb_strlen($value) > ($about['max'] ?? 191)) {
             $wrong('long', ['most' => $about['max'] ?? 191]);
         }
+        if (isset($about['has']) && !str_contains($value, $about['has'])) {
+            $wrong('has', ['word' => $about['has']]);
+        }
 
         return $value;
     }
@@ -357,6 +422,12 @@ class SettingsBook
     private static function fits(string $page, array $all, array $new): void
     {
         $wrong = fn (string $why, string $key, array $with = []) => throw new SettingError(__("admin.st_together_$why", $with), $key);
+        if (in_array($page, ConnectionsBook::PAGES, true) && $why = ConnectionsBook::wrong($page, $all, $new)) {
+            $wrong(...$why);
+        }
+        if (($new['noon_status'] ?? null) === '1' && ($known = Helpers::getPaymentGatewaySupportedCurrencies('noon')) && !isset($known[$currency = self::one('currency')])) {
+            $wrong('currency', 'noon_status', ['gateway' => 'Noon', 'currency' => $currency]);
+        }
         if ($page === 'orders' && !$all['home_delivery_status'] && !$all['takeaway_status']) {
             $wrong('ways', 'home_delivery_status');
         }
@@ -381,9 +452,21 @@ class SettingsBook
 
     private static function put(string $key, array $about, string|UploadedFile $value): void
     {
+        if ($value instanceof UploadedFile && $about[0] === 'upload') {
+            $value = Helpers::upload('apple-login/', 'p8', $value);
+        }
         if ($about[0] === 'image') {
-            $old = self::stored([$key])[$key] ?? null;
-            $value = $old ? Helpers::update('business/', $old, 'png', $value) : Helpers::upload('business/', 'png', $value);
+            $folder = ($about['folder'] ?? 'business') . '/';
+            $old = isset($about['at']) ? SettingPlaces::read($about['at'], $key) : (self::stored([$key])[$key] ?? null);
+            $value = $old ? Helpers::update($folder, $old, 'png', $value) : Helpers::upload($folder, 'png', $value);
+        }
+        if (isset($about['at'])) {
+            SettingPlaces::write($about['at'], $key, $value);
+
+            return;
+        }
+        if ($about[0] === 'image') {
+            // the name of the file is kept
         } elseif ($about[0] === 'place') {
             [$latitude, $longitude] = explode(', ', $value);
             $value = json_encode(['lat' => $latitude, 'lng' => $longitude]);
@@ -396,9 +479,43 @@ class SettingsBook
         Helpers::businessUpdateOrInsert(['key' => $key], ['value' => $value]);
     }
 
+    /** The parts that nobody filled in, for settings that are read all at once. */
+    private static function complete(array $fields, array $new): void
+    {
+        $whole = fn (array $about) => $about['in'][0] ?? implode(' ', array_slice($about['at'] ?? [], 0, -1));
+        $touched = array_map($whole, array_intersect_key($fields, $new));
+        if (isset($new['sms_gateway'])) {
+            $touched[] = "gateway sms_config $new[sms_gateway]";
+        }
+        foreach ($fields as $key => $about) {
+            $place = $whole($about);
+            if (isset($new[$key]) || !in_array($place, $touched, true) || !(in_array($place, ConnectionsBook::WHOLE, true) || str_starts_with($place, 'gateway sms_config'))) {
+                continue;
+            }
+            $kept = isset($about['at']) ? SettingPlaces::read($about['at'], $key) : (json_decode((string) (self::stored([$place])[$place] ?? ''), true) ?: [])[$about['in'][1]] ?? null;
+            if ($kept === null) {
+                self::put($key, $about, (string) ($about['usual'] ?? ($about[0] === 'switch' ? '0' : '')));
+            }
+        }
+    }
+
     /** What has to change with a setting. */
     private static function follow(array $new, array $all): void
     {
+        if (($new['social_login_status'] ?? null) === '0') {
+            foreach (['google', 'facebook', 'apple'] as $who) {
+                Helpers::businessUpdateOrInsert(['key' => "{$who}_login_status"], ['value' => '0']);
+            }
+        }
+        if (isset($new['local_storage'])) {
+            Helpers::businessUpdateOrInsert(['key' => '3rd_party_storage'], ['value' => $new['local_storage'] === '1' ? '0' : '1']);
+        }
+        if (isset($new['fcm_projectId'])) {
+            Helpers::businessUpdateOrInsert(['key' => 'fcm_project_id'], ['value' => $new['fcm_projectId']]);
+        }
+        if (array_filter(array_keys($new), fn ($key) => str_starts_with($key, 'fcm_'))) {
+            FirebaseWorker::write();
+        }
         // Places that work out an order look at the amount alone, without asking whether free delivery is on.
         if (array_intersect(['admin_free_delivery_status', 'admin_free_delivery_option', 'free_delivery_over'], array_keys($new))) {
             [$on, $option] = [$all['admin_free_delivery_status'], $all['admin_free_delivery_option']];
@@ -462,7 +579,7 @@ class SettingsBook
             $about[0] === 'switch' => __($value === '1' ? 'admin.st_on' : 'admin.st_off'),
             $about[0] === 'choice' => __("admin.st_{$key}_$value"),
             $about[0] === 'percent' => "$value%",
-            is_array($about['of'] ?? null) => __("panel.day_$value"),
+            is_array($about['of'] ?? null) => __(($about['names'] ?? 'panel.day_') . $value),
             default => \Illuminate\Support\Str::limit($value, 60),
         };
     }

@@ -33,7 +33,7 @@
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a href="{{ route('admin.business-settings.fcm-config') }}" class="nav-link pb-2 px-0 pb-sm-3"
+                            <a href="{{ route('admin.setup.show', 'firebase') }}" class="nav-link pb-2 px-0 pb-sm-3"
                                 data-slide="2">
                                 <img src="{{ asset('/public/assets/admin/img/firebase2.png') }}" alt="">
                                 <span>{{ translate('Firebase Configuration') }}</span>

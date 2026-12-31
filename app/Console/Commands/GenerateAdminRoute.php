@@ -302,7 +302,6 @@ class GenerateAdminRoute extends Command
             'admin-views.business-settings.priority-index' => ['admin/business-settings/business-setup/priority'],
             'admin-views.business-settings.language.index' => ['admin/business-settings/language'],
             'admin-views.business-settings.landing-index' => ['admin/business-settings/business-setup/landing-page'],
-            'admin-views.business-settings.websocket-index' => ['admin/business-settings/business-setup/websocket'],
             'admin-views.business-settings.landing-page-settings.admin-fixed-data' => ['admin/business-settings/pages/admin-landing-page-settings/fixed-data'],
             'admin-views.business-settings.landing-page-settings.admin-promotional-section' => ['admin/business-settings/pages/admin-landing-page-settings/promotional-section'],
             'admin-views.business-settings.landing-page-settings.admin-feature-list' => ['admin/business-settings/pages/admin-landing-page-settings/feature-list'],
