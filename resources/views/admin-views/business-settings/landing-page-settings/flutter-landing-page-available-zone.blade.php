@@ -216,7 +216,7 @@
                     <div class="card-body d-flex">
                         <i class="mr-2 mt-3 text-danger tio-info-outined"></i>
                         <p class="fs-15 text-dark m-0">
-                            <strong>{{ translate('Note:') }}</strong> {{ translate('Customize the section by adding a title, short description, and images in the') }} <a href="{{ route('admin.business-settings.zone.home') }}" target="_blank" class="text--underline text-006AE5">{{ translate('Zone Setup') }}</a> {{ translate('section. All created zones will be automatically displayed on the Flutter Landing Page. The zones will be based on the Zone Display Name.') }}
+                            <strong>{{ translate('Note:') }}</strong> {{ translate('Customize the section by adding a title, short description, and images in the') }} <a href="{{ route('admin.zones.index') }}" target="_blank" class="text--underline text-006AE5">{{ translate('Zone Setup') }}</a> {{ translate('section. All created zones will be automatically displayed on the Flutter Landing Page. The zones will be based on the Zone Display Name.') }}
                         </p>
                     </div>
                 </div>

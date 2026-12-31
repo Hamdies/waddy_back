@@ -1,22 +1,18 @@
 <?php
 
-use App\Enums\ViewPaths\Admin\Zone;
 use App\Enums\ViewPaths\Admin\Brand;
 use App\Enums\ViewPaths\Admin\Module;
 use Illuminate\Support\Facades\Route;
 use App\Enums\ViewPaths\Admin\CommonCondition;
-use App\Http\Controllers\Admin\Zone\ZoneController;
-use App\Http\Controllers\Admin\Zone\ZoneRequestAdminController;
 use App\Http\Controllers\Admin\Item\BrandController;
 use App\Http\Controllers\Admin\Module\ModuleController;
 use App\Http\Controllers\Admin\Item\CommonConditionController;
 use App\Http\Controllers\Admin\Subscription\SubscriptionController;
-use App\Http\Controllers\Admin\SurgePriceController;
+use App\Http\Controllers\Admin\ZoneDeskController;
 
 Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
-    Route::get(Zone::GET_COORDINATES[URI].'/{id}', [ZoneController::class, 'getCoordinates'])->name('zone.get-coordinates');
-    Route::get(Zone::GET_ALL_ZONE_COORDINATES[URI].'/{id?}', [ZoneController::class, 'getAllZoneCoordinates'])->name('zone.zoneCoordinates');
+    Route::get('zone/get-coordinates/{id}', [ZoneDeskController::class, 'border'])->name('zone.get-coordinates');
 
     Route::group(['middleware' => ['admin', 'current-module']], function () {
 
@@ -70,39 +66,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::get('/subscriber-wallet-transactions/{id}',  [SubscriptionController::class, 'subscriberWalletTransactions'])->name('subscriptionackage.subscriberWalletTransactions');
 
                 Route::post('/package-buy',  [SubscriptionController::class, 'packageBuy'])->name('subscriptionackage.packageBuy');
-            });
-
-
-
-
-            Route::group(['prefix' => 'zone', 'as' => 'zone.', 'middleware' => ['module:zone']], function () {
-                Route::get(Zone::INDEX[URI], [ZoneController::class, 'index'])->name('home');
-                Route::post(Zone::ADD[URI], [ZoneController::class, 'add'])->name('store');
-                Route::get(Zone::UPDATE[URI].'/{id}', [ZoneController::class, 'getUpdateView'])->name('edit');
-                Route::post(Zone::UPDATE[URI].'/{id}', [ZoneController::class, 'update'])->name('update');
-                Route::delete(Zone::DELETE[URI].'/{id}', [ZoneController::class, 'delete'])->name('delete');
-                Route::get(Zone::EXPORT[URI].'/{type}', [ZoneController::class, 'exportList'])->name('export');
-                Route::get(Zone::STATUS[URI].'/{id}/{status}', [ZoneController::class, 'updateStatus'])->name('status');
-                Route::get(Zone::ZONE_FILTER[URI].'/{id}', [ZoneController::class, 'zoneFilter'])->name('zone-filter');
-                Route::get(Zone::LATEST_MODULE_SETUP[URI], [ZoneController::class, 'getLatestModuleSetupView'])->name('go-module-setup');
-                Route::get(Zone::MODULE_SETUP[URI].'/{id?}', [ZoneController::class, 'getModuleSetupView'])->name('module-setup');
-                Route::post(Zone::MODULE_UPDATE[URI].'/{id}', [ZoneController::class, 'updateModuleSetup'])->name('module-update');
-                Route::get(Zone::INSTRUCTION[URI], [ZoneController::class, 'getInstruction'])->name('instruction');
-                // Demand capture: where people asked us to launch next.
-                Route::get('requests', [ZoneRequestAdminController::class, 'index'])->name('requests');
-                Route::get(Zone::DIGITAL_PAYMENT[URI].'/{id}/{digital_payment}', [ZoneController::class, 'updateDigitalPayment'])->name('digital-payment');
-                Route::get(Zone::CASH_ON_DELIVERY[URI].'/{id}/{cash_on_delivery}', [ZoneController::class, 'updateCashOnDelivery'])->name('cash-on-delivery');
-                Route::get(Zone::OFFLINE_PAYMENT[URI].'/{id}/{offline_payment}', [ZoneController::class, 'updateOfflinePayment'])->name('offline-payment');
-
-                Route::group(['prefix' => 'surge-price', 'as' => 'surge-price.', 'middleware' => ['module:zone']], function () {
-                    Route::get('/{zone_id}', [SurgePriceController::class, 'index'])->name('list');
-                    Route::get('create/{zone_id}', [SurgePriceController::class, 'create'])->name('create');
-                    Route::post('store', [SurgePriceController::class, 'store'])->name('store');
-                    Route::get('status/{id}/{status}', [SurgePriceController::class, 'status'])->name('status');
-                    Route::get('edit/{id}', [SurgePriceController::class, 'edit'])->name('edit');
-                    Route::post('update/{id}', [SurgePriceController::class, 'update'])->name('update');
-                    Route::delete('delete/{id}', [SurgePriceController::class, 'destroy'])->name('delete');
-                });
             });
 
             Route::group(['prefix' => 'module', 'as' => 'module.', 'middleware' => ['module:module']], function () {

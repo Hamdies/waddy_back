@@ -484,6 +484,31 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::redirect($before, "/admin/setup/$now")->name('moved.' . md5($before));
         }
 
+        // Zones: where Waddy delivers and what it costs there (AD-8).
+        Route::prefix('zones')->name('zones.')->group(function () {
+            Route::get('/', 'ZoneDeskController@index')->name('index');
+            Route::post('/', 'ZoneDeskController@save')->name('store');
+            Route::get('file', 'ZoneDeskController@file')->name('file');
+            Route::get('new', 'ZoneDeskController@create')->name('create');
+            Route::get('requests', 'ZoneDeskController@requests')->name('requests');
+            Route::whereNumber(['zone', 'rise'])->group(function () {
+                Route::get('{zone}', 'ZoneDeskController@show')->name('show');
+                Route::post('{zone}', 'ZoneDeskController@save')->name('save');
+                Route::delete('{zone}', 'ZoneDeskController@drop')->name('drop');
+                Route::post('{zone}/turn', 'ZoneDeskController@turn')->name('turn');
+                Route::post('{zone}/rises', 'ZoneDeskController@rise')->name('rise');
+                Route::post('{zone}/rises/{rise}', 'ZoneDeskController@rise')->name('rise.save');
+                Route::post('{zone}/rises/{rise}/turn', 'ZoneDeskController@riseTurn')->name('rise.turn');
+                Route::delete('{zone}/rises/{rise}', 'ZoneDeskController@riseDrop')->name('rise.drop');
+            });
+        });
+        foreach ([
+            'panel/zones' => '', 'business-settings/zone' => '', 'business-settings/zone/requests' => '/requests', 'business-settings/zone/edit/{id}' => '/{id}', 'business-settings/zone/module-setup/{id}' => '/{id}',
+            'business-settings/zone/surge-price/{id}' => '/{id}', 'business-settings/zone/surge-price/create/{id}' => '/{id}', 'business-settings/zone/{any}' => '',
+        ] as $before => $now) {
+            Route::redirect($before, "/admin/zones$now")->where('id', '[0-9]+')->where('any', '.*')->name('moved.' . md5($before));
+        }
+
         Route::get('landing-page', 'SystemController@landing_page')->name('landing-page');
 
         Route::group(['prefix' => 'parcel', 'as' => 'parcel.', 'middleware' => ['module:parcel']], function () {

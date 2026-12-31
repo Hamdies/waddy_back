@@ -1,0 +1,27 @@
+/* Zones and their fees (AD-8). */
+.zn-map { height: clamp(280px, 46vh, 460px); overflow: hidden; border-radius: 24px; background: #E4ECE9; z-index: 0; }
+.zn-map .leaflet-control-attribution { font-size: 10px; } .zn-map .leaflet-control-zoom a { color: var(--wd-teal); }
+#zn-all { margin-bottom: 18px; } #zn-draw { margin-top: 14px; border-radius: 18px; cursor: crosshair; }
+.zn-name { padding: 3px 9px; border: 0; border-radius: 10px; background: var(--wd-teal); color: #fff; font-size: 13px; font-weight: 700; box-shadow: none; } .zn-name::before { display: none; } .zn-shut { background: var(--wd-mid); }
+.zn .ao-head .wg-acts { width: auto; align-items: center; } .zn .ao-head form { margin: 0; }
+.zn-list h2 a { min-height: 32px; display: inline-flex; align-items: center; color: inherit; } .zn-list { scroll-margin: 100px; }
+.zn-now { margin: 12px 0 0; padding: 10px 12px; display: flex; gap: 10px; border-radius: 14px; background: var(--wd-amber-soft); color: var(--wd-amber-ink); } .zn-now svg { flex: none; } .zn-now small { display: block; font-size: 13px; }
+.st-ways .zn-many { grid-template-columns: repeat(3, minmax(0, 1fr)); } .zn-many dd { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.zn-fees { margin: 0 0 12px; padding: 0; display: grid; gap: 8px; list-style: none; } .zn-fees li { display: grid; } .zn-fees span { color: var(--wd-mid); font-size: 14px; }
+.zn-form { margin-top: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; } .zn-form > .wh-card { margin: 0 !important; } .zn-form .ws-row { cursor: pointer; }
+.zn-tools { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; } .zn-tools span { flex: 1; color: var(--wd-mid); font-weight: 700; } .zn-tools button:disabled { opacity: .4; }
+.zn textarea { width: 100%; padding: 12px 14px; border: 1.5px solid var(--wd-edge); border-radius: 14px; font: 600 14px/1.6 ui-monospace, Menlo, monospace; resize: vertical; }
+.zn-corner, .zn-middle { display: grid; place-items: center; cursor: grab; } .zn-corner::before { content: ""; width: 14px; height: 14px; border: 3px solid var(--wd-teal); border-radius: 50%; background: #fff; } .zn-middle::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--wd-teal); opacity: .55; }
+.zn-corner:focus-visible { outline: 3px solid var(--wd-fresh); border-radius: 50%; }
+.zn-kind + .zn-kind { border-top: 1px solid var(--wd-line); } .zn-kind .ws-row { border: 0; }
+.zn-part { min-width: 0; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; border: 0; } .zn-part[hidden], .zn-money [hidden], .zn-part > [hidden] { display: none; } .zn-kind .zn-part { padding: 4px 0 18px; } .zn-kind .wg-seg { max-width: 420px; }
+.zn-money { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px 12px; max-width: 900px; } .zn-money fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.zn-money .wm-field { height: 100%; grid-template-rows: 1fr auto; } .zn-money .wm-field > span { align-self: end; }
+.zn-radio { flex: none; width: 24px; height: 24px; accent-color: var(--wd-teal); }
+.zn-ticks { min-width: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; border: 0; } .zn-ticks legend { padding: 0 0 6px; color: var(--wd-mid); font-size: 14px; font-weight: 700; }
+.zn-tick { position: relative; margin: 0; cursor: pointer; } .zn-tick[hidden] { display: none; } .zn-tick input { position: absolute; opacity: 0; } .zn-tick span { min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; border: 1.5px solid var(--wd-edge); border-radius: 14px; color: var(--wd-mid); font-weight: 700; }
+.zn-tick :checked + span { border-color: var(--wd-teal); background: var(--wd-teal); color: #fff; } .zn-tick :focus-visible + span { outline: 3px solid #1D706A; outline-offset: 2px; }
+.zn-rises .wg-acts { align-items: center; } .zn-rises { margin-top: 14px; } #zn-rise header > div { min-width: 0; } #zn-rise header p { margin: 2px 0 0; } #zn-rise .wg-seg label[hidden] { display: none; }
+.zn .ws-row small.wp-bad { color: var(--wd-red); font-weight: 600; } .zn .st-columns { margin-block: 18px; } .zn .st-columns > .wh-card { margin: 0 !important; }
+@media (max-width: 760px) { .zn .ao-head .wg-acts { width: 100%; flex-wrap: wrap; } .zn-map { height: 320px; } }
+@media (max-width: 480px) { #zn-rise .wg-pair { grid-template-columns: minmax(0, 1fr); } .zn-money { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

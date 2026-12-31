@@ -31,7 +31,6 @@ use MatanYadaev\EloquentSpatial\Objects\Point;
 use App\Mail\CustomerRegistration;
 use App\Mail\PlaceOrder;
 use App\Models\AddOn;
-use App\Models\SurgePrice;
 use Carbon\Carbon;
 use App\Jobs\SendMetaPurchaseEvent;
 use App\Services\MetaConversionsService;
@@ -998,7 +997,8 @@ trait PlaceNewOrder
     private function getDeliveryCharge($request, $zone, $store, $module_wise_delivery_charge, $delivery_charge, $moduleId)
     {
         $increased = 0;
-        $schedule_at = $request->schedule_at ? \Carbon\Carbon::parse($request->schedule_at) : now();
+        // Rises are set in the hours of the city, and that is also what the app asks for; the server's own clock can be another one.
+        $schedule_at = $request->schedule_at ? \Carbon\Carbon::parse($request->schedule_at) : \App\Support\AppClock::now();
         $surge = $this->getSurgePriceValue($zone->id, $moduleId, $schedule_at);
         if ($surge['price'] > 0) {
             $increased = $surge['price'];
@@ -2022,65 +2022,14 @@ trait PlaceNewOrder
 
     private function getSurgePriceValue($zoneId, $moduleId, $datetime)
     {
-        $carbon = Carbon::parse($datetime);
-        $dateStr = $carbon->format('Y-m-d');
-        $timeStr = $carbon->format('H:i:s');
-        $weekday = $carbon->format('l');
-
-        // Check exact date in surge_price_dates table
-        $surgeDate = DB::table('surge_price_dates')
-            ->where('zone_id', $zoneId)
-            ->where('module_id', $moduleId)
-            ->where('applicable_date', $dateStr)
-            ->where(function ($query) use ($timeStr) {
-                $query->whereBetween('start_time', [$timeStr, $timeStr])
-                    ->orWhere(function ($q) use ($timeStr) {
-                        $q->where('start_time', '<=', $timeStr)
-                            ->where('end_time', '>=', $timeStr);
-                    });
-            })
-            ->first();
-
-        if ($surgeDate) {
-            $surge_price = SurgePrice::
-            where('status',1)
-                ->where('id', $surgeDate->surge_price_id)
-                ->first();
-            if($surge_price){
-                return [
-                    'title' => $surge_price->surge_price_name,
-                    'customer_note' => $surge_price->customer_note,
-                    'customer_note_status' => $surge_price->customer_note_status,
-                    'price' => $surge_price->price,
-                    'price_type' => $surge_price->price_type,
-                ];
-            }
-        }
-
-        //Check permanent weekly surge_prices
-        $permanentSurge = SurgePrice::
-            where('status', 1)
-            ->where('zone_id', $zoneId)
-            ->whereJsonContains('module_ids', $moduleId)
-            ->where('duration_type', 'weekly')
-            ->where('is_permanent', 1)
-            ->whereJsonContains('weekly_days', $weekday)
-            ->where(function ($query) use ($timeStr) {
-                $query->whereBetween('start_time', [$timeStr, $timeStr])
-                    ->orWhere(function ($q) use ($timeStr) {
-                        $q->where('start_time', '<=', $timeStr)
-                            ->where('end_time', '>=', $timeStr);
-                    });
-            })
-            ->first();
-
-        if ($permanentSurge) {
+        $rise = \App\Services\AdminPanel\FeeRises::at($zoneId, $moduleId, \Illuminate\Support\Carbon::parse($datetime));
+        if ($rise) {
             return [
-                'title' => $permanentSurge->surge_price_name,
-                'customer_note' => $permanentSurge->customer_note,
-                'customer_note_status' => $permanentSurge->customer_note_status,
-                'price' => $permanentSurge->price,
-                'price_type' => $permanentSurge->price_type,
+                'title' => $rise->surge_price_name,
+                'customer_note' => $rise->customer_note,
+                'customer_note_status' => $rise->customer_note_status,
+                'price' => $rise->price,
+                'price_type' => $rise->price_type,
             ];
         }
 

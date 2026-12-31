@@ -11,7 +11,6 @@ class Panel
 {
     public const RESOURCES = [
         'orders' => Resources\OrdersResource::class,
-        'zones' => Resources\ZonesResource::class,
     ];
 
     public static function resource(string $key): ?Resource

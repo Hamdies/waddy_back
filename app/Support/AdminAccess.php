@@ -89,6 +89,7 @@ class AdminAccess
 
         // Settings.
         'admin.setup.*' => ['settings'],
+        'admin.zones.*' => ['zone'],
         'admin.landing-page' => ['settings'],
         'admin.remove_image' => ['settings'],
         'admin.file-manager.download' => ['settings', 'order'],
@@ -104,7 +105,6 @@ class AdminAccess
         'admin.order.offline_payment', 'admin.order.add-delivery-man', 'admin.order.remove-proof-image', 'admin.order.update',
         'admin.business-settings.language.delete', 'admin.business-settings.language.auto*translate*',
         'admin.business-settings.subscriptionackage.trialStatus',
-        'admin.business-settings.zone.digital-payment', 'admin.business-settings.zone.cash-on-delivery', 'admin.business-settings.zone.offline-payment',
         'taxvat.systemTaxVatVendorStatus',
     ];
 
