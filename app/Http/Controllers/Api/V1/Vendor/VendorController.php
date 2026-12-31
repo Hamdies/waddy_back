@@ -22,6 +22,7 @@ use App\Models\OrderPayment;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
 use App\Services\StorePushService;
+use App\Support\OrderPeople;
 use App\Services\StoreInsightsService;
 use App\Services\StoreMoney;
 use App\Services\StoreBusyService;
@@ -355,8 +356,30 @@ class VendorController extends Controller
 
         ->orderBy('schedule_at', 'desc')
         ->get();
-        $orders= Helpers::order_data_formatting($orders, true);
+        $orders = $this->lighterOrders($request, Helpers::order_data_formatting($orders, true));
         return response()->json($orders, 200);
+    }
+
+    /**
+     * `slim=1`: the same orders without the parts the store app never reads,
+     * about half the size. Without it (version 1.0 of the app, and any other
+     * caller) only the customer's private fields are gone. Hidden rather than
+     * unloaded: `module_type` is worked out from the module.
+     */
+    private function lighterOrders(Request $request, array $orders): array
+    {
+        $slim = $request->query('slim') === '1';
+        // The light answer also stays the same while only the customer's
+        // "last seen" moved.
+        OrderPeople::trim($orders, $slim ? array_diff(OrderPeople::CUSTOMER, ['created_at', 'updated_at']) : OrderPeople::CUSTOMER);
+        if (!$slim) {
+            return $orders;
+        }
+        (new \Illuminate\Database\Eloquent\Collection($orders))->loadMissing('module');
+        foreach ($orders as $order) {
+            $order->makeHidden(['store', 'module']);
+        }
+        return $orders;
     }
 
     /**
@@ -399,7 +422,7 @@ class VendorController extends Controller
         ->Notpos()
         ->latest()
         ->paginate($request['limit'], ['*'], 'page', $request['offset']);
-        $orders= Helpers::order_data_formatting($paginator->items(), true);
+        $orders = $this->lighterOrders($request, Helpers::order_data_formatting($paginator->items(), true));
         $data = [
             'total_size' => $paginator->total(),
             'limit' => $request['limit'],
@@ -428,7 +451,7 @@ class VendorController extends Controller
         ->Notpos()
         ->latest()
         ->paginate($request['limit'], ['*'], 'page', $request['offset']);
-        $orders= Helpers::order_data_formatting($paginator->items(), true);
+        $orders = $this->lighterOrders($request, Helpers::order_data_formatting($paginator->items(), true));
         $data = [
             'total_size' => $paginator->total(),
             'limit' => $request['limit'],
@@ -634,6 +657,7 @@ class VendorController extends Controller
             if($order->prescription_order && $order->order_attachment){
                 $order->order_attachment = json_decode($order->order_attachment, true);
             }
+            OrderPeople::trim([$order]);
             return response()->json(($order), 200);
         }
 
@@ -664,6 +688,7 @@ class VendorController extends Controller
             return response()->json(['errors'=>[['code'=>'order_id', 'message'=>trans('messages.order_data_not_found')]]],404);
         }
         $data = Helpers::order_data_formatting($order);
+        OrderPeople::trim([$data]);
         // XS-5: the code the rider types at pickup.
         if (\App\Services\HandoverCodeService::enabled() && \App\Services\HandoverCodeService::appliesTo($order)) {
             $data['handover_code'] = \App\Services\HandoverCodeService::code($order->id);
@@ -799,7 +824,7 @@ class VendorController extends Controller
 
         ->orderBy('schedule_at', 'desc')
         ->get();
-        $orders= Helpers::order_data_formatting($orders, true);
+        $orders = $this->lighterOrders($request, Helpers::order_data_formatting($orders, true));
         return response()->json($orders, 200);
     }
 

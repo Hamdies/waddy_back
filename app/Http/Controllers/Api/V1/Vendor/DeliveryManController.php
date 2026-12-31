@@ -42,7 +42,8 @@ class DeliveryManController extends Controller
             $data['cash_in_hands'] =$data->wallet?$data->wallet->collected_cash:0;
             unset($data['rating']);
             unset($data['wallet']);
-            return $data;
+            // The ID stays: the store edits its own riders with it.
+            return $data->makeHidden('fcm_token');
         });
         return response()->json($delivery_men,200);
     }
@@ -64,7 +65,7 @@ class DeliveryManController extends Controller
                     ->orWhere('phone', 'like', "%{$value}%")
                     ->orWhere('identity_number', 'like', "%{$value}%");
             }
-        })->where('store_id', $request->vendor->stores[0]->id)->limit(50)->get();
+        })->where('store_id', $request->vendor->stores[0]->id)->limit(50)->get()->makeHidden('fcm_token');
         return response()->json($delivery_men);
     }
 
@@ -87,6 +88,8 @@ class DeliveryManController extends Controller
         $dm['cash_in_hands'] =$dm->wallet?$dm->wallet->collected_cash:0;
         unset($dm['rating']);
         unset($dm['wallet']);
+        $dm->makeHidden('fcm_token');
+        $dm->reviews->each(fn ($review) => \App\Support\OrderPeople::customer($review->customer));
         return response()->json($dm, 200);
     }
 

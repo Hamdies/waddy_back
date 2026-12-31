@@ -144,6 +144,7 @@ class POSController extends Controller
         ->latest()
         ->get();
         $orders= Helpers::order_data_formatting($orders, true);
+        \App\Support\OrderPeople::trim($orders);
         return response()->json($orders, 200);
     }
 
