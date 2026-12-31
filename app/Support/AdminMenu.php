@@ -57,6 +57,7 @@ class AdminMenu
         'set_files' => 's3 aws storage bucket cdn pictures تخزين صور ملفات',
         'set_meta' => 'facebook ads conversions pixel dataset token إعلانات فيسبوك',
         'set_live' => 'websocket socket port rider اتصال مباشر المندوب',
+        'clean' => 'database delete old carts codes logs space tables قاعدة البيانات حذف قديم سلة أكواد مساحة',
         'team' => 'employee staff admin admins sign out password موظف موظفين مشرف مشرفين كلمة السر المرور',
         'roles' => 'permission صلاحيات',
         'payouts_all' => 'withdraw withdrawal rider earnings disbursement automatic approve سحب أرباح المندوبين تحويل',
@@ -328,7 +329,7 @@ class AdminMenu
                 ['set_meta', 'admin.setup.show', ['page' => 'meta']],
                 ['set_live', 'admin.setup.show', ['page' => 'live']],
                 ['pictures', 'admin.business-settings.file-manager.index'],
-                ['clean', 'admin.business-settings.db-index'],
+                ['clean', 'admin.setup.clean'],
             ],
         ],
     ];

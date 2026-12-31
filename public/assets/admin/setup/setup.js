@@ -26,6 +26,25 @@
         });
     }
 
+    // Clean database: how much there is of each age, and nothing to press until something is chosen.
+    const clean = document.querySelector('form.st-clean');
+    if (clean) {
+        const button = clean.querySelector('.wp-go');
+        const count = () => {
+            const days = clean.elements.days.value;
+            for (const place of clean.querySelectorAll('[data-many]')) {
+                const [many, words] = JSON.parse(place.dataset.many)[days];
+                const tick = place.parentElement.querySelector('input');
+                place.textContent = words;
+                tick.disabled = !many;
+                if (!many) tick.checked = false;
+            }
+            button.disabled = !clean.querySelector('[name="groups[]"]:checked');
+        };
+        clean.addEventListener('change', count);
+        count();
+    }
+
     // Found by search: the setting, or the switch that brings it back.
     const show = () => {
         let place = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));

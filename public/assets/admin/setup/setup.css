@@ -44,3 +44,16 @@
 /* The password is asked for once there is something to save. */
 .st-save:has(.wp-go:disabled) .wm-field { display: none; }
 @media (min-width: 761px) { .st-form > .st-save:not(:has(.wp-wrong:not([hidden]))) { flex-wrap: nowrap; } .st-save .wm-field { flex: 0 0 260px; } }
+/* Clean database */
+.st-clean { max-width: 820px; }
+.st-olds { margin-top: 10px; }
+.st-olds .ws-row { gap: 14px; margin: 0; padding: 11px 0; cursor: pointer; }
+.st-olds .ws-row + .ws-row { border-top: 1px solid var(--wd-edge); }
+.mo.st > section.st-clean.st-changes { margin-top: 18px !important; }
+.st-olds .ws-row p { flex: 1; }
+.st-olds .ws-row:has(:disabled) { cursor: default; }
+.st-olds input { flex: none; width: 24px; height: 24px; accent-color: var(--wd-teal); }
+.st-many { flex: none; color: var(--wd-mid); font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.st-olds .ws-row:has(:checked) .st-many { color: var(--wd-teal); }
+.st-clean > .st-save { position: static; margin-top: 18px !important; padding: 12px 18px; width: fit-content; max-width: 100%; display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+@media (max-width: 760px) { .st-clean > .st-save { width: auto; } }

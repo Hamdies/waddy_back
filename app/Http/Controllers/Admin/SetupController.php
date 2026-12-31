@@ -7,6 +7,7 @@ use App\Mail\TestEmailSender;
 use App\Models\AutomatedMessage;
 use App\Models\OrderCancelReason;
 use App\Models\RefundReason;
+use App\Services\AdminPanel\CleanUp;
 use App\Services\AdminPanel\SettingError;
 use App\Services\AdminPanel\SettingsBook;
 use App\Support\StoreWords;
@@ -48,16 +49,9 @@ class SetupController extends Controller
         SettingsBook::page($page); // 404 for a page that is not there
         $me = auth('admin')->user();
         if (in_array($page, SettingsBook::CAREFUL, true)) {
-            $tries = "setup-password:$me->id";
-            if (RateLimiter::tooManyAttempts($tries, 5)) {
-                return self::wrong(__('admin.st_wrong_tries'), 'current');
+            if ($refused = self::password($request)) {
+                return $refused;
             }
-            if (!is_string($request->input('current')) || !Hash::check($request->input('current'), (string) $me->password)) {
-                RateLimiter::hit($tries, 300);
-
-                return self::wrong(__('admin.st_wrong_password'), 'current');
-            }
-            RateLimiter::clear($tries);
         }
         $asked = array_intersect_key($request->all(), SettingsBook::all($page));
         if ($request->has('latitude')) {
@@ -96,6 +90,31 @@ class SetupController extends Controller
         }
 
         return response()->json(['message' => __('admin.st_mail_sent', ['to' => $to])]);
+    }
+
+    // -------------------------------------------------------- clean database
+
+    public function old()
+    {
+        return view('admin-views.setup.clean', ['counts' => CleanUp::counts(), 'history' => CleanUp::history()]);
+    }
+
+    public function clean(Request $request): JsonResponse
+    {
+        $groups = $request->input('groups');
+        if (!is_array($groups) || !$groups || array_filter($groups, fn ($group) => !is_string($group) || !isset(CleanUp::GROUPS[$group]))) {
+            return self::wrong(__('admin.clean_choose'), 'groups');
+        }
+        $days = (int) $request->input('days');
+        if (!in_array($days, CleanUp::AGES, true)) {
+            return self::wrong(__('admin.clean_choose_age'), 'days');
+        }
+        if ($refused = self::password($request)) {
+            return $refused;
+        }
+        [$gone, $done] = CleanUp::clean($groups, $days, auth('admin')->id());
+
+        return response()->json(['message' => __($done ? 'admin.clean_done' : 'admin.clean_more', ['many' => number_format($gone)])]);
     }
 
     /** Addresses of the old settings page. */
@@ -174,6 +193,24 @@ class SetupController extends Controller
     private static function row(string $list, string $id)
     {
         return self::list($list)[0]::withoutGlobalScope('translate')->findOrFail((int) $id);
+    }
+
+    /** What cannot be taken back asks for the password of the person who does it. */
+    private static function password(Request $request): ?JsonResponse
+    {
+        $me = auth('admin')->user();
+        $tries = "setup-password:$me->id";
+        if (RateLimiter::tooManyAttempts($tries, 5)) {
+            return self::wrong(__('admin.st_wrong_tries'), 'current');
+        }
+        if (!is_string($request->input('current')) || !Hash::check($request->input('current'), (string) $me->password)) {
+            RateLimiter::hit($tries, 300);
+
+            return self::wrong(__('admin.st_wrong_password'), 'current');
+        }
+        RateLimiter::clear($tries);
+
+        return null;
     }
 
     private static function wrong(string $message, string $field): JsonResponse

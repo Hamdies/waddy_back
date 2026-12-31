@@ -463,6 +463,8 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::post('reasons/{list}/{id}/turn', 'SetupController@turn')->whereNumber('id')->name('reasons.turn');
             Route::delete('reasons/{list}/{id}', 'SetupController@drop')->whereNumber('id')->name('reasons.drop');
             Route::post('mail/test', 'SetupController@mail')->name('mail');
+            Route::get('clean', 'SetupController@old')->name('clean');
+            Route::post('clean', 'SetupController@clean')->name('clean.go');
             Route::get('{page}', 'SetupController@show')->name('show');
             Route::post('{page}', 'SetupController@save')->name('save');
         });
@@ -472,7 +474,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             'business-settings/third-party/sms-module' => 'codes', 'business-settings/third-party/firebase-otp' => 'codes', 'business-settings/third-party/payment-method' => 'cards',
             'business-settings/third-party/config-setup' => 'maps', 'business-settings/third-party/mail-config' => 'mail', 'business-settings/third-party/test-mail' => 'mail',
             'business-settings/third-party/social-login/view' => 'social', 'business-settings/third-party/recaptcha' => 'robots', 'business-settings/third-party/meta-capi' => 'meta',
-            'business-settings/third-party/storage-connection' => 'files',
+            'business-settings/third-party/storage-connection' => 'files', 'business-settings/db-index' => 'clean',
         ] as $before => $now) {
             Route::redirect($before, "/admin/setup/$now")->name('moved.' . md5($before));
         }
@@ -762,10 +764,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('/offline-payment/status/{id}', 'OfflinePaymentMethodController@status')->name('offline.status');
 
 
-
-            //db clean
-            Route::get('db-index', 'DatabaseSettingController@db_index')->name('db-index');
-            Route::post('db-clean', 'DatabaseSettingController@clean_db')->name('clean-db');
 
             Route::group(['prefix' => 'language', 'as' => 'language.'], function () {
                 Route::get('', 'LanguageController@index')->name('index');
