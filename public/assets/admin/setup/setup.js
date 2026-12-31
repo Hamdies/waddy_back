@@ -45,6 +45,49 @@
         count();
     }
 
+    // Bank transfer: the window holds as many rows as an account has.
+    const way = document.getElementById('st-way');
+    if (way) {
+        let next = 0;
+        const add = (part, values = {}) => {
+            const row = part.querySelector('template').content.firstElementChild.cloneNode(true);
+            const at = next++;
+            for (const field of row.querySelectorAll('[data-part]')) {
+                field.name = `${part.dataset.rows}[${at}][${field.dataset.part}]`;
+                if (field.type === 'checkbox') field.checked = values[field.dataset.part] ?? true;
+                else field.value = values[field.dataset.part] ?? '';
+            }
+            part.querySelector('ul').append(row);
+            part.querySelector('[data-more]').hidden = part.querySelectorAll('li').length >= 8;
+            return row;
+        };
+        document.addEventListener('click', ({ target }) => {
+            const on = (selector) => target.closest?.(selector);
+            let button;
+            if ((button = on('[data-way]'))) {
+                const values = JSON.parse(button.dataset.way);
+                const form = way.querySelector('form');
+                form.reset();
+                form.elements.id.value = values.id;
+                form.elements.name.value = values.name;
+                form.querySelector('[role=alert]').hidden = true;
+                const title = document.getElementById('st-way-title');
+                title.textContent = title.dataset[values.id ? 'old' : 'new'];
+                for (const part of way.querySelectorAll('[data-rows]')) {
+                    part.querySelector('ul').replaceChildren();
+                    for (const row of values[part.dataset.rows].length ? values[part.dataset.rows] : [{}]) add(part, row);
+                }
+                way.showModal();
+                form.elements.name.focus();
+            } else if ((button = on('#st-way [data-more]'))) add(button.closest('[data-rows]')).querySelector('input').focus();
+            else if ((button = on('#st-way [data-less]'))) {
+                const part = button.closest('[data-rows]');
+                button.closest('li').remove();
+                part.querySelector('[data-more]').hidden = false;
+            }
+        });
+    }
+
     // Found by search: the setting, or the switch that brings it back.
     const show = () => {
         let place = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));

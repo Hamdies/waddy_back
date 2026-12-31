@@ -664,7 +664,7 @@ class OrderController extends Controller
         $order = Order::scopedToRequester($request)->findOrFail($request->order_id);
 
         $offline_payment_info = [];
-        $method = OfflinePaymentMethod::where(['id' => $request->method_id, 'status' => 1])->first();
+        $method = OfflinePaymentMethod::find($request->method_id); // also one that was switched off while the customer paid
         try {
             if (isset($method)) {
                 $fields = array_column($method->method_informations, 'customer_input');

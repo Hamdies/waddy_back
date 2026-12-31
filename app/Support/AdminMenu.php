@@ -57,6 +57,7 @@ class AdminMenu
         'set_files' => 's3 aws storage bucket cdn pictures تخزين صور ملفات',
         'set_meta' => 'facebook ads conversions pixel dataset token إعلانات فيسبوك',
         'set_live' => 'websocket socket port rider اتصال مباشر المندوب',
+        'payment_bank' => 'instapay vodafone cash wallet iban account offline payment تحويل انستاباي فودافون كاش محفظة حساب دفع',
         'clean' => 'database delete old carts codes logs space tables قاعدة البيانات حذف قديم سلة أكواد مساحة',
         'team' => 'employee staff admin admins sign out password موظف موظفين مشرف مشرفين كلمة السر المرور',
         'roles' => 'permission صلاحيات',
@@ -296,7 +297,7 @@ class AdminMenu
             ],
             'payment' => [
                 ['set_cards', 'admin.setup.show', ['page' => 'cards']],
-                ['payment_bank', 'admin.business-settings.offline'],
+                ['payment_bank', 'admin.setup.transfers'],
             ],
             'messages' => [
                 ['notices', 'admin.business-settings.notification_setup'],
@@ -355,7 +356,6 @@ class AdminMenu
         'admin.money.payouts*' => 'money.payouts', 'admin.money.methods*' => 'money.payouts', 'admin.money.cash*' => 'money.cash', 'admin.money.reports' => 'money.reports', 'admin.money.taxes' => 'money.taxes', 'taxvat.*' => 'money.taxes',
         '*.report.*' => 'money.reports',
         'admin.setup.*' => 'settings.business', 'admin.business-settings.zone.*' => 'settings.delivery', 'admin.business-settings.language.*' => 'settings.texts',
-        'admin.business-settings.offline*' => 'settings.payment',
         'admin.business-settings.email-setup' => 'settings.messages', 'admin.business-settings.social-media.*' => 'settings.texts',
         'admin.file-manager.*' => 'settings.connections', 'admin.business-settings.file-manager.*' => 'settings.connections',
         'admin.business-settings.*' => 'settings.business', 'admin.settings' => 'settings.team',

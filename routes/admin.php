@@ -463,6 +463,10 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::post('reasons/{list}/{id}/turn', 'SetupController@turn')->whereNumber('id')->name('reasons.turn');
             Route::delete('reasons/{list}/{id}', 'SetupController@drop')->whereNumber('id')->name('reasons.drop');
             Route::post('mail/test', 'SetupController@mail')->name('mail');
+            Route::get('transfers', 'TransferWaysController@index')->name('transfers');
+            Route::post('transfers', 'TransferWaysController@save')->name('transfers.save');
+            Route::post('transfers/{id}/turn', 'TransferWaysController@turn')->whereNumber('id')->name('transfers.turn');
+            Route::delete('transfers/{id}', 'TransferWaysController@drop')->whereNumber('id')->name('transfers.drop');
             Route::get('clean', 'SetupController@old')->name('clean');
             Route::post('clean', 'SetupController@clean')->name('clean.go');
             Route::get('{page}', 'SetupController@show')->name('show');
@@ -475,6 +479,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             'business-settings/third-party/config-setup' => 'maps', 'business-settings/third-party/mail-config' => 'mail', 'business-settings/third-party/test-mail' => 'mail',
             'business-settings/third-party/social-login/view' => 'social', 'business-settings/third-party/recaptcha' => 'robots', 'business-settings/third-party/meta-capi' => 'meta',
             'business-settings/third-party/storage-connection' => 'files', 'business-settings/db-index' => 'clean',
+            'business-settings/offline-payment' => 'transfers', 'business-settings/offline-payment/new' => 'transfers', 'business-settings/offline-payment/edit/{id}' => 'transfers',
         ] as $before => $now) {
             Route::redirect($before, "/admin/setup/$now")->name('moved.' . md5($before));
         }
@@ -755,13 +760,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             //     Route::post('update-drivemond-configuration', 'ExternalConfigurationController@updateDrivemondConfiguration')->name('update-drivemond-configuration');
             // });
             // Offline payment Methods
-            Route::get('/offline-payment', 'OfflinePaymentMethodController@index')->name('offline');
-            Route::get('/offline-payment/new', 'OfflinePaymentMethodController@create')->name('offline.new');
-            Route::post('/offline-payment/store', 'OfflinePaymentMethodController@store')->name('offline.store');
-            Route::get('/offline-payment/edit/{id}', 'OfflinePaymentMethodController@edit')->name('offline.edit');
-            Route::post('/offline-payment/update', 'OfflinePaymentMethodController@update')->name('offline.update');
-            Route::post('/offline-payment/delete', 'OfflinePaymentMethodController@delete')->name('offline.delete');
-            Route::get('/offline-payment/status/{id}', 'OfflinePaymentMethodController@status')->name('offline.status');
 
 
 

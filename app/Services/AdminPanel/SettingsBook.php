@@ -547,11 +547,19 @@ class SettingsBook
 
     // ----------------------------------------------------------- who changed what
 
-    private static function note(?int $admin, string $key, ?string $old, ?string $new): void
+    public static function note(?int $admin, string $key, ?string $old, ?string $new): void
     {
         if (Schema::hasTable('setting_changes')) { // it comes with this version's migration
             DB::table('setting_changes')->insert(['admin_id' => $admin, 'key' => $key, 'old' => $old, 'new' => $new, 'created_at' => now()]);
         }
+    }
+
+    /** The last changes of something that is not one setting, such as an account for transfers. */
+    public static function notes(string $key, int $most = 20): Collection
+    {
+        return !Schema::hasTable('setting_changes') ? collect() : DB::table('setting_changes')->leftJoin('admins', 'admins.id', '=', 'setting_changes.admin_id')->where('key', $key)
+            ->orderByDesc('setting_changes.id')->limit($most)->get(['setting_changes.*', 'f_name', 'l_name'])
+            ->map(fn ($row) => (object) ['who' => trim("$row->f_name $row->l_name"), 'at' => \Illuminate\Support\Carbon::parse($row->created_at), 'old' => $row->old, 'new' => $row->new]);
     }
 
     /** The last changes on a page: who, when, which setting, from what to what. */

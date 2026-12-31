@@ -196,7 +196,7 @@ class SetupController extends Controller
     }
 
     /** What cannot be taken back asks for the password of the person who does it. */
-    private static function password(Request $request): ?JsonResponse
+    public static function password(Request $request): ?JsonResponse
     {
         $me = auth('admin')->user();
         $tries = "setup-password:$me->id";
@@ -213,7 +213,7 @@ class SetupController extends Controller
         return null;
     }
 
-    private static function wrong(string $message, string $field): JsonResponse
+    public static function wrong(string $message, string $field): JsonResponse
     {
         return response()->json(['message' => $message, 'field' => $field], 422);
     }

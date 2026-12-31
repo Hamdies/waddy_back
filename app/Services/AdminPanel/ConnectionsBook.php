@@ -132,6 +132,7 @@ class ConnectionsBook
         return match ($page) {
             'cards' => match (true) {
                 $changed('digital_payment', 'noon_status') && $all['digital_payment'] === '1' && $all['noon_status'] !== '1' => ['cards', 'noon_status'],
+                $changed('offline_payment_status') && $all['offline_payment_status'] === '1' && !\App\Models\OfflinePaymentMethod::where('status', 1)->exists() => ['transfers', 'offline_payment_status'],
                 default => null,
             },
             'signin' => match (true) {

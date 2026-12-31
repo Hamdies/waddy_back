@@ -3927,10 +3927,10 @@ class Helpers
         $userInputs = [];
 
         $user_inputes=  json_decode($user_data->payment_info, true);
-        $method_name= $user_inputes['method_name'];
-        $method_id= $user_inputes['method_id'];
+        $method_name= $user_inputes['method_name'] ?? null; // nothing is kept when the way to pay was gone
+        $method_id= $user_inputes['method_id'] ?? null;
 
-        foreach ($user_inputes as $key => $value) {
+        foreach ($user_inputes ?: [] as $key => $value) {
             if(!in_array($key,['method_name','method_id'])){
                 $userInput = [
                     'user_input' => $key,

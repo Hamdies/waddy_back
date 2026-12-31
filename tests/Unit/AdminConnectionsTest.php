@@ -64,6 +64,8 @@ class AdminConnectionsTest extends VendorApiTestCase
             DB::table('admin_roles')->insert(['id' => $id, 'name' => "Role$id", 'modules' => $modules ? json_encode($modules) : null, 'status' => 1]);
             DB::table('admins')->insert(['id' => $id, 'f_name' => "Admin$id", 'email' => "a$id@x.test", 'password' => Hash::make('right-one'), 'role_id' => $id, 'is_logged_in' => 1]);
         }
+        Schema::hasTable('offline_payment_methods') || (require database_path('migrations/2023_08_10_131937_create_offline_payment_methods_table.php'))->up();
+        DB::table('offline_payment_methods')->insert(['method_name' => 'InstaPay', 'method_fields' => '[]', 'method_informations' => '[]', 'status' => 1]);
         Http::fake(['*' => Http::response('')]);
         Storage::fake('public');
         Cache::flush();
@@ -200,6 +202,9 @@ class AdminConnectionsTest extends VendorApiTestCase
         $this->change('cards', ['digital_payment' => '1'])->assertStatus(422)->assertJson(['field' => 'noon_status']);
         $this->change('cards', ['digital_payment' => '1', 'noon_application_key' => ''] + self::NOON)->assertStatus(422)->assertJson(['field' => 'noon_application_key']);
         $this->assertNull($this->get_('digital_payment'));
+        DB::table('offline_payment_methods')->update(['status' => 0]);
+        $this->change('cards', ['offline_payment_status' => '1'])->assertStatus(422)->assertJson(['field' => 'offline_payment_status']); // nowhere to send the money
+        DB::table('offline_payment_methods')->update(['status' => 1]);
         $this->change('cards', ['digital_payment' => '1', 'offline_payment_status' => '1', 'noon_title' => 'Card'] + self::NOON)->assertOk();
         $this->assertSame(['{"status":"1"}', '1'], [$this->get_('digital_payment'), $this->get_('offline_payment_status')]);
         $this->assertSame('Card', json_decode(DB::table('addon_settings')->where('key_name', 'noon')->value('additional_data'))->gateway_title);
