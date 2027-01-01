@@ -15,13 +15,17 @@ class CommunityPost extends Model
     public const OUTCOMES = ['none', 'planned', 'done', 'not_now'];
     public const BUTTONS = ['none', 'store', 'link'];
 
+    /** When customers see the result of a choice. only_us: never, it is for the admin. */
+    public const RESULTS = ['after_close', 'after_vote', 'only_us'];
+
     protected $guarded = ['id'];
 
-    protected $attributes = ['is_on' => true, 'pinned' => false, 'ask' => 'none', 'results' => 'after_vote', 'outcome' => 'none', 'button' => 'none'];
+    protected $attributes = ['is_on' => true, 'pinned' => false, 'ask' => 'none', 'results' => 'after_close', 'outcome' => 'none', 'button' => 'none', 'notify' => true];
 
     protected $casts = [
         'is_on' => 'boolean', 'pinned' => 'boolean', 'zone_id' => 'integer', 'latitude' => 'float', 'longitude' => 'float',
         'show_from' => 'datetime', 'show_until' => 'datetime', 'starts_at' => 'datetime', 'ends_at' => 'datetime', 'closes_at' => 'datetime', 'outcome_at' => 'datetime',
+        'notify' => 'boolean', 'told_new_at' => 'datetime', 'told_result_at' => 'datetime', 'told_start_at' => 'datetime',
     ];
 
     public function options(): HasMany
@@ -72,6 +76,12 @@ class CommunityPost extends Model
     public function isOpen(): bool
     {
         return $this->ask !== 'none' && $this->is_on && !$this->show_from->isFuture() && !$this->isOver() && !$this->closes_at?->isPast();
+    }
+
+    /** Do customers ever see numbers? Ratings, ideas and a private choice are for Waddy only. */
+    public function hasPublicResult(): bool
+    {
+        return $this->ask === 'choice' && $this->results !== 'only_us';
     }
 
     /** running, planned, over or off, for the admin */

@@ -337,8 +337,11 @@ class AdminSpotsTest extends VendorApiTestCase
         $this->get('/admin/grow/spots')->assertOk()->assertSee(__('admin.sp_closed_now'));
         $this->get('/admin/grow/spots/rules')->assertOk()->assertSee('name="open"', false);
 
+        \Illuminate\Support\Facades\Queue::fake();
+        config(['push_notification_service_file_content_conf' => ['value' => json_encode(['project_id' => 'test'])]]);
         $said = array_map(intval(...), array_diff_key(Settings::raceValues(), ['open' => 1]));
         $this->send('rules', ['open' => 1] + $said)->assertOk();
+        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\SendPushNotification::class, 2); // who asked to be told, in both languages
         $this->assertTrue(json_decode(DB::table('business_settings')->where('key', Settings::RACE_KEY)->value('value'), true)['open']);
     }
 

@@ -5,6 +5,7 @@ namespace App\Services\AdminPanel;
 use App\CentralLogics\Helpers;
 use App\Models\BusinessSetting;
 use App\Models\User;
+use App\Services\CommunityPushes;
 use App\Services\ImageVariantService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -262,8 +263,12 @@ class SpotsDesk
     /** Every change to the rules, kept as they were always kept. */
     public static function saveRules(array $said): void
     {
-        Helpers::businessUpdateOrInsert(['key' => Settings::RACE_KEY], ['value' => json_encode($said + Settings::raceValues())]);
+        $before = Settings::raceValues();
+        Helpers::businessUpdateOrInsert(['key' => Settings::RACE_KEY], ['value' => json_encode($said + $before)]);
         Cache::forget(Settings::RACE_KEY);
         self::refresh();
+        if (!$before['open'] && ($said['open'] ?? false)) {
+            CommunityPushes::spotsOpened();
+        }
     }
 }

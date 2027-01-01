@@ -47,7 +47,8 @@
                     <div class="wg-pair">
                         <label class="wm-field"><span>{{ __('admin.cm_question_en') }} <small>{{ __('panel.optional') }}</small></span><input name="question_en" value="{{ $post->question_en }}" maxlength="191" dir="ltr" autocomplete="off"><small>{{ __('admin.cm_question_about') }}</small></label>
                         <label class="wm-field"><span>{{ __('admin.cm_question_ar') }} <small>{{ __('panel.optional') }}</small></span><input name="question_ar" value="{{ $post->question_ar }}" maxlength="191" dir="rtl" autocomplete="off"></label>
-                        <label class="wm-field"><span>{{ __('admin.cm_closes') }} <small>{{ __('panel.optional') }}</small></span><input type="datetime-local" name="closes_at" value="{{ CommunityDesk::typed($post->closes_at) }}"><small>{{ __('admin.cm_closes_about') }}</small></label>
+                        <label class="wm-field"><span>{{ __('admin.cm_closes') }} <small>{{ __('panel.optional') }}</small></span><input type="datetime-local" name="closes_at" value="{{ CommunityDesk::typed($post->closes_at) }}"><small>{{ __('admin.cm_closes_about') }}</small>
+                            <span class="cm-days">@foreach (CommunityDesk::LENGTHS as $days)<button type="button" class="wp-plain" data-moment="closes_at" data-value="{{ CommunityDesk::in_days($days) }}">{{ trans_choice('admin.cm_days', $days, ['count' => $days]) }}</button>@endforeach</span></label>
                     </div>
                 </div>
                 <div class="gr-place" data-when="ask choice" @if ($post->ask !== 'choice') hidden @endif>
@@ -60,7 +61,7 @@
                     @endfor
                     @if (!$answered && count($options) < CommunityDesk::OPTIONS)<button type="button" class="wp-link" data-next-row=".cm-option">{{ __('admin.cm_option_add') }}</button>@endif</div>
                     @if ($answered)<p class="wg-small">{{ __('admin.cm_options_stay') }}</p>@endif
-                    <label class="wm-field"><span>{{ __('admin.cm_results') }}</span><select name="results">@foreach (['after_vote', 'after_close'] as $when)<option value="{{ $when }}" @selected($post->results === $when)>{{ __("admin.cm_results_$when") }}</option>@endforeach</select></label>
+                    <label class="wm-field"><span>{{ __('admin.cm_results') }}</span><select name="results">@foreach (CommunityPost::RESULTS as $when)<option value="{{ $when }}" @selected($post->results === $when)>{{ __("admin.cm_results_$when") }}</option>@endforeach</select></label>
                 </div>
                 <p class="wg-small" data-when="ask rating ideas" @if (!in_array($post->ask, ['rating', 'ideas'], true)) hidden @endif>{{ __('admin.cm_private') }}</p>
 
@@ -89,6 +90,7 @@
                     <label class="wm-field"><span>{{ __('admin.rep_zone') }}</span><select name="zone">@unless ($mine)<option value="">{{ __('admin.rep_every_zone') }}</option>@endunless @foreach ($zones as $zone)<option value="{{ $zone->id }}" @selected($post->zone_id === $zone->id)>{{ $zoneName($zone) }}</option>@endforeach</select></label>
                 </div>
                 <label class="wg-check"><input type="checkbox" name="pinned" value="1" @checked($post->pinned)><span>{{ __('admin.cm_pin') }}</span></label>
+                <label class="wg-check"><input type="checkbox" name="notify" value="1" @checked($post->notify)><span>{{ __('admin.cm_notify') }}<small>{{ __('admin.cm_notify_about') }}</small></span></label>
                 <p class="wp-wrong" role="alert" hidden></p>
                 <button class="wp-go">{{ __($post->exists ? 'panel.save' : 'admin.cm_publish') }}</button>
             </form>

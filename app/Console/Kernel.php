@@ -95,6 +95,9 @@ class Kernel extends ConsoleKernel
         $schedule->command('pets:pushes life-stage')->dailyAt('10:05')->timezone($raceTz);
         $schedule->command('pets:pushes replenish')->dailyAt('18:00')->timezone($raceTz);
         $schedule->command('pets:pushes reminders')->hourly();
+
+        // Maadi Community: new posts, results and event reminders, each once (CommunityPushes).
+        $schedule->call(fn () => \App\Services\CommunityPushes::run())->everyMinute()->name('community:pushes')->withoutOverlapping();
     }
 
     /**

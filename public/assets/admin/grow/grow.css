@@ -77,3 +77,4 @@
 .gr .ao-head .wm-row { align-items: center; }
 /* Maadi Community */
 .gr-place[hidden], .cm-option[hidden] { display: none; } .gr-place h2 { margin: 8px 0 0; } .cm-option + .cm-option { margin-top: 12px; } .gr .cm-board li { grid-template-columns: minmax(0, 1fr) auto; } .gr .cm-area .ws-row { border: 0; padding-top: 0; } .gr .gr-notes + .cm-area { margin-top: 18px; } .gr .cm-poll { margin-top: 16px; }
+.gr .cm-days { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }

@@ -4,15 +4,18 @@ namespace Tests\Unit;
 
 use App\Models\Admin;
 use App\Models\CommunityPost;
+use App\Jobs\SendPushNotification;
 use App\Models\User;
 use App\Services\AdminPanel\CommunityDesk;
 use App\Services\Community;
+use App\Services\CommunityPushes;
 use App\Support\AppClock;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
@@ -22,7 +25,7 @@ class CommunityTest extends VendorApiTestCase
     private const TABLES_TOO = [
         'vet_clinics' => 'name status is_active', 'customer_searches' => 'who words zones module_id store_id', 'store_skipped_tips' => 'store_id tip', 'admins' => 'f_name l_name email phone password image role_id zone_id remember_token login_remember_token is_logged_in', 'admin_roles' => 'name modules status',
         'conversations' => 'sender_id sender_type receiver_id receiver_type unread_message_count last_message_id resolved_at', 'messages' => 'conversation_id message sender_id', 'contacts' => 'name seen', 'module_zone' => 'module_id zone_id', 'refunds' => 'order_id refund_status', 'offline_payments' => 'order_id status',
-        'store_documents' => 'store_id type status', 'currencies' => 'currency_code currency_symbol', 'users' => 'f_name l_name phone email cm_firebase_token zone_id image status', 'orders' => 'order_status store_id zone_id module_id user_id is_guest order_amount delivery_man_id refund_requested scheduled schedule_at order_type payment_method payment_status',
+        'store_documents' => 'store_id type status', 'currencies' => 'currency_code currency_symbol', 'users' => 'f_name l_name phone email cm_firebase_token current_language_key zone_id image status', 'orders' => 'order_status store_id zone_id module_id user_id is_guest order_amount delivery_man_id refund_requested scheduled schedule_at order_type payment_method payment_status',
         'campaigns' => 'status', 'campaign_store' => 'campaign_id store_id campaign_status', 'zones' => 'display_name', 'modules' => 'variant', 'place_submissions' => 'status', 'place_reviews' => 'is_flagged', 'place_vote_reports' => 'vote_id', 'xp_transactions' => 'user_id',
     ];
 
@@ -110,7 +113,7 @@ class CommunityTest extends VendorApiTestCase
 
     public function test_one_vote_each_and_changed_only_when_asked(): void
     {
-        $post = $this->poll();
+        $post = $this->poll(['results' => 'after_vote']);
         [$a, $b] = $post->options->pluck('id')->all();
         $this->api('POST', "/posts/$post->id/vote", ['option_id' => $a])->assertStatus(401);
         $this->api('POST', "/posts/$post->id/vote", ['option_id' => $a], 1)->assertOk()->assertJsonPath('post.ask.my_option_id', $a)->assertJsonPath('post.ask.results.options.0.percent', 100);
@@ -141,8 +144,8 @@ class CommunityTest extends VendorApiTestCase
 
     public function test_numbers_stay_away_until_they_may_be_seen(): void
     {
-        $post = $this->poll();
-        $late = $this->poll(['results' => 'after_close', 'closes_at' => now()->addHour()]);
+        $post = $this->poll(['results' => 'after_vote']);
+        $late = $this->poll(['closes_at' => now()->addHour()]);
         foreach ([$post, $late] as $each) {
             foreach (range(2, 21) as $user) {
                 DB::table('community_votes')->insert(['community_post_id' => $each->id, 'community_option_id' => $each->options[$user % 3]->id, 'user_id' => $user]);
@@ -219,6 +222,96 @@ class CommunityTest extends VendorApiTestCase
         }
     }
 
+    public function test_a_private_choice_never_shows_numbers(): void
+    {
+        $post = $this->poll(['results' => 'only_us', 'closes_at' => now()->addHour()]);
+        $this->api('POST', "/posts/$post->id/vote", ['option_id' => $post->options[0]->id], 1)->assertOk()->assertJsonPath('post.ask.shows', 'only_us')->assertJsonPath('post.ask.results', null);
+        $post->update(['closes_at' => now()->subMinute()]);
+        $this->api('GET', "/posts/$post->id", [], 1)->assertJsonPath('ask.open', false)->assertJsonPath('ask.results', null)->assertJsonPath('ask.answered', true);
+    }
+
+    // ------------------------------------------------------------- notifications
+
+    /** What went out since the last look: topic or token => [what, post, title, text]. */
+    private function sent(): array
+    {
+        $read = \Closure::bind(fn ($job) => $job->payload['message'], null, SendPushNotification::class);
+        $sent = Queue::pushed(SendPushNotification::class)->map($read)->mapWithKeys(fn ($one) => [$one['topic'] ?? $one['token'] => [$one['data']['status'] ?? '', (int) ($one['data']['data_id'] ?? 0), $one['notification']['title'], $one['notification']['body']]])->all();
+        Queue::fake();
+
+        return $sent;
+    }
+
+    private function pushesReady(): void
+    {
+        Queue::fake();
+        config(['push_notification_service_file_content_conf' => ['value' => json_encode(['project_id' => 'test'])]]);
+        $this->travelTo(now(AppClock::timezone())->addDay()->setTime(12, 0));
+    }
+
+    public function test_a_poll_is_told_when_it_starts_and_when_its_result_is_in_once_each(): void
+    {
+        $this->pushesReady();
+        $post = $this->poll(['closes_at' => now()->addDays(3)->setTime(now()->hour, 0), 'show_until' => now()->addDays(6)]);
+        $quiet = $this->poll(['notify' => false]);
+        $planned = $this->poll(['show_from' => now()->addHours(2)]);
+        $private = $this->poll(['results' => 'only_us', 'told_new_at' => now(), 'closes_at' => now()->subHour()]);
+        foreach ([$post, $quiet, $private] as $i => $each) {
+            DB::table('community_votes')->insert(['community_post_id' => $each->id, 'community_option_id' => $each->options[0]->id, 'user_id' => 1]);
+        }
+        $this->assertSame(1, CommunityPushes::run());
+        $sent = $this->sent();
+        $this->assertSame(['community_1_en', 'community_1_ar'], array_keys($sent));
+        $this->assertSame(['new', $post->id, 'Which one?'], array_slice($sent['community_1_en'], 0, 3));
+        $this->assertSame('أيهما؟', $sent['community_1_ar'][2]);
+        $this->assertMatchesRegularExpression('/^Vote until \w+day \d+ \w+, 12 PM\.$/', $sent['community_1_en'][3]);
+        $this->assertSame([0, []], [CommunityPushes::run(), $this->sent()]);
+
+        $planned->delete();
+        $this->travel(3)->days();
+        $this->assertSame(1, CommunityPushes::run());
+        $this->assertSame(['result', $post->id, 'The result is in', 'Which one?'], $this->sent()['community_1_en']);
+        $this->assertSame([0, []], [CommunityPushes::run(), $this->sent()]);
+    }
+
+    public function test_nothing_is_told_at_night_where_it_is_off_or_late(): void
+    {
+        $this->pushesReady();
+        $this->poll(['show_from' => now()->subDays(3)]);
+        $this->poll(['zone_id' => 2]);
+        $this->poll(['is_on' => false]);
+        $this->poll(['told_new_at' => now(), 'closes_at' => now()->subHour()]); // nobody voted
+        $this->assertSame([0, []], [CommunityPushes::run(), $this->sent()]);
+        $this->poll(['zone_id' => null]);
+        $this->travelTo(now(AppClock::timezone())->setTime(23, 0));
+        $this->assertSame(0, CommunityPushes::run());
+        $this->travelTo(now(AppClock::timezone())->addDay()->setTime(9, 0));
+        $this->assertSame(1, CommunityPushes::run());
+        $this->assertSame(['community_1_en', 'community_1_ar'], array_keys($this->sent()));
+    }
+
+    public function test_who_is_interested_hears_the_day_before(): void
+    {
+        $this->pushesReady();
+        $post = $this->made(['kind' => 'event', 'title_en' => 'Coffee morning', 'starts_at' => now()->addHours(22)->startOfHour(), 'venue_en' => 'Road 9', 'told_new_at' => now()]);
+        DB::table('users')->where('id', 1)->update(['cm_firebase_token' => 'one', 'current_language_key' => 'en']);
+        DB::table('users')->where('id', 2)->update(['cm_firebase_token' => 'two', 'current_language_key' => 'ar']);
+        DB::table('users')->where('id', 3)->update(['cm_firebase_token' => 'three']);
+        DB::table('users')->where('id', 4)->update(['cm_firebase_token' => '@']);
+        foreach ([1, 2, 4] as $user) {
+            DB::table('community_interests')->insert(['community_post_id' => $post->id, 'user_id' => $user]);
+        }
+        $this->api('GET', "/posts/$post->id")->assertJsonPath('event.reminds', true);
+        $this->assertSame(1, CommunityPushes::run());
+        $this->api('GET', "/posts/$post->id")->assertJsonPath('event.reminds', false);
+        $sent = $this->sent();
+        $this->assertSame(['one', 'two'], array_keys($sent));
+        $this->assertSame(['start', $post->id, 'Coffee morning'], array_slice($sent['one'], 0, 3));
+        $this->assertStringEndsWith('10 AM, Road 9', $sent['one'][3]);
+        $this->assertStringStartsWith('تبدأ', $sent['two'][3]);
+        $this->assertSame(0, CommunityPushes::run());
+    }
+
     // ------------------------------------------------------------------ the admin
 
     public function test_the_pages_open_in_both_languages_and_only_with_the_right(): void
@@ -255,6 +348,15 @@ class CommunityTest extends VendorApiTestCase
         $this->assertSame([29.9601, 31.2495, 1], [$post->latitude, $post->longitude, (int) $post->admin_id]);
         $this->assertNotNull($post->image);
         $this->assertStringStartsWith("{$day}T19:00:00+0", $this->api('GET', "/posts/$post->id")->json('event.starts_at'));
+    }
+
+    public function test_results_and_the_notification_are_kept_as_chosen(): void
+    {
+        $this->as(1)->desk('/posts', $this->form())->assertOk();
+        $this->desk('/posts', $this->form(['results' => 'only_us', 'notify' => 1]))->assertOk();
+        $this->desk('/posts', $this->form(['results' => 'everyone']))->assertStatus(422);
+        $this->assertSame([['after_close', false], ['only_us', true]], CommunityPost::orderBy('id')->get()->map(fn ($post) => [$post->results, $post->notify])->all());
+        $this->get('/admin/grow/community/new')->assertOk()->assertSee('data-moment="closes_at"', false)->assertSee('name="notify" value="1" checked', false);
     }
 
     public function test_a_wrong_form_says_which_field(): void

@@ -40,7 +40,7 @@ return new class extends Migration
             $table->string('question_en', 191)->nullable();
             $table->string('question_ar', 191)->nullable();
             $table->dateTime('closes_at')->nullable();
-            $table->string('results', 20)->default('after_vote'); // after_vote, after_close
+            $table->string('results', 20)->default('after_close'); // after_close, after_vote, only_us (never sent to customers)
 
             // What came of it
             $table->string('outcome', 20)->default('none'); // none, planned, done, not_now
@@ -53,6 +53,12 @@ return new class extends Migration
             $table->string('button_en', 60)->nullable();
             $table->string('button_ar', 60)->nullable();
             $table->unsignedBigInteger('admin_id')->nullable();
+
+            // Notifications: wanted or not, and when each one went out. Each goes out once.
+            $table->boolean('notify')->default(true);
+            $table->dateTime('told_new_at')->nullable();
+            $table->dateTime('told_result_at')->nullable();
+            $table->dateTime('told_start_at')->nullable();
             $table->timestamps();
 
             $table->index(['is_on', 'show_until', 'show_from']);

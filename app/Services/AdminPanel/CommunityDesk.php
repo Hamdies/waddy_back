@@ -18,6 +18,7 @@ class CommunityDesk
 {
     public const STATES = ['running', 'planned', 'over', 'off'];
     public const OPTIONS = 6;
+    public const LENGTHS = [2, 3, 7]; // days a vote usually runs
     private const DAYS = 14;        // how long a post runs when nobody says
     private const DAYS_RESULT = 3;  // and how long its result stays after a poll closed
 
@@ -62,6 +63,12 @@ class CommunityDesk
     public static function typed(?Carbon $moment): string
     {
         return $moment ? $moment->copy()->timezone(AppClock::timezone())->format('Y-m-d\TH:i') : '';
+    }
+
+    /** So many days from now at 8 PM in Cairo, for the field. */
+    public static function in_days(int $days): string
+    {
+        return AppClock::now()->addDays($days)->setTime(20, 0)->format('Y-m-d\TH:i');
     }
 
     public static function day(?Carbon $moment): string

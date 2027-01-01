@@ -193,6 +193,8 @@
                 times(day);
             }
         }
+        const moment = target.closest?.('[data-moment]'); // "3 days" fills the date in
+        if (moment) moment.form.elements[moment.dataset.moment].value = moment.dataset.value;
         const more = target.closest?.('[data-next-row]');
         const [next, after] = more ? more.parentElement.querySelectorAll(`${more.dataset.nextRow}[hidden]`) : [];
         if (next) {

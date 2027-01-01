@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  *
  * - One vote per account and poll. The unique key keeps it, not a check before the insert.
  * - Numbers a person may not see yet are not in the answer at all, so the app cannot show them by mistake.
- * - Ratings and ideas are for the admin only.
+ * - Ratings, ideas and a choice marked only_us are for the admin only.
  * - Dates go out with their offset: the server may not run on Cairo time (AppClock).
  */
 class Community
@@ -126,6 +126,7 @@ class Community
             'event' => $post->kind === 'event' ? [
                 'starts_at' => self::date($post->starts_at), 'ends_at' => self::date($post->ends_at), 'venue' => $post->say('venue'),
                 'address' => $post->address, 'latitude' => $post->latitude, 'longitude' => $post->longitude,
+                'reminds' => $post->notify && !$post->told_start_at && (bool) $post->starts_at?->isFuture(), // does who is interested still hear the day before?
             ] : null,
             'ask' => $post->ask === 'none' ? null : self::ask($post, $mine->get($post->id), $counts->get($post->id, collect())->pluck('many', 'community_option_id')->all(), $wrote->get($post->id, collect())),
             'outcome' => $post->outcome === 'none' ? null : ['state' => $post->outcome, 'text' => $post->say('outcome')],
@@ -136,12 +137,14 @@ class Community
     private static function ask(CommunityPost $post, ?CommunityVote $mine, array $counts, Collection $wrote): array
     {
         $open = $post->isOpen();
-        $shown = $post->ask === 'choice' && (!$open || ($post->results === 'after_vote' && $mine));
+        $shown = $post->hasPublicResult() && (!$open || ($post->results === 'after_vote' && $mine));
 
         return [
             'type' => $post->ask,
             'question' => $post->say('question') ?: $post->say('title'),
             'open' => $open,
+            'shows' => $post->ask === 'choice' ? $post->results : 'only_us', // when customers see numbers
+            'opens_at' => self::date($post->show_from),
             'closes_at' => self::date($post->closes_at ?? $post->show_until),
             'answered' => $post->ask === 'ideas' ? $wrote->isNotEmpty() : (bool) $mine,
             'options' => $post->ask === 'choice' ? $post->options->map(fn ($option) => ['id' => $option->id, 'name' => $option->say()])->all() : [],

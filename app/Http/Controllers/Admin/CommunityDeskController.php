@@ -67,7 +67,7 @@ class CommunityDeskController extends Controller
             'show_from' => $moment, 'show_until' => $moment, 'closes_at' => $moment,
             'starts_at' => 'exclude_unless:kind,event|required|date_format:Y-m-d\TH:i,Y-m-d\TH:i:s', 'ends_at' => "exclude_unless:kind,event|$moment",
             'venue_en' => 'nullable|string|max:191', 'venue_ar' => 'nullable|string|max:191', 'address' => 'nullable|string|max:500', 'point' => ['nullable', 'regex:/^\s*-?\d{1,2}(\.\d+)?\s*,\s*-?\d{1,3}(\.\d+)?\s*$/'],
-            'ask' => 'required|in:' . implode(',', CommunityPost::ASKS), 'question_en' => 'nullable|string|max:191', 'question_ar' => 'nullable|string|max:191', 'results' => 'nullable|in:after_vote,after_close',
+            'ask' => 'required|in:' . implode(',', CommunityPost::ASKS), 'question_en' => 'nullable|string|max:191', 'question_ar' => 'nullable|string|max:191', 'notify' => 'nullable|boolean', 'results' => 'nullable|in:' . implode(',', CommunityPost::RESULTS),
             'option_en.*' => 'nullable|string|max:100', 'option_ar.*' => 'nullable|string|max:100', 'option_id.*' => 'nullable|integer',
             'outcome' => 'nullable|in:' . implode(',', CommunityPost::OUTCOMES), 'outcome_en' => 'nullable|string|max:500', 'outcome_ar' => 'nullable|string|max:500',
             'button' => 'required|in:' . implode(',', CommunityPost::BUTTONS), 'button_en' => 'nullable|string|max:60', 'button_ar' => 'nullable|string|max:60', 'link' => 'exclude_unless:button,link|required|url:http,https|max:255', 'store' => 'exclude_unless:button,store|required|integer',
@@ -129,7 +129,7 @@ class CommunityDeskController extends Controller
                 'kind' => $said['kind'], 'zone_id' => $said['zone'] ?? null, 'pinned' => (bool) ($said['pinned'] ?? false), 'show_from' => $from, 'show_until' => $until,
                 'title_en' => $text('title_en'), 'title_ar' => $text('title_ar'), 'text_en' => $text('text_en'), 'text_ar' => $text('text_ar'),
                 'starts_at' => $starts, 'ends_at' => $ends, 'venue_en' => $event ? $text('venue_en') : null, 'venue_ar' => $event ? $text('venue_ar') : null, 'address' => $event ? $text('address') : null, 'latitude' => $latitude, 'longitude' => $longitude,
-                'ask' => $said['ask'], 'question_en' => $asks ? $text('question_en') : null, 'question_ar' => $asks ? $text('question_ar') : null, 'closes_at' => $closes, 'results' => $said['results'] ?? 'after_vote',
+                'ask' => $said['ask'], 'question_en' => $asks ? $text('question_en') : null, 'question_ar' => $asks ? $text('question_ar') : null, 'closes_at' => $closes, 'results' => $said['results'] ?? 'after_close', 'notify' => (bool) ($said['notify'] ?? false),
                 'outcome' => $outcome, 'outcome_en' => $outcome === 'none' ? null : $text('outcome_en'), 'outcome_ar' => $outcome === 'none' ? null : $text('outcome_ar'),
                 'button' => $said['button'], 'button_value' => $store ? (string) $store->id : ($said['link'] ?? null), 'button_en' => $said['button'] === 'none' ? null : $text('button_en'), 'button_ar' => $said['button'] === 'none' ? null : $text('button_ar'),
             ] + ($new ? ['admin_id' => auth('admin')->id()] : []));
