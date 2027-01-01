@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Models\Guest;
 use Carbon\CarbonInterval;
 use Firebase\JWT\JWT;
-use GuzzleHttp\Client;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
 use Illuminate\Support\Carbon;
@@ -16,6 +15,7 @@ use App\Models\BusinessSetting;
 use App\CentralLogics\SMS_module;
 use App\CentralLogics\AkedlyGateway;
 use App\Support\FirebasePhoneCode;
+use App\Support\SocialIdentity;
 use App\Models\WalletTransaction;
 use App\Models\EmailVerifications;
 use Illuminate\Support\Facades\Auth;
@@ -617,22 +617,20 @@ class CustomerAuthController extends Controller
                 return response()->json(['errors' => Helpers::error_processor($validator)], 403);
             }
 
-            $client = new Client();
+            if (!SocialIdentity::enabled($request['medium'])) {
+                return response()->json(['errors' => [['code' => 'login_type', 'message' => translate('messages.this_login_method_is_not_available')]]], 403);
+            }
+
             $token = $request['token'];
             $email = $request['email'];
             $unique_id = $request['unique_id'];
             try {
-                if ($request['medium'] == 'google') {
-                    if($request->access_token  == 1){
-                        $res = $client->request('GET',  'https://www.googleapis.com/oauth2/v3/userinfo?access_token=' . $token);
-                    } else{
-                        $res = $client->request('GET', 'https://www.googleapis.com/oauth2/v3/tokeninfo?id_token=' . $token);
+                if ($request['medium'] != 'apple') {
+                    $data = SocialIdentity::fetch($request['medium'], (string) $token, (string) $unique_id, $request->access_token != 1);
+                    if (!$data) {
+                        return response()->json(['error' => 'wrong credential.'], 403);
                     }
-                    $data = json_decode($res->getBody()->getContents(), true);
-                } elseif ($request['medium'] == 'facebook') {
-                    $res = $client->request('GET', 'https://graph.facebook.com/' . $unique_id . '?access_token=' . $token . '&&fields=name,email');
-                    $data = json_decode($res->getBody()->getContents(), true);
-                } elseif ($request['medium'] == 'apple') {
+                } else {
                     if($request->has('verified')){
                         $user = EmailVerifications::where('token', $unique_id)->first();
                         $data = [
@@ -688,7 +686,7 @@ class CustomerAuthController extends Controller
             }
             if(!isset($claims)){
 
-                if (strcmp($email, $data['email']) != 0 && (!isset($data['id']) && !isset($data['kid']))) {
+                if (strcasecmp((string) $email, $data['email']) != 0) {
                     return response()->json(['error' => translate('messages.email_does_not_match')],403);
                 }
             }else{

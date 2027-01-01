@@ -129,6 +129,20 @@ class RouteServiceProvider extends ServiceProvider
             return self::identity_limits($request, 5, 30);
         });
 
+        // AU-13. These pass every call on to Google Maps, which bills for it, and
+        // need no login. Roomy for many customers behind one carrier IP; the
+        // daily cap is what stops a script.
+        RateLimiter::for('maps', function (Request $request) {
+            $respond = fn () => response()->json([
+                'errors' => [['code' => 'too_many_requests', 'message' => translate('messages.too_many_requests_try_again_shortly')]],
+            ], 429);
+
+            return [
+                Limit::perMinute(200)->by('maps-min:' . $request->ip())->response($respond),
+                Limit::perDay(5000)->by('maps-day:' . $request->ip())->response($respond),
+            ];
+        });
+
         // SEC-2. Rider tokens aren't Passport JWTs, so `api` counts riders by IP
         // (600/min). This runs after `dm.api`, which has put the rider on the
         // request. Normal use is ~6 location posts and a few polls a minute.

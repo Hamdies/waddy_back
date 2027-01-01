@@ -7,7 +7,7 @@ use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
 use App\Mail\EmailVerification;
 use App\Models\User;
-use GuzzleHttp\Client;
+use App\Support\SocialIdentity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
@@ -36,24 +36,20 @@ class SocialAuthController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
 
-        $client = new Client();
+        if (!SocialIdentity::enabled($request['medium'])) {
+            return response()->json(['errors' => [['code' => 'login_type', 'message' => translate('messages.this_login_method_is_not_available')]]], 403);
+        }
+
         $token = $request['token'];
         $email = $request['email'];
         $unique_id = $request['unique_id'];
         try {
-            if ($request['medium'] == 'google') {
-
-                if($request->id_token  == true){
-                    $res = $client->request('GET', 'https://www.googleapis.com/oauth2/v3/tokeninfo?id_token=' . $token);
-                } else{
-                    $res = $client->request('GET',  'https://www.googleapis.com/oauth2/v3/userinfo?access_token=' . $token);
+            if ($request['medium'] != 'apple') {
+                $data = SocialIdentity::fetch($request['medium'], (string) $token, (string) $unique_id, $request->id_token == true);
+                if (!$data) {
+                    return response()->json(['error' => 'wrong credential.'], 403);
                 }
-
-                $data = json_decode($res->getBody()->getContents(), true);
-            } elseif ($request['medium'] == 'facebook') {
-                $res = $client->request('GET', 'https://graph.facebook.com/' . $unique_id . '?access_token=' . $token . '&&fields=name,email');
-                $data = json_decode($res->getBody()->getContents(), true);
-            } elseif ($request['medium'] == 'apple') {
+            } else {
                 $user = User::where('temp_token', $unique_id)->first();
                 $data = [
                     'email' => $user->email
@@ -459,22 +455,20 @@ class SocialAuthController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
 
-        $client = new Client();
+        if (!SocialIdentity::enabled($request['medium'])) {
+            return response()->json(['errors' => [['code' => 'login_type', 'message' => translate('messages.this_login_method_is_not_available')]]], 403);
+        }
+
         $token = $request['token'];
         $email = $request['email'];
         $unique_id = $request['unique_id'];
         try {
-            if ($request['medium'] == 'google') {
-                if($request->id_token  == true){
-                    $res = $client->request('GET', 'https://www.googleapis.com/oauth2/v3/tokeninfo?id_token=' . $token);
-                } else{
-                    $res = $client->request('GET',  'https://www.googleapis.com/oauth2/v3/userinfo?access_token=' . $token);
+            if ($request['medium'] != 'apple') {
+                $data = SocialIdentity::fetch($request['medium'], (string) $token, (string) $unique_id, $request->id_token == true);
+                if (!$data) {
+                    return response()->json(['error' => 'wrong credential.'], 403);
                 }
-                $data = json_decode($res->getBody()->getContents(), true);
-            } elseif ($request['medium'] == 'facebook') {
-                $res = $client->request('GET', 'https://graph.facebook.com/' . $unique_id . '?access_token=' . $token . '&&fields=name,email');
-                $data = json_decode($res->getBody()->getContents(), true);
-            } elseif ($request['medium'] == 'apple') {
+            } else {
                 $apple_login_data=\App\Models\BusinessSetting::where(['key'=>'apple_login'])->first();
                 if($apple_login_data){
                     $apple_login = json_decode($apple_login_data->value)[0];
@@ -515,7 +509,7 @@ class SocialAuthController extends Controller
         }
         if(!isset($claims)){
 
-            if (strcmp($email, $data['email']) != 0 && (!isset($data['id']) && !isset($data['kid']))) {
+            if (strcasecmp((string) $email, $data['email']) != 0) {
                 return response()->json(['error' => translate('messages.email_does_not_match')],403);
             }
         }

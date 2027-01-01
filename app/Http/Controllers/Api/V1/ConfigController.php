@@ -375,7 +375,7 @@ class ConfigController extends Controller
     public function place_api_autocomplete(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'search_text' => 'required',
+            'search_text' => 'required|string|max:200',
         ]);
 
         if ($validator->errors()->count() > 0) {
@@ -467,7 +467,8 @@ class ConfigController extends Controller
     public function place_api_details(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'placeid' => 'required',
+            // Goes into Google's address, so nothing but an id.
+            'placeid' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{5,400}$/'],
         ]);
 
         if ($validator->errors()->count() > 0) {

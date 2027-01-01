@@ -388,11 +388,11 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
     Route::group(['prefix' => 'config'], function () {
         Route::get('/', 'ConfigController@configuration')->middleware('cache.response:60');
         Route::get('/get-zone-id', 'ConfigController@get_zone');
-        Route::get('place-api-autocomplete', 'ConfigController@place_api_autocomplete');
-        Route::get('distance-api', 'ConfigController@distance_api');
-        Route::get('direction-api', 'ConfigController@direction_api');
-        Route::get('place-api-details', 'ConfigController@place_api_details');
-        Route::get('geocode-api', 'ConfigController@geocode_api');
+        Route::get('place-api-autocomplete', 'ConfigController@place_api_autocomplete')->middleware('throttle:maps');
+        Route::get('distance-api', 'ConfigController@distance_api')->middleware('throttle:maps');
+        Route::get('direction-api', 'ConfigController@direction_api')->middleware('throttle:maps');
+        Route::get('place-api-details', 'ConfigController@place_api_details')->middleware('throttle:maps');
+        Route::get('geocode-api', 'ConfigController@geocode_api')->middleware('throttle:maps');
         Route::get('get-PaymentMethods', 'ConfigController@getPaymentMethods');
     });
 
