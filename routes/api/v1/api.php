@@ -17,7 +17,6 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
     Route::group(['prefix' => 'configurations'], function () {
         Route::get('/', 'ExternalConfigurationController@getConfiguration');
         Route::get('/get-external', 'ExternalConfigurationController@getExternalConfiguration');
-        Route::post('/store', 'ExternalConfigurationController@updateConfiguration');
     });
 
     Route::get('/terms-and-conditions', 'HomeController@terms_and_conditions');
@@ -40,7 +39,6 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
     Route::group(['prefix' => 'auth', 'namespace' => 'Auth', 'middleware' => 'throttle:auth'], function () {
         Route::post('sign-up', 'CustomerAuthController@register');
         Route::post('login', 'CustomerAuthController@login');
-        Route::post('external-login', 'CustomerAuthController@customerLoginFromDrivemond');
         Route::post('verify-phone', 'CustomerAuthController@verify_phone_or_email');
         Route::post('update-info', 'CustomerAuthController@update_info');
         Route::post('firebase-verify-token', 'CustomerAuthController@firebase_auth_verify');
@@ -417,7 +415,6 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
     Route::group(['middleware'=>['module-check']], function(){
         Route::group(['prefix' => 'customer', 'middleware' => 'auth:api'], function () {
             Route::post('get-data', 'CustomerController@getCustomer');
-            Route::post('external-update-data', 'CustomerController@externalUpdateCustomer')->withoutMiddleware(['auth:api','module-check']);
             Route::get('notifications', 'NotificationController@get_notifications');
             Route::get('info', 'CustomerController@info');
             Route::get('update-zone', 'CustomerController@update_zone');
@@ -425,6 +422,7 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
             Route::post('update-interest', 'CustomerController@update_interest');
             Route::post('toggle-hide-phone', 'CustomerController@toggle_hide_phone');
             Route::put('cm-firebase-token', 'CustomerController@update_cm_firebase_token');
+            Route::post('logout', 'CustomerController@logout');
             Route::get('suggested-items', 'CustomerController@get_suggested_item');
             //Remove account
             Route::delete('remove-account', 'CustomerController@remove_account');
@@ -476,7 +474,6 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
                 Route::post('add-fund', 'WalletController@add_fund');
                 #handshake
                 Route::post('transfer-mart-to-drivemond', 'WalletController@transferMartToDrivemondWallet');
-                Route::post('transfer-mart-from-drivemond', 'WalletController@transferMartFromDrivemondWallet')->withoutMiddleware('auth:api');
             });
 
             // XP Leveling System

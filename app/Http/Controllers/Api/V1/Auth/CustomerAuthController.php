@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Models\Cart;
-use App\Models\ExternalConfiguration;
 use App\Models\User;
 use App\Models\Guest;
 use Carbon\CarbonInterval;
@@ -16,6 +15,7 @@ use App\Mail\EmailVerification;
 use App\Models\BusinessSetting;
 use App\CentralLogics\SMS_module;
 use App\CentralLogics\AkedlyGateway;
+use App\Support\FirebasePhoneCode;
 use App\Models\WalletTransaction;
 use App\Models\EmailVerifications;
 use Illuminate\Support\Facades\Auth;
@@ -229,20 +229,8 @@ class CustomerAuthController extends Controller
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
 
-        $webApiKey = BusinessSetting::where('key', 'firebase_web_api_key')->first()?->value??'';
-
-        $response = Http::post('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPhoneNumber?key='. $webApiKey, [
-            'sessionInfo' => $request->session_info,
-            'phoneNumber' => $request->phone,
-            'code' => $request->otp,
-        ]);
-
-        $responseData = $response->json();
-
-        if (isset($responseData['error'])) {
-            $errors = [];
-            $errors[] = ['code' => "403", 'message' => $responseData['error']['message']];
-            return response()->json(['errors' => $errors], 403);
+        if ($problem = FirebasePhoneCode::problem($request->session_info, $request->phone, $request->otp)) {
+            return response()->json(['errors' => [['code' => '403', 'message' => $problem]]], 403);
         }
 
         $user = User::Where(['phone' => $request->phone])->first();
@@ -549,6 +537,12 @@ class CustomerAuthController extends Controller
         $login_settings = array_column(BusinessSetting::whereIn('key',['manual_login_status','otp_login_status','social_login_status','google_login_status','facebook_login_status','apple_login_status','email_verification_status','phone_verification_status'
         ])->get(['key','value'])->toArray(), 'value', 'key');
 
+        // A way of signing in that is switched off in the admin is off here too,
+        // not only hidden in the app.
+        if (($login_settings[$request->login_type . '_login_status'] ?? 0) != 1) {
+            return response()->json(['errors' => [['code' => 'login_type', 'message' => translate('messages.this_login_method_is_not_available')]]], 403);
+        }
+
         if($request->login_type == 'manual'){
             $validator = Validator::make($request->all(), [
                 'email_or_phone' => 'required',
@@ -793,7 +787,7 @@ class CustomerAuthController extends Controller
 
                 $user = new User();
                 $user->phone = $request_data['phone'];
-                $user->password = bcrypt($request_data['phone']);
+                $user->password = bcrypt(\Illuminate\Support\Str::random(32));
                 $user->save();
             }
             $user = User::where('phone', $request_data['phone'])->first();
@@ -1152,7 +1146,9 @@ class CustomerAuthController extends Controller
                         $query->delete();
                     });
 
-            Cart::where('user_id', $guest_id)->update(['user_id' => $user->id, 'is_guest' => 0]);
+            // Guests and customers are counted separately: without is_guest this
+            // would also take the cart of the customer with the same number.
+            Cart::where(['user_id' => $guest_id, 'is_guest' => 1])->update(['user_id' => $user->id, 'is_guest' => 0]);
 
             if(addon_published_status('Rental')){
 
@@ -1166,8 +1162,8 @@ class CustomerAuthController extends Controller
                             $query->delete();
                         });
 
-                RentalCart::where('user_id', $guest_id)->update(['user_id' => $user->id, 'is_guest' => 0]);
-                RentalCartUserData::where('user_id', $guest_id)->update(['user_id' => $user->id, 'is_guest' => 0]);
+                RentalCart::where(['user_id' => $guest_id, 'is_guest' => 1])->update(['user_id' => $user->id, 'is_guest' => 0]);
+                RentalCartUserData::where(['user_id' => $guest_id, 'is_guest' => 1])->update(['user_id' => $user->id, 'is_guest' => 0]);
             }
         }
         return true;
@@ -1312,101 +1308,4 @@ class CustomerAuthController extends Controller
     }
 
     #handshake
-    public function customerLoginFromDrivemond(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'phone' => 'required',
-            'token' => 'required|min:6'
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json(['errors' => Helpers::error_processor($validator)], 403);
-        }
-
-        $user = User::where('phone', $request->phone)->first();
-
-        if (Helpers::checkSelfExternalConfiguration()) {
-            $driveMondBaseUrl = ExternalConfiguration::where('key', 'drivemond_base_url')->first()->value;
-            $driveMondToken = ExternalConfiguration::where('key', 'drivemond_token')->first()->value;
-            $systemSelfToken = ExternalConfiguration::where('key', 'system_self_token')->first()->value;
-            if (!$user){
-                $response = Http::withToken($request->token)->post($driveMondBaseUrl . '/api/customer/get-data',
-                    [
-                        'token' => $driveMondToken,
-                        'external_base_url' => url('/'),
-                        'external_token' => $systemSelfToken,
-                    ]);
-                if ($response->successful()) {
-                    $drivemondCustomerResponse = $response->json();
-                    if ($drivemondCustomerResponse['status']) {
-                        $drivemondCustomer = $drivemondCustomerResponse['data'];
-                        if (User::where('email', $drivemondCustomer['email'])->first()) {
-                            $errors = [];
-                            array_push($errors, ['code' => 'email_unique_402', 'message' => translate('messages.Email already exists, Please update your email')]);
-                            return response()->json([
-                                'errors' => $errors
-                            ], 403);
-                        }
-                        $user = User::create([
-                            'f_name' => $drivemondCustomer['first_name'],
-                            'l_name' => $drivemondCustomer['last_name'],
-                            'email' => $drivemondCustomer['email'],
-                            'phone' => $drivemondCustomer['phone'],
-                            'password' => $drivemondCustomer['password'],
-                            'is_phone_verified' => $drivemondCustomer['phone_verified_at'] ? 1 : 0,
-                        ]);
-                        $user->ref_code = Helpers::generate_referer_code($user);
-                        $user->save();
-                    } else {
-                        $drivemondCustomer = $drivemondCustomerResponse['data'];
-                        if ($drivemondCustomer['error_code'] == 402) {
-                            $errors = [];
-                            array_push($errors, ['code' => 'drivemond_external_configuration_402', 'message' => translate('messages.Drivemond external authentication failed')]);
-                            return response()->json([
-                                'errors' => $errors
-                            ], 403);
-                        }
-                    }
-
-                } else {
-                    $errors = [];
-                    array_push($errors, ['code' => 'drivemond_user_404', 'message' => translate('messages.Drivemond user not found')]);
-                    return response()->json([
-                        'errors' => $errors
-                    ], 403);
-                }
-            }
-
-
-            if (Auth::loginUsingId($user->id)) {
-                $token = auth()->user()->createToken('WaddyCustomerAuth')->accessToken;
-                if (!auth()->user()->status) {
-                    $errors = [];
-                    array_push($errors, ['code' => 'auth-003', 'message' => translate('messages.your_account_is_blocked')]);
-                    return response()->json([
-                        'errors' => $errors
-                    ], 403);
-                }
-                $user = auth()->user();
-                if ($user->ref_code == null && isset($user->id)) {
-                    $ref_code = Helpers::generate_referer_code($user);
-                    DB::table('users')->where('phone', $user->phone)->update(['ref_code' => $ref_code]);
-                }
-                return response()->json(['token' => $token, 'is_phone_verified' => auth()->user()->is_phone_verified], 200);
-            }
-
-            $errors = [];
-            array_push($errors, ['code' => 'auth-001', 'message' => translate('messages.Unauthorized')]);
-            return response()->json([
-                'errors' => $errors
-            ], 401);
-
-        }
-        $errors = [];
-        array_push($errors, ['code' => 'external_config_404', 'message' => translate('messages.External configuration not found')]);
-        return response()->json([
-            'errors' => $errors
-        ], 403);
-    }
-
 }

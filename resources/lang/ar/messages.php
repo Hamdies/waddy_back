@@ -5744,6 +5744,8 @@
   'reset_mail_not_sent' => 'لم نتمكن من إرسال البريد. حاول لاحقًا أو تواصل مع دعم وادي.',
   'please_try_again_after_' => 'حاول مرة أخرى بعد ',
   'too_many_requests_try_again_shortly' => 'محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى.',
+  'failed_to_verify_otp' => 'الكود غير صحيح لهذا الرقم. اطلب كودًا جديدًا.',
+  'this_login_method_is_not_available' => 'طريقة تسجيل الدخول هذه غير متاحة.',
   'verify_your_phone_again_to_continue' => 'يرجى تأكيد رقم هاتفك مرة أخرى للمتابعة.',
   'vet_apply_badge' => 'للأطباء البيطريين والعيادات',
   'vet_apply_title' => 'سجّل عيادتك على وادي بتس',

@@ -7,6 +7,7 @@ use App\Models\Order;
 use Illuminate\Http\Request;
 use App\Models\BusinessSetting;
 use App\Library\Payer;
+use App\Support\PaymentReturn;
 use App\Traits\Payment;
 use App\Library\Receiver;
 use App\Library\Payment as PaymentInfo;
@@ -40,10 +41,6 @@ class PaymentController extends Controller
     }
     public function payment(Request $request)
     {
-        if ($request->has('callback')) {
-            Order::where(['id' => $request->order_id])->update(['callback' => $request['callback']]);
-        }
-
         session()->put('customer_id', $request['customer_id']);
         session()->put('payment_platform', $request['payment_platform']);
         session()->put('order_id', $request->order_id);
@@ -51,6 +48,10 @@ class PaymentController extends Controller
         $order = Order::where(['id' => $request->order_id, 'user_id' => $request['customer_id']])->first();
         if(!$order){
             return response()->json(['errors' => ['code' => 'order-payment', 'message' => 'Data not found']], 403);
+        }
+        $callback = PaymentReturn::safe($request['callback'] ?? session('callback'));
+        if ($request->has('callback')) {
+            Order::where('id', $order->id)->update(['callback' => $callback]);
         }
         if($order->is_guest){
             $customer_details = json_decode($order['delivery_address'],true);
@@ -117,7 +118,7 @@ class PaymentController extends Controller
             receiver_id: '100',
             additional_data: $additional_data,
             payment_amount: $order_amount,
-            external_redirect_link: $request->has('callback')?$request['callback']:session('callback'),
+            external_redirect_link: $callback,
             attribute: 'order',
             attribute_id: $order->id
         );
@@ -133,7 +134,7 @@ class PaymentController extends Controller
     public function success()
     {
         $order = Order::where(['id' => session('order_id'), 'user_id'=>session('customer_id')])->first();
-        if (isset($order) && $order->callback != null) {
+        if (isset($order) && PaymentReturn::safe($order->callback)) {
             return redirect($order->callback . '&status=success');
         }
         return response()->json(['message' => 'Payment succeeded'], 200);
@@ -142,7 +143,7 @@ class PaymentController extends Controller
     public function fail()
     {
         $order = Order::where(['id' => session('order_id'), 'user_id'=>session('customer_id')])->first();
-        if (isset($order) && $order->callback != null) {
+        if (isset($order) && PaymentReturn::safe($order->callback)) {
             return redirect($order->callback . '&status=fail');
         }
         return response()->json(['message' => 'Payment failed'], 403);
@@ -150,7 +151,7 @@ class PaymentController extends Controller
     public function cancel(Request $request)
     {
         $order = Order::where(['id' => session('order_id'), 'user_id'=>session('customer_id')])->first();
-        if (isset($order) && $order->callback != null) {
+        if (isset($order) && PaymentReturn::safe($order->callback)) {
             return redirect($order->callback . '&status=fail');
         }
         return response()->json(['message' => 'Payment failed'], 403);

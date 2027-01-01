@@ -71,8 +71,20 @@ class ConversationController extends Controller
         ];
     }
 
+    /** A chat this customer is in, or null. */
+    private static function customerChat(Request $request): ?Conversation
+    {
+        $me = UserInfo::where('user_id', $request->user()->id)->value('id');
+
+        return $me ? Conversation::with(['sender','receiver','last_message'])->whereUser($me)->find($request->conversation_id) : null;
+    }
+
     public function messages_store(Request $request)
     {
+        // Only this customer's own chats.
+        if ($request->conversation_id && !self::customerChat($request)) {
+            return response()->json(['errors' => [['code' => 'conversation', 'message' => translate('messages.not_found')]]], 404);
+        }
         if (self::isStoreChat($request)) {
             return self::storeChatClosed();
         }
@@ -106,7 +118,9 @@ class ConversationController extends Controller
         if($request->conversation_id){
             $conversation = Conversation::find($request->conversation_id);
 
-            if($conversation->sender_id == $sender->id){
+            if(self::isSupport($conversation)){
+                $receiver_id = 0;
+            }elseif($conversation->sender_id == $sender->id){
                 $receiver_id = $conversation->receiver_id;
                 $receiver = UserInfo::find($receiver_id);
                 if($receiver->vendor_id){
@@ -192,8 +206,11 @@ class ConversationController extends Controller
         $message->conversation_id = $conversation->id;
         $message->sender_id = $sender->id;
         $message->message = $request->message;
-        $message->order_id = $request?->order_id ?? null;
-        $message->reply_to_message_id = $request->reply_to_message_id ?? null;
+        // Both come back with their contents, so they must be the customer's own.
+        $message->order_id = $request->order_id
+            ? Order::where(['id' => $request->order_id, 'user_id' => $request->user()->id, 'is_guest' => 0])->value('id') : null;
+        $message->reply_to_message_id = $request->reply_to_message_id
+            ? Message::where(['id' => $request->reply_to_message_id, 'conversation_id' => $conversation->id])->value('id') : null;
         $message->status = 'sent';
 
         if($image_name && count($image_name)>0){
@@ -425,7 +442,7 @@ class ConversationController extends Controller
 
         $conversation = null;
         if($request->conversation_id){
-            $conversation = Conversation::with(['sender','receiver','last_message'])->find($request->conversation_id);
+            $conversation = self::customerChat($request);
         }else if($request->has('admin_id')){
             $conversation = Conversation::with(['sender','receiver','last_message'])->WhereConversation($user->id,0)->first();
             $order=0;

@@ -16,6 +16,7 @@ use App\Models\OrderDetail;
 use Carbon\CarbonInterval;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
+use App\Support\FirebasePhoneCode;
 use App\Models\OrderReference;
 use Illuminate\Support\Carbon;
 use App\Models\CustomerAddress;
@@ -291,6 +292,14 @@ class CustomerController extends Controller
         return response()->json(['message' => translate('messages.updated_successfully')], 200);
     }
 
+    /** Ends this phone's session only; the customer's other phones stay signed in. */
+    public function logout(Request $request)
+    {
+        $request->user()->token()?->revoke();
+
+        return response()->json(['message' => translate('messages.updated_successfully')], 200);
+    }
+
     public function get_suggested_item(Request $request)
     {
         if (!$request->hasHeader('zoneId')) {
@@ -438,7 +447,15 @@ class CustomerController extends Controller
 
         $login_settings = array_column(BusinessSetting::whereIn('key', ['email_verification_status', 'phone_verification_status', 'firebase_otp_verification'])->get(['key', 'value'])->toArray(), 'value', 'key');
 
-        if($request->button_type != 'change_password' && !$request->otp ){
+        // A new password is not a way to change the phone or email.
+        if ($request->button_type == 'change_password') {
+            $request->merge(['phone' => $user->phone, 'email' => $user->email]);
+        }
+
+        // A code only counts together with what it is meant to prove.
+        $proving = $request->otp && in_array($request->verification_on, ['phone', 'email'], true) ? $request->verification_on : null;
+
+        if($request->button_type != 'change_password' && !$proving ){
             if (  data_get($login_settings, 'phone_verification_status') == 1  && ($user->phone != $request->phone  || $request->button_type == 'phone' || (!$user->is_phone_verified  && !$request->button_type) )) {
                 if (data_get($login_settings, 'firebase_otp_verification') == 1) {
                     return response()->json(['verification_on' => 'phone', 'verification_medium' => 'firebase', 'otp_send' => true, 'message' => translate('Otp_successfully_sent')], 200);
@@ -453,6 +470,15 @@ class CustomerController extends Controller
             }
         }
 
+
+        if ($user->phone != $request->phone && $proving !== 'phone') {
+            if (data_get($login_settings, 'phone_verification_status') == 1) {
+                return response()->json(['errors' => [['code' => 'phone', 'message' => translate('messages.verify_your_phone_again_to_continue')]]], 403);
+            }
+            // Saved with the rest below. Nobody proved it, so its real owner
+            // must not be signed in to this account without being asked.
+            $user->is_phone_verified = 0;
+        }
 
         if($user->is_email_verified  == 1 && $user->email != $request->email ){
             $user->is_email_verified = 0;
@@ -625,18 +651,8 @@ class CustomerController extends Controller
     }
     private function check_firebase_otp($request)
     {
-        $webApiKey = BusinessSetting::where('key', 'firebase_web_api_key')->first()?->value ?? '';
-
-        $response = Http::post('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPhoneNumber?key=' . $webApiKey, [
-            'sessionInfo' => $request->session_info,
-            'phoneNumber' => $request->phone,
-            'code' => $request->otp,
-        ]);
-
-        $responseData = $response->json();
-
-        if (isset($responseData['error'])) {
-            return  ['is_success' => false, 'verification_medium' => 'firebase', 'message' => $responseData['error']['message'], 'code' => 403];
+        if ($problem = FirebasePhoneCode::problem($request->session_info, $request->phone, $request->otp)) {
+            return ['is_success' => false, 'verification_medium' => 'firebase', 'message' => $problem, 'code' => 403];
         }
         return ['is_success' => true, 'verification_medium' => 'firebase',  'message' => translate('Otp_verification_successful'), 'code' => 200];
     }
@@ -774,71 +790,4 @@ class CustomerController extends Controller
 
     }
 
-    public function externalUpdateCustomer(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'bearer_token' => 'required',
-            'token' => 'required',
-            'external_base_url' => 'required',
-            'external_token' => 'required',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json(['errors' => Helpers::error_processor($validator)], 403);
-        }
-        if (Helpers::checkSelfExternalConfiguration() && Helpers::checkExternalConfiguration($request->external_base_url, $request->external_token, $request->token)) {
-            $driveMondBaseUrl = ExternalConfiguration::where('key', 'drivemond_base_url')->first()?->value;
-            $driveMondToken = ExternalConfiguration::where('key', 'drivemond_token')->first()?->value;
-            $systemSelfToken = ExternalConfiguration::where('key', 'system_self_token')->first()?->value;
-            $response = Http::withToken($request->bearer_token)->post($driveMondBaseUrl . '/api/customer/get-data',
-                [
-                    'token' => $driveMondToken,
-                    'external_base_url' => url('/'),
-                    'external_token' => $systemSelfToken,
-                ]);
-            if ($response->successful()) {
-                $drivemondCustomerResponse = $response->json();
-                if ($drivemondCustomerResponse['status']) {
-                    $drivemondCustomer = $drivemondCustomerResponse['data'];
-                    $user = User::where(['phone' => $drivemondCustomer['phone']])->first();
-                    if ($user) {
-                        $user->f_name = $drivemondCustomer['first_name'];
-                        $user->l_name = $drivemondCustomer['last_name'];
-                        $user->email = $drivemondCustomer['email'];
-                        $user->password = $drivemondCustomer['password'];
-                        $user->save();
-
-                        if ($user->userinfo) {
-                            $userinfo = $user->userinfo;
-                            $userinfo->f_name = $drivemondCustomer['first_name'];
-                            $userinfo->l_name = $drivemondCustomer['last_name'];
-                            $userinfo->email = $drivemondCustomer['email'];
-                            $userinfo->save();
-                        }
-                        $data = [
-                            'status' => true,
-                            'data' => $user
-                        ];
-                        return response()->json($data);
-                    }
-                }
-            }
-            $drivemondCustomer = $drivemondCustomerResponse['data'];
-            if ($drivemondCustomer['error_code'] == 402) {
-                $data = [
-                    'status' => false,
-                    'data' => ['error_code' => 402, 'message' => "Drivemond user not found"]
-                ];
-                return response()->json($data);
-            }
-
-        }
-        $data = [
-            'status' => false,
-            'data' => ['error_code' => 402, 'message' => "Invalid token"]
-        ];
-        return response()->json($data);
-
-
-    }
 }

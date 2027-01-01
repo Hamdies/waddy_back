@@ -233,7 +233,7 @@ class CartController extends Controller
 
         $user_id = $user ? $user->id : $request['guest_id'];
         $is_guest = $user ? 0 : 1;
-        $cart = Cart::find($request->cart_id);
+        $cart = Cart::where(['user_id' => $user_id, 'is_guest' => $is_guest])->find($request->cart_id);
         if (!$cart) {
             return response()->json($this->userCart($user_id, $is_guest), 200);
         }
@@ -254,9 +254,7 @@ class CartController extends Controller
                 ], 403);
             }
 
-            $cart->user_id = $user_id;
             $cart->module_id = $request->header('moduleId') ?: ($cart->module_id ?: $item?->module_id);
-            $cart->is_guest = $is_guest;
             $cart->add_on_ids = isset($request->add_on_ids) ? json_encode($request->add_on_ids) : $cart->add_on_ids;
             $cart->add_on_qtys = isset($request->add_on_qtys) ? json_encode($request->add_on_qtys) : $cart->add_on_qtys;
             $cart->price = $request->price;
@@ -286,8 +284,7 @@ class CartController extends Controller
         $user_id = $user ? $user->id : $request['guest_id'];
         $is_guest = $user ? 0 : 1;
 
-        $cart = Cart::find($request->cart_id);
-        $cart?->delete();
+        Cart::where(['user_id' => $user_id, 'is_guest' => $is_guest])->find($request->cart_id)?->delete();
 
         $carts = $this->formatCartCollection(
             Cart::where('user_id', $user_id)

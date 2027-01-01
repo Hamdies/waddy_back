@@ -6,7 +6,6 @@ use App\CentralLogics\Helpers;
 use App\Models\ExternalConfiguration;
 use Illuminate\Http\Request;
 use App\Models\BusinessSetting;
-use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Validator;
 
@@ -32,33 +31,6 @@ class ExternalConfigurationController extends Controller
             'app_url_ios' => $app_url_ios,
         ];
         return response()->json($configs);
-    }
-
-    public function updateConfiguration(Request $request)
-    {
-        if ($request?->drivemond_business_name) {
-            DB::table('external_configurations')->updateOrInsert(['key' => 'drivemond_business_name'], [
-                'value' => $request?->drivemond_business_name
-            ]);
-        }
-
-        if ($request?->drivemond_business_logo) {
-            DB::table('external_configurations')->updateOrInsert(['key' => 'drivemond_business_logo'], [
-                'value' => $request?->drivemond_business_logo
-            ]);
-        }
-
-        if ($request?->drivemond_app_url_android) {
-            DB::table('external_configurations')->updateOrInsert(['key' => 'drivemond_app_url_android'], [
-                'value' => $request?->drivemond_app_url_android
-            ]);
-        }
-        if ($request?->drivemond_app_url_ios) {
-            DB::table('external_configurations')->updateOrInsert(['key' => 'drivemond_app_url_ios'], [
-                'value' => $request?->drivemond_app_url_ios
-            ]);
-        }
-        return response()->json(['message' => 'Configuration updated successfully.']);
     }
 
     public function getExternalConfiguration(Request $request)

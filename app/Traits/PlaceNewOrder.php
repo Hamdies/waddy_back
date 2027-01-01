@@ -758,18 +758,18 @@ trait PlaceNewOrder
         }
         if ($request->guest_id  && isset($user->id)) {
 
-            $userStoreIds = Cart::where('user_id', $request->guest_id)
+            $userStoreIds = Cart::where(['carts.user_id' => $request->guest_id, 'carts.is_guest' => 1])
                 ->join('items', 'carts.item_id', '=', 'items.id')
                 ->pluck('items.store_id')
                 ->toArray();
 
-            Cart::where('user_id', $user->id)
+            Cart::where(['user_id' => $user->id, 'is_guest' => 0])
                 ->whereHas('item', function ($query) use ($userStoreIds) {
                     $query->whereNotIn('store_id', $userStoreIds);
                 })
                 ->delete();
 
-            Cart::where('user_id', $request->guest_id)->update(['user_id' => $user->id, 'is_guest' => 0]);
+            Cart::where(['user_id' => $request->guest_id, 'is_guest' => 1])->update(['user_id' => $user->id, 'is_guest' => 0]);
         }
 
         return ['newUser' => true, 'user' => $user];

@@ -7,6 +7,7 @@ use App\Models\Setting;
 use Carbon\CarbonInterval;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
+use App\Support\FirebasePhoneCode;
 use Illuminate\Support\Carbon;
 use App\Models\BusinessSetting;
 use App\CentralLogics\SMS_module;
@@ -14,7 +15,6 @@ use Illuminate\Support\Facades\DB;
 use App\Mail\UserPasswordResetMail;
 use App\Http\Controllers\Controller;
 use App\Models\PasswordReset;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Modules\Gateways\Traits\SmsGateway;
 use Illuminate\Support\Facades\Validator;
@@ -259,6 +259,8 @@ class PasswordResetController extends Controller
             if ($request['password'] == $request['confirm_password']) {
                 $user->password = bcrypt($request['confirm_password']);
                 $user->save();
+                // Whoever was signed in with the old password is signed out.
+                $user->tokens()->update(['revoked' => true]);
                 PasswordReset::where(['token' => $request['reset_token']])->where(isset($request->phone) ? ['phone' => $request->phone] : ['email' => $request->email])->delete();
                 return response()->json(['message' => translate('Password changed successfully.')], 200);
             }
@@ -284,23 +286,8 @@ class PasswordResetController extends Controller
         }
 
 
-        $webApiKey = BusinessSetting::where('key', 'firebase_web_api_key')->first()->value??'';
-
-//        $firebaseOTPVerification = Helpers::get_business_settings('firebase_otp_verification');
-//        $webApiKey = $firebaseOTPVerification ? $firebaseOTPVerification['web_api_key'] : '';
-
-        $response = Http::post('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPhoneNumber?key='. $webApiKey, [
-            'sessionInfo' => $request->sessionInfo,
-            'phoneNumber' => $request->phoneNumber,
-            'code' => $request->code,
-        ]);
-
-        $responseData = $response->json();
-
-        if (isset($responseData['error'])) {
-            $errors = [];
-            $errors[] = ['code' => "403", 'message' => $responseData['error']['message']];
-            return response()->json(['errors' => $errors], 403);
+        if ($problem = FirebasePhoneCode::problem($request->sessionInfo, $request->phoneNumber, $request->code)) {
+            return response()->json(['errors' => [['code' => '403', 'message' => $problem]]], 403);
         }
 
         $user = User::Where(['phone' => $request->phoneNumber])->first();
