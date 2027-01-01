@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class Guest extends Model
@@ -21,6 +22,20 @@ class Guest extends Model
     public static function newToken(): string
     {
         return Str::random(64);
+    }
+
+    /**
+     * Is this request from that guest? The id is a counter, so the token has to
+     * match once one is sent or required; older apps send only the id.
+     */
+    public static function sentBy(Request $request, $guestId): bool
+    {
+        $token = $request->header('guest-token') ?: $request->input('guest_token');
+        if (!is_string($token) || $token === '') {
+            return !config('guest.require_token');
+        }
+
+        return static::where('id', $guestId)->where('token', $token)->exists();
     }
 
     public function orders()

@@ -1136,7 +1136,7 @@ class CustomerAuthController extends Controller
     }
 
     private function check_guest_cart($user, $guest_id){
-        if($guest_id && isset($user->id)){
+        if($guest_id && isset($user->id) && Guest::sentBy(request(), $guest_id)){
 
 
                     Cart::where(['user_id' => $user->id, 'is_guest' => 0])

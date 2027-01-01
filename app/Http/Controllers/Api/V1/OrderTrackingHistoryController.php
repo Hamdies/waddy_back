@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Guest;
 use App\Models\Order;
 use App\Models\OrderTrackingLog;
 use Illuminate\Http\Request;
@@ -65,7 +66,7 @@ class OrderTrackingHistoryController extends Controller
     private function canAccessOrder(Request $request, Order $order): bool
     {
         // Check if logged-in user owns the order
-        if ($request->user() && $request->user()->id === $order->user_id) {
+        if ($request->user() && !$order->is_guest && $request->user()->id === $order->user_id) {
             return true;
         }
         
@@ -94,7 +95,7 @@ class OrderTrackingHistoryController extends Controller
         
         // For guest orders, check guest ID
         if ($order->is_guest && $request->has('guest_id')) {
-            return $order->user_id == $request->guest_id;
+            return $order->user_id == $request->guest_id && Guest::sentBy($request, $request->guest_id);
         }
         
         return false;

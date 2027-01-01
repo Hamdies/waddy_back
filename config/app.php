@@ -80,6 +80,15 @@ return [
     */
     'require_profile_token' => env('REQUIRE_PROFILE_TOKEN', false),
 
+    /*
+    | Where the customer app's "Update now" goes while the admin has no link saved.
+    | Version 1.0.0 crashes on that button when it gets none.
+    */
+    'customer_store_links' => [
+        'android' => 'https://play.google.com/store/apps/details?id=com.hamdiesolutions.waddi',
+        'ios' => 'https://apps.apple.com/app/id6757408049',
+    ],
+
     'timezone' => 'UTC',
 
     /*

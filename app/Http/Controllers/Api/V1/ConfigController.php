@@ -194,8 +194,11 @@ class ConfigController extends Controller
             'currency_symbol' => $currency_symbol,
             'currency_symbol_direction' => $settings['currency_symbol_position'],
             'app_minimum_version_android' => (float)$settings['app_minimum_version_android'],
-            'app_url_android' => $settings['app_url_android'],
-            'app_url_ios' => $settings['app_url_ios'],
+            // The numbers above and below are for version 1.0.0, which reads a fraction: 1.10 is 1.1 there.
+            'app_oldest_version_android' => (string) $settings['app_minimum_version_android'],
+            'app_oldest_version_ios' => (string) $settings['app_minimum_version_ios'],
+            'app_url_android' => $settings['app_url_android'] ?: config('app.customer_store_links.android'),
+            'app_url_ios' => $settings['app_url_ios'] ?: config('app.customer_store_links.ios'),
             'app_minimum_version_ios' => (float)$settings['app_minimum_version_ios'],
             'app_minimum_version_android_store' => (float)(isset($settings['app_minimum_version_android_store']) ? $settings['app_minimum_version_android_store'] : 0),
             'app_url_android_store' => (isset($settings['app_url_android_store']) ? $settings['app_url_android_store'] : null),
