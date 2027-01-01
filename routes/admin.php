@@ -15,7 +15,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         Route::post('settings-password', 'TeamDeskController@savePassword')->name('settings-password');
         Route::get('/get-store-data', 'SystemController@store_data')->name('get-store-data');
         Route::post('remove_image', 'BusinessSettingsController@remove_image')->name('remove_image');
-        Route::get('system-currency', 'SystemController@system_currency')->name('system_currency');
         //dashboard
         Route::get('/', 'DashboardController@dashboard')->name('dashboard');
 
@@ -31,8 +30,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('{section}', 'PanelController@index')->name('section')->whereIn('section', \App\Support\AdminMenu::sections());
             Route::group(['prefix' => 'api'], function () {
                 Route::get('counts', 'PanelController@counts')->name('counts');
-                Route::get('settings', 'PanelController@settings')->name('settings');
-                Route::post('settings', 'PanelController@saveSettings')->name('settings.save');
                 Route::get('live', 'PanelController@liveData')->name('live.data');
                 Route::post('live', 'PanelController@liveAction')->name('live.action');
                 Route::get('res/{res}', 'PanelController@list')->name('list');
@@ -444,7 +441,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             ] as $before => $now) {
                 Route::redirect("$place/$before", "/admin/people/$now")->name('moved.' . md5("$place/$before"));
             }
-            Route::redirect("$place/settings", '/admin/business-settings/business-setup/customer')->name('moved.' . md5("$place/settings"));
+            Route::redirect("$place/settings", '/admin/setup/customers')->name('moved.' . md5("$place/settings"));
         }
         foreach (['transactions/customer/view/{customer}' => 'customers/{customer}', 'users/customer/xp/users/{customer}' => 'customers/{customer}/xp', 'panel/customers' => 'customers', 'users/contact/contact-list' => 'messages', 'users/contact/contact-view/{id}' => 'messages',
             'users' => 'customers', 'panel/couriers' => 'riders', 'users/delivery-man' => 'riders', 'users/delivery-man/list' => 'riders', 'users/delivery-man/add' => 'riders/new', 'users/delivery-man/new' => 'riders/applications', 'users/delivery-man/deny' => 'riders/applications?show=refused',
@@ -458,8 +455,20 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::redirect(rtrim("vet-clinics/$before", '/'), "/admin/stores/clinics$now")->name('moved.' . md5("vet-clinics/$before"));
         }
 
-        Route::get('maintenance-mode', 'SystemController@maintenance_mode')->name('maintenance-mode');
-        Route::get('ramadan-mode', 'SystemController@ramadan_mode')->name('ramadan-mode');
+        // Settings of the business (AD-8).
+        Route::prefix('setup')->name('setup.')->group(function () {
+            Route::get('reasons', 'SetupController@reasons')->name('reasons');
+            Route::post('reasons/{list}', 'SetupController@write')->name('reasons.add');
+            Route::post('reasons/{list}/{id}', 'SetupController@write')->whereNumber('id')->name('reasons.save');
+            Route::post('reasons/{list}/{id}/turn', 'SetupController@turn')->whereNumber('id')->name('reasons.turn');
+            Route::delete('reasons/{list}/{id}', 'SetupController@drop')->whereNumber('id')->name('reasons.drop');
+            Route::get('{page}', 'SetupController@show')->name('show');
+            Route::post('{page}', 'SetupController@save')->name('save');
+        });
+        foreach (['panel/settings' => 'company', 'business-settings/app-settings' => 'versions', 'refund/settings' => 'complaints'] as $before => $now) {
+            Route::redirect($before, "/admin/setup/$now")->name('moved.' . md5($before));
+        }
+
         Route::get('landing-page', 'SystemController@landing_page')->name('landing-page');
 
         Route::group(['prefix' => 'parcel', 'as' => 'parcel.', 'middleware' => ['module:parcel']], function () {
@@ -621,12 +630,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         });
         // Refund
         Route::group(['prefix' => 'refund', 'as' => 'refund.', 'middleware' => ['module:order']], function () {
-            Route::get('settings', 'OrderController@refund_settings')->name('refund_settings');
-            Route::get('refund_mode', 'OrderController@refund_mode')->name('refund_mode');
-            Route::post('refund_reason', 'OrderController@refund_reason')->name('refund_reason');
-            Route::get('/status/{id}/{status}', 'OrderController@reason_status')->name('reason_status');
-            Route::put('reason_edit/', 'OrderController@reason_edit')->name('reason_edit');
-            Route::delete('reason_delete/{id}', 'OrderController@reason_delete')->name('reason_delete');
             Route::put('order_refund_rejection/', 'OrderController@order_refund_rejection')->name('order_refund_rejection');
             Route::get('/{status}', 'OrderDeskController@old')->name('refund_attr');
         });
@@ -634,20 +637,13 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
 
         Route::group(['prefix' => 'business-settings', 'as' => 'business-settings.', 'middleware' => ['module:settings']], function () {
-            Route::get('business-setup/{tab?}', 'BusinessSettingsController@business_index')->name('business-setup');
+            Route::get('business-setup/{tab?}', 'SetupController@before')->name('business-setup');
             Route::get('react-setup', 'BusinessSettingsController@react_setup')->name('react-setup');
             Route::post('react-update', 'BusinessSettingsController@react_update')->name('react-update');
-            Route::post('update-setup', 'BusinessSettingsController@business_setup')->name('update-setup');
             Route::post('update-landing-setup', 'BusinessSettingsController@landing_page_settings_update')->name('update-landing-setup');
             Route::delete('delete-custom-landing-page', 'BusinessSettingsController@delete_custom_landing_page')->name('delete-custom-landing-page');
-            Route::post('update-dm', 'BusinessSettingsController@update_dm')->name('update-dm');
-            Route::post('update-disbursement', 'BusinessSettingsController@update_disbursement')->name('update-disbursement');
             Route::post('update-websocket', 'BusinessSettingsController@update_websocket')->name('update-websocket');
-            Route::post('update-store', 'BusinessSettingsController@update_store')->name('update-store');
-            Route::post('update-order', 'BusinessSettingsController@update_order')->name('update-order');
             Route::post('update-priority', 'BusinessSettingsController@update_priority')->name('update-priority');
-            Route::get('app-settings', 'BusinessSettingsController@app_settings')->name('app-settings');
-            Route::POST('app-settings', 'BusinessSettingsController@update_app_settings');
             Route::get('pages/admin-landing-page-settings/{tab?}', 'BusinessSettingsController@admin_landing_page_settings')->name('admin-landing-page-settings');
             Route::POST('pages/admin-landing-page-settings/{tab}', 'BusinessSettingsController@update_admin_landing_page_settings');
             Route::get('promotional-status/{id}/{status}', 'BusinessSettingsController@promotional_status')->name('promotional-status');
@@ -823,20 +819,10 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
             });
 
-            Route::get('order-cancel-reasons/status/{id}/{status}', 'OrderCancelReasonController@status')->name('order-cancel-reasons.status');
-            Route::post('order-cancel-reasons/store', 'OrderCancelReasonController@store')->name('order-cancel-reasons.store');
-            Route::put('order-cancel-reasons/update', 'OrderCancelReasonController@update')->name('order-cancel-reasons.update');
-            Route::delete('order-cancel-reasons/destroy/{id}', 'OrderCancelReasonController@destroy')->name('order-cancel-reasons.destroy');
 
-            Route::post('automated-message/store', 'AutomatedMessageController@store')->name('automated_message.store');
-            Route::put('automated-message/update', 'AutomatedMessageController@update')->name('automated_message.update');
-            Route::get('automated-message/status/{id}/{status}', 'AutomatedMessageController@status')->name('automated_message.status');
-            Route::delete('automated-message/destroy/{id}', 'AutomatedMessageController@destroy')->name('automated_message.destroy');
 
         });
 
-        // The customer tab of the business settings saves here.
-        Route::post('customer/update-settings', 'CustomerController@update_settings')->name('customer.update-settings')->middleware('module:customer_management');
         //Pos system
         Route::group(['prefix' => 'pos', 'as' => 'pos.'], function () {
             Route::post('variant_price', 'POSController@variant_price')->name('variant_price');

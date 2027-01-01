@@ -40,6 +40,13 @@ class StorePushService
     public const PUSH_DEFAULTS = ['cancel' => true, 'rider' => true, 'reviews' => true, 'payouts' => true, 'tips' => true];
 
     /**
+     * The alarm sounds bundled in the store app. A phone that registers with
+     * one of them runs a build that rings by itself while closed (see
+     * asAlarm); older builds send none and keep the plain push.
+     */
+    public const TONES = ['waddy', 'zaffa', 'sagat', 'qanun'];
+
+    /**
      * Statuses after which the store no longer needs to be alerted: someone
      * has started on the order, or it is over.
      */
@@ -48,7 +55,7 @@ class StorePushService
         'canceled', 'failed', 'refund_requested', 'refunded',
     ];
 
-    public static function register(Vendor|VendorEmployee $login, string $fcmToken, ?string $platform = null, ?string $language = null): void
+    public static function register(Vendor|VendorEmployee $login, string $fcmToken, ?string $platform = null, ?string $language = null, ?string $tone = null): void
     {
         $storeId = $login instanceof VendorEmployee ? $login->store_id : $login->stores()->value('id');
         if (!$storeId || !self::isRealToken($fcmToken)) {
@@ -63,7 +70,8 @@ class StorePushService
             'platform' => $platform ? mb_substr($platform, 0, 16) : null,
             'language' => in_array($language, ['en', 'ar'], true) ? $language : null,
             'last_seen_at' => now(),
-        ]);
+            // Left out for older builds, so a server without the column still registers them.
+        ] + (in_array($tone, self::TONES, true) ? ['alert_tone' => $tone] : []));
 
         $column = $login instanceof Vendor ? 'vendor_id' : 'vendor_employee_id';
         $keep = StoreDevice::where($column, $login->id)->orderByDesc('last_seen_at')
@@ -143,9 +151,54 @@ class StorePushService
         if (!self::wants($store, $category)) {
             return;
         }
-        foreach (self::tokens($store) as $token) {
-            Helpers::send_push_notif_to_device($token, $data);
+        // New orders are written in each phone's own language: the request that
+        // places the order runs in the customer's.
+        if (($data['type'] ?? '') === 'new_order' && !empty($data['order_id'])) {
+            $fallback = app()->getLocale() === 'ar' ? 'ar' : 'en';
+            foreach (self::tokensByLanguage($store, $fallback) as $lang => $tokens) {
+                self::deliver($store, $tokens, self::newOrderText((int) $data['order_id'], $lang) + $data);
+            }
+            return;
         }
+        self::deliver($store, self::tokens($store), $data);
+    }
+
+    /** Pure, so it is tested. */
+    public static function newOrderText(int $orderId, string $lang): array
+    {
+        return $lang === 'ar'
+            ? ['title' => "طلب جديد #{$orderId}", 'description' => 'افتحه وابدأ التجهيز.']
+            : ['title' => "New order #{$orderId}", 'description' => 'Open it and start preparing.'];
+    }
+
+    /** Sends to phones, asking the ones that can to ring until it is opened. */
+    public static function deliver(Store $store, array $tokens, array $data): void
+    {
+        $phones = Helpers::push_rings($data, (string) ($data['order_id'] ?? '')) && config('order.store_alarm_push')
+            ? StoreDevice::where('store_id', $store->id)->get()->keyBy('fcm_token')
+            : collect();
+        foreach ($tokens as $token) {
+            $phone = $phones->get($token);
+            Helpers::send_push_notif_to_device($token, $phone?->alert_tone
+                ? $data + ['alarm_tone' => $phone->alert_tone, 'alarm_platform' => $phone->platform]
+                : $data);
+        }
+    }
+
+    /**
+     * A new order for a phone that rings by itself. Android gets it data-only:
+     * with a notification block the system shows the push, plays the sound once
+     * and the app's code never runs. iOS cannot run code for it, so it plays
+     * the store's tone as a 28 s sound file from the app. Pure, so it is tested.
+     */
+    public static function asAlarm(array $postData, ?string $platform, string $tone): array
+    {
+        if ($platform === 'ios') {
+            $postData['message']['apns']['payload']['aps']['sound'] = "order_{$tone}.caf";
+        } elseif ($platform === 'android') {
+            unset($postData['message']['notification']);
+        }
+        return $postData;
     }
 
     /**

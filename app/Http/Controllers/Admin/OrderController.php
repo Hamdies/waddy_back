@@ -21,7 +21,6 @@ use App\Models\Translation;
 use App\Exports\OrderExport;
 use App\Mail\RefundRejected;
 use App\Models\ItemCampaign;
-use App\Models\RefundReason;
 use App\Traits\PlaceNewOrder;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
@@ -1399,116 +1398,6 @@ class OrderController extends Controller
         return (new FastExcel(OrderLogic::format_export_data($orders, $type)))->download('Orders.xlsx');
     }
 
-    public function refund_settings()
-    {
-        $refund_active_status = BusinessSetting::where(['key' => 'refund_active_status'])->first();
-        $reasons = RefundReason::orderBy('id', 'desc')
-            ->paginate(config('default_pagination'));
-        return view('admin-views.refund.index', compact('refund_active_status', 'reasons'));
-    }
-
-    public function refund_reason(Request $request)
-    {
-        $request->validate([
-            'reason' => 'required|max:191',
-            'reason.0' => 'required',
-        ],[
-            'reason.0.required'=>translate('default_reason_is_required'),
-        ]);
-
-        $reason = new RefundReason();
-        $reason->reason = $request->reason[array_search('default', $request->lang)];
-        $reason->save();
-        $data = [];
-        $default_lang = str_replace('_', '-', app()->getLocale());
-        foreach ($request->lang as $index => $key) {
-            if($default_lang == $key && !($request->reason[$index])){
-                if ($key != 'default') {
-                    array_push($data, array(
-                        'translationable_type' => 'App\Models\RefundReason',
-                        'translationable_id' => $reason->id,
-                        'locale' => $key,
-                        'key' => 'reason',
-                        'value' => $reason->reason,
-                    ));
-                }
-            }else{
-                if ($request->reason[$index] && $key != 'default') {
-                    array_push($data, array(
-                        'translationable_type' => 'App\Models\RefundReason',
-                        'translationable_id' => $reason->id,
-                        'locale' => $key,
-                        'key' => 'reason',
-                        'value' => $request->reason[$index],
-                    ));
-                }
-            }
-        }
-        Translation::insert($data);
-        Toastr::success(translate('Refund Reason Added Successfully'));
-        return back();
-    }
-    public function reason_edit(Request $request)
-    {
-        $request->validate([
-            'reason' => 'required|max:191',
-            'reason.0' => 'required',
-        ],[
-            'reason.0.required'=>translate('default_reason_is_required'),
-        ]);
-        $refund_reason = RefundReason::findOrFail($request->reason_id);
-        $refund_reason->reason = $request->reason[array_search('default', $request->lang1)];
-        $refund_reason->save();
-
-        $default_lang = str_replace('_', '-', app()->getLocale());
-        foreach ($request->lang1 as $index => $key) {
-            if($default_lang == $key && !($request->reason[$index])){
-                if ($key != 'default') {
-                    Translation::updateOrInsert(
-                        [
-                            'translationable_type' => 'App\Models\RefundReason',
-                            'translationable_id' => $refund_reason->id,
-                            'locale' => $key,
-                            'key' => 'reason'
-                        ],
-                        ['value' => $refund_reason->reason]
-                    );
-                }
-            }else{
-                if ($request->reason[$index] && $key != 'default') {
-                    Translation::updateOrInsert(
-                        [
-                            'translationable_type' => 'App\Models\RefundReason',
-                            'translationable_id' => $refund_reason->id,
-                            'locale' => $key,
-                            'key' => 'reason'
-                        ],
-                        ['value' => $request->reason[$index]]
-                    );
-                }
-            }
-        }
-
-        Toastr::success(translate('Refund Reason Updated Successfully'));
-        return back();
-    }
-    public function reason_delete(Request $request)
-    {
-        $refund_reason = RefundReason::findOrFail($request->id);
-        $refund_reason?->translations()?->delete();
-        $refund_reason->delete();
-        Toastr::success(translate('Refund Reason Deleted Successfully'));
-        return back();
-    }
-    public function reason_status(Request $request)
-    {
-        $refund_reason = RefundReason::findOrFail($request->id);
-        $refund_reason->status = $request->status;
-        $refund_reason->save();
-        Toastr::success(translate('messages.status_updated'));
-        return back();
-    }
-
     public function order_refund_rejection(Request $request)
     {
         $request->validate([
@@ -1561,28 +1450,6 @@ class OrderController extends Controller
         Toastr::success(translate('Refund Rejection Successfully'));
         Helpers::send_order_notification($order);
         return back();
-    }
-
-    public function refund_mode()
-    {
-        $refund_mode = BusinessSetting::where('key', 'refund_active_status')->first();
-        if (isset($refund_mode) == false) {
-            Helpers::businessInsert([
-                'key' => 'refund_active_status',
-                'value' => 1,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        } else {
-            Helpers::businessUpdateOrInsert(['key' => 'refund_active_status'], [
-                'value' => $refund_mode->value == 1 ? 0 : 1
-            ]);
-        }
-
-        if (isset($refund_mode) && $refund_mode->value) {
-            return response()->json(['message' => 'Order Refund Request Mode is off.']);
-        }
-        return response()->json(['message' => 'Order Refund Request Mode is on.']);
     }
 
     public function offline_payment(Request $request){

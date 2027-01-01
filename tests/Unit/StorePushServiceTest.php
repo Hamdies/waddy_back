@@ -96,4 +96,40 @@ class StorePushServiceTest extends TestCase
         $this->assertFalse(StorePushService::tellsStoreOfCancel($order, 'delivered'));
         $this->assertFalse(StorePushService::tellsStoreOfCancel($order, null));
     }
+
+    // ------------------------------------------------- ringing a closed phone
+
+    private function push(): array
+    {
+        return ['message' => [
+            'data' => ['type' => 'new_order', 'order_id' => '7'],
+            'notification' => ['title' => 'New order'],
+            'apns' => ['payload' => ['aps' => ['sound' => 'notification.wav']]],
+        ]];
+    }
+
+    public function test_android_alarm_is_data_only(): void
+    {
+        $out = StorePushService::asAlarm($this->push(), 'android', 'bell');
+        $this->assertArrayNotHasKey('notification', $out['message']);
+        $this->assertSame('7', $out['message']['data']['order_id']);
+    }
+
+    public function test_ios_alarm_keeps_its_alert_and_plays_the_chosen_sound(): void
+    {
+        $out = StorePushService::asAlarm($this->push(), 'ios', 'zaffa');
+        $this->assertArrayHasKey('notification', $out['message']);
+        $this->assertSame('order_zaffa.caf', $out['message']['apns']['payload']['aps']['sound']);
+    }
+
+    public function test_unknown_phone_keeps_the_plain_push(): void
+    {
+        $this->assertSame($this->push(), StorePushService::asAlarm($this->push(), null, 'bell'));
+    }
+
+    public function test_new_order_text_follows_the_phone_language(): void
+    {
+        $this->assertSame('New order #7', StorePushService::newOrderText(7, 'en')['title']);
+        $this->assertSame('طلب جديد #7', StorePushService::newOrderText(7, 'ar')['title']);
+    }
 }

@@ -240,7 +240,7 @@ class StoreOfferService
             ]);
             self::publish($store);
             return $offer;
-        });
+        }, 3); // Two stores' first offers at the same instant can deadlock: try again.
     }
 
     public static function setStatus(StoreOffer $offer, string $status): void

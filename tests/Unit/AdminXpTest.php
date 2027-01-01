@@ -130,13 +130,13 @@ class AdminXpTest extends VendorApiTestCase
     public function test_somebody_of_one_zone_only_looks_and_sees_their_own_customers(): void
     {
         $box = $this->box();
-        $other = $this->box(['name' => 'W2', 'zone' => 2]);
+        $other = $this->box(['name' => 'Box of zone two', 'zone' => 2]);
         $this->as(3);
         foreach (['xp/levels/1' => ['name_en' => 'X', 'starts' => 0], 'xp/levels/1/turn' => ['status' => 0], 'xp/levels/2/prizes' => ['title_en' => 'X', 'kind' => 'badge'], 'xp/levels/2/prizes/1/turn' => ['status' => 0], 'xp/challenges' => ['title_en' => 'X'], 'xp/rules' => [], 'scratch' => [], "scratch/$box/turn" => ['status' => 1], "scratch/$box/day" => [], "scratch/$box/hands" => [], 'scratch/rules' => []] as $to => $with) {
             $this->send($to, $with)->assertForbidden();
         }
         $this->get("/admin/grow/scratch/$box/file")->assertForbidden(); // the codes are worth money
-        $this->get('/admin/grow/scratch')->assertOk()->assertSee('W1')->assertDontSee('W2');
+        $this->get('/admin/grow/scratch')->assertOk()->assertSee('W1')->assertDontSee('Box of zone two');
         $this->get("/admin/grow/scratch/$other")->assertNotFound();
         $this->get('/admin/grow/xp/people')->assertOk()->assertSee('Mona')->assertDontSee('Samir');
         $this->get('/admin/people/customers/2/xp')->assertNotFound();

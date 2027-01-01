@@ -29,7 +29,7 @@ class ReportController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
-        $limit = $request['limite'] ?? 25;
+        $limit = $request['limit'] ?? 25;
         $offset = $request['offset'] ?? 1;
         $from = $request->from;
         $to = $request->to;
@@ -95,7 +95,7 @@ class ReportController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
-        $limit = $request['limite'] ?? 25;
+        $limit = $request['limit'] ?? 25;
         $offset = $request['offset'] ?? 1;
         $from = $request->from;
         $to = $request->to;

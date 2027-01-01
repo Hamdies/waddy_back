@@ -7,7 +7,6 @@ use App\Services\AdminPanel\LiveOps;
 use App\Services\AdminPanel\Panel;
 use App\Services\AdminPanel\Resource;
 use App\Services\AdminPanel\Scope;
-use App\Services\AdminPanel\Settings;
 use App\Support\AdminMenu;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -37,7 +36,6 @@ class PanelController extends Controller
                 'status' => is_string(request('status')) ? request('status') : null,
                 'merchant' => is_string(request('store')) && ctype_digit(request('store')) ? request('store') : null,
                 'resources' => Panel::config(),
-                'settings' => Panel::allowed('settings') ? ['groups' => Settings::groups()] : null,
                 'admin' => ['first' => auth('admin')->user()->f_name],
                 'base' => url('admin/panel'),
                 'live' => route('admin.panel.live'),
@@ -108,21 +106,6 @@ class PanelController extends Controller
     public function action(Request $request, string $res, string $id, string $action): JsonResponse
     {
         $result = $this->resource($res, $request)->act($id, $action, $request);
-        return response()->json($result, $result['ok'] ? 200 : 422);
-    }
-
-    // ------------------------------------------------------------ settings
-
-    public function settings(): JsonResponse
-    {
-        abort_unless(Panel::allowed('settings'), 403);
-        return response()->json(Settings::values());
-    }
-
-    public function saveSettings(Request $request): JsonResponse
-    {
-        abort_unless(Panel::allowed('settings'), 403);
-        $result = Settings::save((array) $request->input('data', []));
         return response()->json($result, $result['ok'] ? 200 : 422);
     }
 

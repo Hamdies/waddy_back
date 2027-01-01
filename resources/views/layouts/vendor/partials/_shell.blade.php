@@ -44,7 +44,7 @@
             'auth' => route('vendor.order.board.live'),
             'channel' => "private-store.$store->id",
         ] : null,
-        'sounds' => collect(['bell', 'chime', 'horn', 'ticket', 'classic'])->mapWithKeys(fn ($wdTone) => [$wdTone => VendorDesign::asset("sounds/$wdTone.mp3")]),
+        'sounds' => collect(['waddy', 'zaffa', 'sagat', 'qanun'])->mapWithKeys(fn ($wdTone) => [$wdTone => VendorDesign::asset("sounds/$wdTone.mp3")]),
         'text' => ['one' => __('panel.new_order_one'), 'many' => __('panel.new_order_many'), 'failed' => __('panel.failed'), 'offline' => __('panel.offline'), 'soundOff' => __('panel.sound_off'), 'noFile' => __('panel.no_file'),
             'close' => __('panel.close'), 'open' => __('panel.note_open'), 'notes' => collect(['none', 'blocked', 'off', 'on', 'do_on', 'do_off', 'hello', 'hello_about'])->mapWithKeys(fn ($wdKey) => [$wdKey => __("panel.notes_$wdKey")])],
     ];

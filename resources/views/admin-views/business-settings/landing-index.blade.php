@@ -22,7 +22,6 @@
                     {{ translate('messages.business_setup') }}
                 </span>
             </h1>
-            @include('admin-views.business-settings.partials.nav-menu')
         </div>
         <!-- End Page Header -->
         @php($config = \App\CentralLogics\Helpers::get_business_settings('landing_page'))

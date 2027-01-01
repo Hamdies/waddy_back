@@ -18,7 +18,7 @@ class AdminMenuTest extends VendorApiTestCase
     private const HIDDEN = '#parcel|rental|landing|react|addon-activation|system-addon|/test|theme|external|app-download|site_direction|seed#';
 
     /** Addresses that answer a page or change one thing, and are no pages themselves. */
-    private const NO_PAGE = ['admin.get_all_stores', 'admin.get-store-data', 'admin.system_currency', 'admin.lang', 'admin.maintenance-mode', 'admin.ramadan-mode'];
+    private const NO_PAGE = ['admin.get_all_stores', 'admin.get-store-data', 'admin.lang'];
 
     protected function setUp(): void
     {

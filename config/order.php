@@ -21,6 +21,11 @@ return [
     // a data-only push while in the background.
     'rider_alarm_push' => env('RIDER_ALARM_PUSH', false),
 
+    // Store app: ring a closed phone until the new order is opened. Only
+    // phones whose build says it can (store_devices.alert_tone) are affected;
+    // false sends every phone the plain push.
+    'store_alarm_push' => env('STORE_ALARM_PUSH', true),
+
     // Maximum orders a delivery man can accept at once
     'dm_maximum_orders' => env('DM_MAXIMUM_ORDERS', 10),
     

@@ -1,0 +1,154 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AutomatedMessage;
+use App\Models\OrderCancelReason;
+use App\Models\RefundReason;
+use App\Services\AdminPanel\SettingError;
+use App\Services\AdminPanel\SettingsBook;
+use App\Support\StoreWords;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+
+/** Settings of the business on short pages, and the reasons and ready messages people choose from (AD-8). */
+class SetupController extends Controller
+{
+    /** Tabs of the page before AD-8 => where their settings are now. The rest of the old tabs come in later parts. */
+    private const BEFORE = [
+        'business' => 'company', 'order' => 'orders', 'store' => 'stores', 'customer' => 'customers', 'deliveryman' => 'riders', 'disbursement' => 'payouts', 'refund-settings' => 'complaints',
+    ];
+
+    /** list => [model, its text, the longest text, who chooses from it] */
+    public const LISTS = [
+        'cancel' => [OrderCancelReason::class, 'reason', 255, ['customer', 'store', 'deliveryman', 'admin']],
+        'refund' => [RefundReason::class, 'reason', 191, []],
+        'ready' => [AutomatedMessage::class, 'message', 255, []],
+    ];
+
+    public function show(string $page)
+    {
+        $cards = SettingsBook::page($page);
+
+        return view('admin-views.setup.page', [
+            'page' => $page, 'cards' => $cards, 'values' => SettingsBook::values($page), 'changes' => SettingsBook::changes($page),
+            'careful' => $page === SettingsBook::CAREFUL, 'map' => collect($cards)->collapse()->contains(fn ($about) => $about[0] === 'place'),
+        ]);
+    }
+
+    public function save(Request $request, string $page): JsonResponse
+    {
+        SettingsBook::page($page); // 404 for a page that is not there
+        $me = auth('admin')->user();
+        if ($page === SettingsBook::CAREFUL) {
+            $tries = "setup-password:$me->id";
+            if (RateLimiter::tooManyAttempts($tries, 5)) {
+                return self::wrong(__('admin.st_wrong_tries'), 'current');
+            }
+            if (!is_string($request->input('current')) || !Hash::check($request->input('current'), (string) $me->password)) {
+                RateLimiter::hit($tries, 300);
+
+                return self::wrong(__('admin.st_wrong_password'), 'current');
+            }
+            RateLimiter::clear($tries);
+        }
+        $asked = array_intersect_key($request->all(), SettingsBook::all($page));
+        if ($request->has('latitude')) {
+            $asked['default_location'] = $request->input('latitude') . ', ' . $request->input('longitude');
+        }
+        try {
+            $many = SettingsBook::save($page, $asked, (array) json_decode((string) $request->input('was'), true), $me->id);
+        } catch (SettingError $error) {
+            return self::wrong($error->getMessage(), $error->field);
+        }
+
+        return response()->json(['message' => __($many ? 'admin.st_saved' : 'admin.st_same')]);
+    }
+
+    /** Addresses of the old settings page. */
+    public function before(Request $request, ?string $tab = null)
+    {
+        $tab ??= is_string($request->query('tab')) ? $request->query('tab') : 'business';
+        if ($tab === 'automated-message') {
+            return to_route('admin.setup.reasons');
+        }
+
+        return isset(self::BEFORE[$tab]) ? to_route('admin.setup.show', self::BEFORE[$tab]) : app()->call([app(BusinessSettingsController::class), 'business_index'], ['tab' => $tab]);
+    }
+
+    // -------------------------------------------------------- reasons and messages
+
+    public function reasons()
+    {
+        $rows = fn (string $list) => self::LISTS[$list][0]::withoutGlobalScope('translate')->with('translations')->orderBy('id')->get();
+
+        return view('admin-views.setup.reasons', ['cancel' => $rows('cancel')->groupBy('user_type'), 'refund' => $rows('refund'), 'ready' => $rows('ready')]);
+    }
+
+    public function write(Request $request, string $list, ?string $id = null): JsonResponse
+    {
+        [$model, $text, $most, $people] = self::list($list);
+        $row = $id === null ? new $model() : self::row($list, $id);
+        $texts = ['en' => trim((string) $request->string('text_en')), 'ar' => trim((string) $request->string('text_ar'))];
+        if ($texts['en'] === '' && $texts['ar'] === '') {
+            return self::wrong(__('admin.st_reason_empty'), 'text_en');
+        }
+        foreach ($texts as $language => $words) {
+            if (mb_strlen($words) > $most) {
+                return self::wrong(__('admin.st_wrong_long', ['name' => __("admin.st_text_$language"), 'most' => $most]), "text_$language");
+            }
+        }
+        if ($people) {
+            if (!in_array($request->input('who'), $people, true)) {
+                return self::wrong(__('admin.st_reason_who'), 'who');
+            }
+            $row->user_type = $request->input('who');
+        }
+        DB::transaction(function () use ($row, $text, $texts) {
+            $row->$text = $texts['en'] !== '' ? $texts['en'] : $texts['ar'];
+            $row->save(); // the texts of both languages need its number
+            StoreWords::write($row, $text, $texts);
+        });
+
+        return response()->json(['message' => __($id === null ? 'admin.st_reason_added' : 'admin.st_reason_saved')]);
+    }
+
+    public function turn(Request $request, string $list, string $id): JsonResponse
+    {
+        $row = self::row($list, $id);
+        $row->status = $request->boolean('status') ? 1 : 0;
+        $row->save();
+
+        return response()->json(['message' => __($row->status ? 'admin.st_reason_on' : 'admin.st_reason_off')]);
+    }
+
+    public function drop(string $list, string $id): JsonResponse
+    {
+        $row = self::row($list, $id);
+        $row->translations()->delete();
+        $row->delete();
+
+        return response()->json(['message' => __('admin.st_reason_gone')]);
+    }
+
+    private static function list(string $list): array
+    {
+        abort_unless(isset(self::LISTS[$list]), 404);
+
+        return self::LISTS[$list];
+    }
+
+    private static function row(string $list, string $id)
+    {
+        return self::list($list)[0]::withoutGlobalScope('translate')->findOrFail((int) $id);
+    }
+
+    private static function wrong(string $message, string $field): JsonResponse
+    {
+        return response()->json(['message' => $message, 'field' => $field], 422);
+    }
+}

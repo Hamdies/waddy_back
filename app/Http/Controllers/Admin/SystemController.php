@@ -41,52 +41,6 @@ class SystemController extends Controller
         ]);
     }
 
-    public function maintenance_mode()
-    {
-        $maintenance_mode = BusinessSetting::where('key', 'maintenance_mode')->first();
-        if (isset($maintenance_mode) == false) {
-            Helpers::businessInsert([
-                'key' => 'maintenance_mode',
-                'value' => 1,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        } else {
-            Helpers::businessUpdateOrInsert(['key' => 'maintenance_mode'], [
-                'value' => $maintenance_mode->value == 1 ? 0 : 1
-            ]);
-        }
-        Cache::forget('business_settings_config_keys');
-
-        if (isset($maintenance_mode) && $maintenance_mode->value) {
-            return response()->json(['message' => translate('Maintenance is off.')]);
-        }
-        return response()->json(['message' => translate('Maintenance is on.')]);
-    }
-
-    public function ramadan_mode()
-    {
-        $ramadan_mode = BusinessSetting::where('key', 'ramadan_mode')->first();
-        if (isset($ramadan_mode) == false) {
-            Helpers::businessInsert([
-                'key' => 'ramadan_mode',
-                'value' => 1,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-        } else {
-            Helpers::businessUpdateOrInsert(['key' => 'ramadan_mode'], [
-                'value' => $ramadan_mode->value == 1 ? 0 : 1
-            ]);
-        }
-        Cache::forget('business_settings_config_keys');
-
-        if (isset($ramadan_mode) && $ramadan_mode->value) {
-            return response()->json(['message' => translate('Ramadan mode is off.')]);
-        }
-        return response()->json(['message' => translate('Ramadan mode is on.')]);
-    }
-
     public function landing_page()
     {
         $landing_page = BusinessSetting::where('key', 'landing_page')->first();
@@ -107,13 +61,5 @@ class SystemController extends Controller
             return response()->json(['message' => translate('landing_page_is_off.')]);
         }
         return response()->json(['message' => translate('landing_page_is_on.')]);
-    }
-    public function system_currency(Request $request)
-    {
-        $currency_check=Helpers::checkCurrency($request['currency']);
-        if( $currency_check !== true ){
-        return response()->json(['data'=> translate($currency_check) ],200);
-        }
-        return response()->json([],200);
     }
 }

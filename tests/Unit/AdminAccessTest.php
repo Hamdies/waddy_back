@@ -137,9 +137,9 @@ class AdminAccessTest extends VendorApiTestCase
 
     public function test_a_change_needs_a_click_on_our_own_page(): void
     {
-        DB::table('business_settings')->insert(['key' => 'maintenance_mode', 'value' => '0']);
-        $mode = fn () => DB::table('business_settings')->where('key', 'maintenance_mode')->value('value');
-        $url = '/admin/maintenance-mode';
+        DB::table('business_settings')->insert(['key' => 'landing_page', 'value' => '0']);
+        $mode = fn () => DB::table('business_settings')->where('key', 'landing_page')->value('value');
+        $url = '/admin/landing-page';
         foreach ([
             'a link in a mail' => ['Sec-Fetch-Site' => 'none', 'Sec-Fetch-Dest' => 'document'],
             'another site' => ['Sec-Fetch-Site' => 'cross-site', 'Sec-Fetch-Dest' => 'document'],

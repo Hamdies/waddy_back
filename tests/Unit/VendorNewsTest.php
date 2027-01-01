@@ -177,7 +177,7 @@ class VendorNewsTest extends VendorApiTestCase
 
     public function test_every_sound_has_its_file_and_words(): void
     {
-        foreach (['bell', 'chime', 'horn', 'ticket', 'classic'] as $tone) {
+        foreach (['waddy', 'zaffa', 'sagat', 'qanun'] as $tone) {
             $this->assertFileExists(public_path("assets/vendor/sounds/$tone.mp3"));
             $this->assertNotSame("panel.tone_$tone", __("panel.tone_$tone", [], 'ar'));
         }

@@ -53,7 +53,7 @@
     const audio = new (window.AudioContext || window.webkitAudioContext)();
     const settings = () => {
         const { tone, volume } = read('wd-sound', {});
-        return { tone: config.sounds[tone] ? tone : 'bell', volume: Math.min(100, Math.max(10, Number(volume) || 100)) };
+        return { tone: config.sounds[tone] ? tone : 'waddy', volume: Math.min(100, Math.max(10, Number(volume) || 100)) };
     };
     const loaded = new Map();
     let sounding = null; // { source, order }: what is heard now

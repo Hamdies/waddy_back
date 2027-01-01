@@ -18,7 +18,6 @@
                 </span>
             </h1>
 
-            @include('admin-views.business-settings.partials.nav-menu')
 
         </div>
 

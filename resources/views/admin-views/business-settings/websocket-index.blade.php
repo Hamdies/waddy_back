@@ -14,7 +14,6 @@
                     {{translate('business_setup')}}
                 </span>
             </h1>
-            @include('admin-views.business-settings.partials.nav-menu')
         </div>
         <!-- Page Header -->
 
