@@ -3,7 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\CentralLogics\Helpers;
-use App\Services\StoreSignIn;
+use App\Support\SignedIn;
 use App\Support\VendorLanguage;
 use Closure;
 use Illuminate\Http\Request;
@@ -35,9 +35,8 @@ class VendorMiddleware
             if ($guard === 'vendor_employee' && !$me->store?->status) {
                 return $this->out($guard, 'sign_no_open');
             }
-            StoreSignIn::returned($guard);
             // Changed with the password, which ends every other sign-in.
-            if (session('login_remember_token') !== $me->login_remember_token || ($guard === 'vendor_employee' && $me->is_logged_in == 0)) {
+            if (!SignedIn::holds($guard) || ($guard === 'vendor_employee' && $me->is_logged_in == 0)) {
                 return $this->out($guard, 'sign_ended');
             }
 
@@ -52,9 +51,7 @@ class VendorMiddleware
     {
         $words = __("panel.$words");
         VendorLanguage::keep();
-        Auth::guard($guard)->logout();
-        session()->invalidate();
-        session()->regenerateToken();
+        SignedIn::out($guard);
 
         return redirect($this->door())->with('panel_said', $words);
     }

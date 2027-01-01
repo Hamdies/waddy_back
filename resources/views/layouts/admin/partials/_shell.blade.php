@@ -90,7 +90,7 @@
                             <a href="{{ route('admin.lang', $wdLanguage['code']) }}">{{ __('panel.language', ['name' => $wdLanguage['name']]) }}</a>
                         @endforeach
                     @endif
-                    <a href="{{ route('logout') }}">{{ __('panel.sign_out') }}</a>
+                    <a href="{{ route('logout', ['from' => 'admin']) }}">{{ __('panel.sign_out') }}</a>
                 </div>
             </div>
         </div>

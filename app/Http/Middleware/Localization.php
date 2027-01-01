@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\BusinessSetting;
+use App\Support\SignedIn;
 use App\Support\VendorLanguage;
 use Closure;
 use Illuminate\Support\Facades\App;
@@ -44,6 +45,7 @@ class Localization
                 App::setLocale($lang);
             }
         }elseif($request->is('admin*', 'taxvat*')){
+            SignedIn::restoreLanguage();
             if (session()->has('local')) {
                 App::setLocale(session()->get('local'));
             }

@@ -44,6 +44,7 @@ return [
         'admin' => [
             'driver' => 'session',
             'provider' => 'admins',
+            'remember' => 60 * 24 * 30, // minutes since the last visit
         ],
 
         'vendor' => [

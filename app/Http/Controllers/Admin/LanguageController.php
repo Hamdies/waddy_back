@@ -153,6 +153,7 @@ class LanguageController extends Controller
         Helpers::language_load();
         session()->put('local', $request['code']);
         session()->put('site_direction', $direction);
+        \App\Support\SignedIn::keepLanguage();
         Toastr::success('Default Language Changed!');
         return back();
     }
@@ -429,6 +430,7 @@ class LanguageController extends Controller
         Helpers::language_load();
         session()->put('local', $local);
         session()->put('site_direction', $direction);
+        \App\Support\SignedIn::keepLanguage();
         return redirect()->back();
     }
 }

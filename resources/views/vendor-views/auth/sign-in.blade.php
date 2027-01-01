@@ -16,7 +16,7 @@
             </div>
             <p class="si-caps" hidden>{{ __('panel.sign_caps') }}</p>
             <div class="si-row">
-                <label class="si-check"><input type="checkbox" name="stay" value="1">{{ __('panel.sign_stay') }}</label>
+                <label class="si-check"><input type="checkbox" name="stay" value="1" checked>{{ __('panel.sign_stay') }}</label>
                 <button type="button" class="si-link" data-to="forgot">{{ __('panel.sign_forgot') }}</button>
             </div>
             <p class="si-wrong" role="alert" hidden></p>
@@ -49,7 +49,7 @@
             <input name="phone" type="hidden">
             <label for="si-code">{{ __('panel.sign_code') }}</label>
             <input id="si-code" class="si-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" required>
-            <label class="si-check"><input type="checkbox" name="stay" value="1">{{ __('panel.sign_stay') }}</label>
+            <label class="si-check"><input type="checkbox" name="stay" value="1" checked>{{ __('panel.sign_stay') }}</label>
             <p class="si-wrong" role="alert" hidden></p>
             <button class="si-go">{{ __('panel.sign_go') }}</button>
         </form>

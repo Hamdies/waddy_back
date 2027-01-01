@@ -62,7 +62,7 @@
                         <label class="input-label text-capitalize" for="signinSrEmail">{{translate('messages.your_email')}}</label>
 
                         <input type="email" class="form-control form-control-lg" name="email" id="signinSrEmail"
-                                tabindex="1" placeholder="email@address.com" value="{{ $email ?? '' }}" aria-label="email@address.com"
+                                tabindex="1" placeholder="email@address.com" value="{{ old('email') }}" aria-label="email@address.com"
                                 required data-msg="{{ translate('Please_enter_a_valid_email_address.') }}">
                     </div>
                     <!-- End Form Group -->
@@ -77,7 +77,7 @@
 
                         <div class="input-group input-group-merge">
                             <input type="password" class="js-toggle-password form-control form-control-lg"
-                                    name="password" id="signupSrPassword" placeholder="{{translate('messages.password_length_placeholder',['length'=>'6+'])}}" value="{{ $password ?? '' }}"
+                                    name="password" id="signupSrPassword" placeholder="{{translate('messages.password_length_placeholder',['length'=>'6+'])}}" 
                                     aria-label="{{translate('messages.password_length_placeholder',['length'=>'6+'])}}" required
                                     data-msg="{{translate('messages.invalid_password_warning')}}"
                                     data-hs-toggle-password-options='{
@@ -99,7 +99,7 @@
                         <!-- Checkbox -->
                         <div class="form-group">
                             <div class="custom-control custom-checkbox">
-                                <input type="checkbox" class="custom-control-input" id="termsCheckbox" {{ $password ? 'checked' : '' }}
+                                <input type="checkbox" class="custom-control-input" id="termsCheckbox" checked
                                         name="remember">
                                 <label class="custom-control-label text-muted" for="termsCheckbox">
                                     {{translate('messages.remember_me')}}

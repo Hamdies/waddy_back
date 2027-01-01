@@ -7,6 +7,16 @@ use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken as Middleware;
 class VerifyCsrfToken extends Middleware
 {
     /**
+     * A page left open longer than its session has an old token, and its next
+     * save failed. The browser itself says when a request comes from our own
+     * pages; no other site can write this header.
+     */
+    protected function tokensMatch($request)
+    {
+        return $request->header('Sec-Fetch-Site') === 'same-origin' || parent::tokensMatch($request);
+    }
+
+    /**
      * The URIs that should be excluded from CSRF verification.
      *
      * @var array

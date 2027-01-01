@@ -262,7 +262,7 @@ class AdminTeamTest extends VendorApiTestCase
         $this->postJson('/admin/settings-password', ['current' => 'Old#pass2'] + $new)->assertOk();
         $this->assertTrue(Hash::check(self::PASSWORD, $this->row(2)->password));
         $this->assertNotSame('t2', $this->row(2)->login_remember_token);
-        $this->assertSame($this->row(2)->login_remember_token, session('login_remember_token'));
+        $this->assertSame($this->row(2)->login_remember_token, session('signed_in_admin'));
         auth('admin')->forgetUser();
         $this->actingAs(Admin::withoutGlobalScopes()->find(2), 'admin')->get('/admin/settings')->assertOk(); // still signed in here
     }

@@ -7,8 +7,8 @@ use App\Mail\PasswordResetRequestMail;
 use App\Models\Store;
 use App\Models\Vendor;
 use App\Models\VendorEmployee;
+use App\Support\SignedIn;
 use App\Support\VendorLanguage;
-use Illuminate\Auth\Recaller;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -111,7 +111,7 @@ class StoreSignIn
         $person->login_remember_token ??= Str::random(60);
         $person->save();
         Auth::guard($guard)->login($person, $remember);
-        session(['login_remember_token' => $person->login_remember_token]);
+        SignedIn::mark($guard, $person->login_remember_token);
         VendorLanguage::keep();
 
         $before = (string) session()->pull('url.intended');
@@ -120,23 +120,6 @@ class StoreSignIn
         }
 
         return route($store->module?->module_type === 'rental' ? 'vendor.providerDashboard' : 'vendor.dashboard');
-    }
-
-    /**
-     * "Stay signed in": the browser came back after its session ended. Not
-     * when the password was changed since.
-     */
-    public static function returned(string $guard): void
-    {
-        $auth = Auth::guard($guard);
-        if (!$auth->viaRemember() || session()->has('login_remember_token')) {
-            return;
-        }
-        $person = $auth->user();
-        $cookie = new Recaller((string) request()->cookies->get($auth->getRecallerName()));
-        if (hash_equals((string) $person->getAuthPassword(), (string) $cookie->hash())) {
-            session(['login_remember_token' => $person->login_remember_token]);
-        }
     }
 
     /** Sends a link for a new password, if a store or its team has this address. False when no mail can go out. */

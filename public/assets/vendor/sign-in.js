@@ -79,7 +79,7 @@
             const said = await post(form.action, data);
             if (said.url) {
                 const stay = form.elements.stay?.checked;
-                if (form.elements.stay) memory.set({ stay, who: stay && data.get('who') || '', phone: stay && data.get('phone') || '', by: data.get('phone') ? 'phone' : 'password' });
+                if (form.elements.stay) memory.set({ keep: stay, who: stay && data.get('who') || '', phone: stay && data.get('phone') || '', by: data.get('phone') ? 'phone' : 'password' });
                 location.assign(said.url);
                 return; // stays busy until the next page is here
             }
@@ -158,10 +158,10 @@
     window.addEventListener('pageshow', ({ persisted }) => { if (persisted) location.reload(); });
 
     if (!$('si-who')) return;
-    const { who, phone, stay, by } = memory.get();
+    const { who, phone, keep, by } = memory.get();
     $('si-who').value ||= who || '';
     $('si-phone').value = phone || '';
-    for (const box of document.querySelectorAll('[name=stay]')) box.checked = !!stay;
+    for (const box of document.querySelectorAll('[name=stay]')) box.checked = keep !== false;
     const start = first ?? (by === 'phone' && phone ? 'phone' : 'password');
     if (start !== 'password') history.pushState({ step: start }, '');
     show(start);

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Admin;
  use App\Models\Module;
 use App\Models\DataSetting;
+use App\Support\SignedIn;
 use App\Support\VendorLanguage;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
@@ -20,7 +21,6 @@ use App\Mail\AdminPasswordResetMail;
 use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Session;
 use Modules\Gateways\Traits\SmsGateway;
@@ -32,7 +32,7 @@ class LoginController extends Controller
 {
     public function __construct()
     {
-        $this->middleware('guest:admin,vendor', ['except' => 'logout']);
+        $this->middleware('guest:admin,vendor', ['except' => ['login', 'logout']]);
     }
 
     public function login($login_url)
@@ -74,18 +74,14 @@ class LoginController extends Controller
         if (in_array($role, ['vendor', 'vendor_employee'], true)) {
             return app(SignInController::class)->show(request());
         }
+        if (auth('admin')->check()) {
+            return redirect()->route('admin.panel.index');
+        }
         $site_direction = $siteDirections[$role];
         $locale = $locals[$role];
         App::setLocale($locale);
 
-        $email = null;
-        $password = null;
-        if (Cookie::has('p_token') && Cookie::has('e_token') && Cookie::has('role') && Cookie::get('role') == $role) {
-            $email = Crypt::decryptString(Cookie::get('e_token'));
-            $password = Crypt::decryptString(Cookie::get('p_token'));
-        }
-
-        return view('auth.login', compact('email', 'password', 'role', 'site_direction', 'locale'));
+        return view('auth.login', compact('role', 'site_direction', 'locale'));
     }
 
     public function login_attemp($role, $email, $password, $ip, $remember = false)
@@ -95,12 +91,8 @@ class LoginController extends Controller
             $newToken = $user?->login_remember_token ?? Str::random(60);
             $user->login_remember_token = $newToken;
             $user->save();
-            session(['login_remember_token' => $newToken]);
-            if ($remember) {
-                Cookie::queue('role', $role, 120);
-                Cookie::queue('e_token', Crypt::encryptString($email), 120);
-                Cookie::queue('p_token', Crypt::encryptString($password), 120);
-            }
+            SignedIn::mark('admin', $newToken);
+            SignedIn::keepDoor($role);
             RateLimiter::clear('login-attempts:' . $ip);
             return 'admin';
         }
@@ -153,18 +145,10 @@ class LoginController extends Controller
             }
         }
 
-        $data = $this->login_attemp($request->role, $request->email, $request->password, $request->ip(), $request->remember);
+        $data = $this->login_attemp($request->role, $request->email, $request->password, $request->ip(), $request->boolean('remember'));
 
-        if($request->remember){
-            $forgetCookies = [];
-        }else{
-            $forgetCookies = [
-                Cookie::forget('role'),
-                Cookie::forget('e_token'),
-                Cookie::forget('p_token'),
-            ];
-        }
-
+        // Until 2027 these kept the address and the password in the browser.
+        $forgetCookies = [Cookie::forget('role'), Cookie::forget('e_token'), Cookie::forget('p_token')];
 
         if ($data == 'admin') {
             $admin = Admin::find(auth('admin')->id());
@@ -173,7 +157,7 @@ class LoginController extends Controller
             $modules = Module::Active()->get();
             if (isset($modules) && ($modules->count() > 0)) {
 
-                return redirect()->route('admin.panel.index')->withCookies($forgetCookies);
+                return redirect(SignedIn::wanted() ?? route('admin.panel.index'))->withCookies($forgetCookies);
             }
             return redirect()->route('admin.setup.show', 'company')->withCookies($forgetCookies);
         }
@@ -329,18 +313,21 @@ class LoginController extends Controller
 
     }
 
-    public function logout()
+    public function logout(Request $request)
     {
-        if (auth('vendor')?->check()) {
+        // Both dashboards can be open in one browser: only the one it was pressed in ends.
+        $from = (string) parse_url((string) $request->headers->get('referer'), PHP_URL_PATH);
+        $admin = ($request->query('from') === 'admin' || str_contains($from, '/admin/')) && auth('admin')->check();
+        if (!$admin && auth('vendor')->check()) {
             $user_link = Helpers::get_login_url('store_login_url');
-            auth()->guard('vendor')->logout();
+            SignedIn::out('vendor');
             session()->forget('subscription_free_trial_close_btn');
             session()->forget('subscription_renew_close_btn');
             session()->forget('subscription_cancel_close_btn');
 
-        } elseif (auth('vendor_employee')?->check()) {
+        } elseif (!$admin && auth('vendor_employee')->check()) {
             $user_link = Helpers::get_login_url('store_employee_login_url');
-            auth()->guard('vendor_employee')->logout();
+            SignedIn::out('vendor_employee');
             session()->forget('subscription_free_trial_close_btn');
             session()->forget('subscription_renew_close_btn');
             session()->forget('subscription_cancel_close_btn');
@@ -350,7 +337,7 @@ class LoginController extends Controller
                 } else {
                 $user_link = Helpers::get_login_url('admin_employee_login_url');
             }
-            auth()?->guard('admin')?->logout();
+            SignedIn::out('admin');
         }
         return redirect()->route('login', [$user_link]);
     }

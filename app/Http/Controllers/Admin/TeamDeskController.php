@@ -13,6 +13,7 @@ use App\Services\AdminPanel\Scope;
 use App\Services\AdminPanel\TeamDesk;
 use App\Services\SheetDownload;
 use App\Services\StoreProfile;
+use App\Support\SignedIn;
 use App\Support\AdminAccess;
 use App\Support\AppClock;
 use App\Support\StoreWords;
@@ -246,7 +247,9 @@ class TeamDeskController extends Controller
             return self::wrong($validator->errors()->first(), $validator->errors()->keys()[0]);
         }
         $me->forceFill(['password' => bcrypt($request->input('password')), 'remember_token' => null, 'login_remember_token' => $token = Str::random(60)])->save();
-        session(['login_remember_token' => $token]);
+        // The old cookie went with the old password: this device gets a new one.
+        auth('admin')->login($me, $request->cookies->has(auth('admin')->getRecallerName()));
+        SignedIn::mark('admin', $token);
 
         return self::done(__('panel.password_saved'), 'admin.settings');
     }

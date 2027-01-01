@@ -40,6 +40,7 @@ class EventServiceProvider extends ServiceProvider
      */
     public function boot()
     {
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\Login::class, [\App\Support\SignedIn::class, 'returned']);
         Order::observe(OrderObserver::class);
         BusinessSetting::observe(BusinessSettingObserver::class);
         Banner::observe(BannerObserver::class);

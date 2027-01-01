@@ -6,6 +6,7 @@ use App\CentralLogics\Helpers;
 use App\Http\Controllers\Controller;
 use App\Services\StoreTeamService;
 use App\Models\VendorEmployee;
+use App\Support\SignedIn;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -65,6 +66,12 @@ class ProfileController extends Controller
         $me = $this->me();
         $me->password = bcrypt($request->input('password'));
         $me->save();
+        // The cookie that keeps this device signed in went with the old password.
+        $guard = auth('vendor')->check() ? 'vendor' : 'vendor_employee';
+        if ($request->cookies->has(auth($guard)->getRecallerName())) {
+            auth($guard)->login($me, true);
+            SignedIn::mark($guard, $me->login_remember_token);
+        }
 
         return response()->json(['message' => __('panel.password_saved')]);
     }
