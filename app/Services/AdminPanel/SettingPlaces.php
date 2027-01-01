@@ -5,12 +5,13 @@ namespace App\Services\AdminPanel;
 use App\CentralLogics\Helpers;
 use App\Models\BusinessSetting;
 use App\Models\DataSetting;
+use App\Models\PriorityList;
 use App\Models\Setting;
 
 /**
  * Reads and writes the settings that are not a line of business_settings of their own:
  * [gateway, type, name, part] and [look, name, part] in addon_settings, [list, key, login_medium, part] in a JSON list,
- * [data, type] in data_settings, and [sms]: which SMS service is on.
+ * [data, type] in data_settings, [order, list, type] in priority_lists, and [sms]: which SMS service is on.
  */
 class SettingPlaces
 {
@@ -22,6 +23,7 @@ class SettingPlaces
             'look' => json_decode((string) self::gateway('payment_config', $at[1])?->additional_data, true)[$at[2]] ?? null,
             'list' => collect(self::rows($at[1]))->firstWhere('login_medium', $at[2])[$at[3]] ?? null,
             'data' => DataSetting::withoutGlobalScopes()->where(['key' => $key, 'type' => $at[1]])->value('value'),
+            'order' => self::order($at[1], $at[2]),
             'sms' => collect(ConnectionsBook::SMS)->first(fn ($name) => (self::gateway('sms_config', $name)?->live_values['status'] ?? 0) == 1, 'none'),
         };
 
@@ -35,8 +37,36 @@ class SettingPlaces
             'look' => self::look($at[1], [$at[2] => $value]),
             'list' => self::listPart($at[1], $at[2], $at[3], $value),
             'data' => DataSetting::withoutGlobalScopes()->updateOrInsert(['key' => $key, 'type' => $at[1]], ['value' => $value]),
+            'order' => self::setOrder($at[1], $at[2], $value),
             'sms' => self::sms($value),
         };
+    }
+
+    /** A list with the usual order ignores everything else that is saved for it. */
+    private static function order(string $list, string $type): ?string
+    {
+        $usual = (BusinessSetting::withoutGlobalScopes()->where('key', "{$list}_default_status")->value('value') ?? '1') == '1';
+        if ($usual && ($type === 'general' || !ListsBook::hasOrder($list))) {
+            return null;
+        }
+
+        return PriorityList::where(['name' => "{$list}_sort_by_$type", 'type' => $type])->value('value');
+    }
+
+    private static function setOrder(string $list, string $type, string $value): void
+    {
+        if (!ListsBook::hasOrder($list) && self::order($list, $type) === null) {
+            PriorityList::where('name', 'like', "{$list}_sort_by_%")->delete(); // left from before, and not shown on the page
+        }
+        if ($value !== 'usual') {
+            PriorityList::updateOrCreate(['name' => "{$list}_sort_by_$type", 'type' => $type], ['value' => $value]);
+        }
+        if ($type === 'general') {
+            Helpers::businessUpdateOrInsert(['key' => "{$list}_default_status"], ['value' => $value === 'usual' ? '1' : '0']);
+        } elseif (!ListsBook::hasOrder($list)) {
+            $others = PriorityList::where('name', 'like', "{$list}_sort_by_%")->where('type', '!=', 'general')->where('value', '!=', 'none');
+            Helpers::businessUpdateOrInsert(['key' => "{$list}_default_status"], ['value' => $others->exists() ? '0' : '1']);
+        }
     }
 
     private static function gateway(string $type, string $name): ?Setting

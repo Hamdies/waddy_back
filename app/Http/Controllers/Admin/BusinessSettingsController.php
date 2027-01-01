@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\PriorityList;
 use Carbon\Carbon;
 use App\Models\Currency;
 use App\Traits\Processor;
@@ -44,52 +43,8 @@ class BusinessSettingsController extends Controller
                 Helpers::insert_business_settings_key('landing_integration_type', 'none');
             }
             return view('admin-views.business-settings.landing-index');
-        } else if ($tab == 'priority') {
-            return view('admin-views.business-settings.priority-index');
         }
         abort(404);
-    }
-
-    public function update_priority(Request $request)
-    {
-        $list = ['category_list', 'popular_store', 'recommended_store', 'special_offer', 'popular_item', 'best_reviewed_item', 'item_campaign', 'latest_items', 'all_stores', 'category_sub_category_item', 'product_search', 'basic_medicine', 'common_condition', 'brand', 'brand_item', 'latest_stores','top_offer_near_me_stores'];
-        foreach ($list as $item) {
-            Helpers::businessUpdateOrInsert(['key' => $item . '_default_status'], [
-                'value' => $request[$item . '_default_status'] ?? 0
-            ]);
-
-            if ($request[$item . '_default_status'] == '0') {
-
-                if (!$request[$item . '_sort_by_general'] && $item != 'search_bar') {
-                    Toastr::error(translate('you_must_selcet_an_option_for') . ' ' . translate($item));
-                    return back();
-                }
-
-                if ($request[$item . '_sort_by_general']) {
-                    PriorityList::updateOrCreate(['name' => $item . '_sort_by_general', 'type' => 'general'], [
-                        'value' => $request[$item . '_sort_by_general']
-                    ]);
-                }
-                if ($request[$item . '_sort_by_unavailable']) {
-                    PriorityList::updateOrCreate(['name' => $item . '_sort_by_unavailable', 'type' => 'unavailable'], [
-                        'value' => $request[$item . '_sort_by_unavailable']
-                    ]);
-                }
-                if ($request[$item . '_sort_by_temp_closed']) {
-                    PriorityList::updateOrCreate(['name' => $item . '_sort_by_temp_closed', 'type' => 'temp_closed'], [
-                        'value' => $request[$item . '_sort_by_temp_closed']
-                    ]);
-                }
-                if ($request[$item . '_sort_by_rating']) {
-                    PriorityList::updateOrCreate(['name' => $item . '_sort_by_rating', 'type' => 'rating'], [
-                        'value' => $request[$item . '_sort_by_rating']
-                    ]);
-                }
-            }
-        }
-
-        Toastr::success(translate('messages.successfully_updated_to_changes_restart_app'));
-        return back();
     }
 
     public function update_landing_page_settings(Request $request, $tab)

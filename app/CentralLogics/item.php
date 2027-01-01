@@ -603,9 +603,7 @@ class ProductLogic
         if ($filter && in_array('most_loved', $filter)) {
             $withCount[] = 'whislists';
         }
-        if ($best_reviewed_item_sort_by_general === 'review_count') {
-            $withCount[] = 'reviews';
-        }
+        // The reviews are counted below for every order; counting them twice is an error in MySQL.
 
         $query = Item::with('store')->
             whereHas('store', function($query)use($zone_id){

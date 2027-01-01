@@ -24,7 +24,7 @@ class SetupController extends Controller
 {
     /** Tabs of the page before AD-8 => where their settings are now. The rest of the old tabs come in later parts. */
     private const BEFORE = [
-        'business' => 'company', 'order' => 'orders', 'store' => 'stores', 'customer' => 'customers', 'deliveryman' => 'riders', 'disbursement' => 'payouts', 'refund-settings' => 'complaints', 'websocket' => 'live',
+        'business' => 'company', 'order' => 'orders', 'store' => 'stores', 'customer' => 'customers', 'deliveryman' => 'riders', 'disbursement' => 'payouts', 'refund-settings' => 'complaints', 'websocket' => 'live', 'priority' => 'lists',
     ];
 
     /** list => [model, its text, the longest text, who chooses from it] */

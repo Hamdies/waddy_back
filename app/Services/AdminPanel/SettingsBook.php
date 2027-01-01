@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Schema;
 class SettingsBook
 {
     /** The pages in the menu's order. */
-    public const PAGES = ['company', 'fees', 'orders', 'complaints', 'stores', 'customers', 'payouts', 'careful', 'riders', 'versions', ...ConnectionsBook::PAGES];
+    public const PAGES = ['company', 'fees', 'orders', 'complaints', 'stores', 'customers', 'payouts', 'lists', 'careful', 'riders', 'versions', ...ConnectionsBook::PAGES];
 
     /** Their settings are saved with the password only. */
     public const CAREFUL = ['careful', ...ConnectionsBook::PAGES];
@@ -147,7 +147,7 @@ class SettingsBook
                 'cash' => ['cash_in_hand_overflow_delivery_man' => $switch, 'dm_max_cash_in_hand' => ['money', 'min' => 1, 'need' => true, 'when' => 'cash_in_hand_overflow_delivery_man 1'], 'min_amount_to_pay_dm' => ['money', 'blank' => true]],
             ],
             'versions' => ['customer_app' => $app(''), 'store_app' => $app('_store'), 'rider_app' => $app('_deliveryman')],
-        ] + ConnectionsBook::book();
+        ] + ListsBook::book() + ConnectionsBook::book();
     }
 
     /** @return array<string, array<string, array>> card => key => description */

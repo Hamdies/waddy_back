@@ -273,7 +273,7 @@ class StoreLogic
 
     $query = Store::withOpen($longitude??0,$latitude??0)
             ->withMaxItemDiscount()
-            ->withCount(['items','campaigns'])
+            ->withCount(['items','campaigns','reviews','orders'])
             ->with(['discount'=>function($q){
                 return $q->validate();
             }, 'cuisines:id,name'])
@@ -295,15 +295,15 @@ class StoreLogic
             } else{
 
                 if($latest_stores_default_status != '1') {
-                    if($latest_stores_sort_by_unavailable == 'remove'){
+                    if($latest_stores_sort_by_temp_closed == 'remove'){
                         $query = $query->where('active', '>', 0);
-                    }elseif($latest_stores_sort_by_unavailable == 'last'){
+                    }elseif($latest_stores_sort_by_temp_closed == 'last'){
                         $query = $query->orderByDesc('active');
                     }
 
-                    if($latest_stores_sort_by_temp_closed == 'remove'){
+                    if($latest_stores_sort_by_unavailable == 'remove'){
                         $query = $query->having('open', '>', 0);
-                    }elseif($latest_stores_sort_by_temp_closed == 'last'){
+                    }elseif($latest_stores_sort_by_unavailable == 'last'){
                         $query = $query->orderBy('open', 'desc');
                     }
 
@@ -415,7 +415,8 @@ class StoreLogic
                     if($popular_store_sort_by_general == 'rating') {
                         $query->orderBy('store_rating', 'desc');
                     }
-                } elseif($popular_store_sort_by_general == 'review_count') {
+                }
+                if($popular_store_sort_by_general == 'review_count') {
                     $query = $query->orderByDesc('reviews_count');
                 } elseif($popular_store_sort_by_general == 'order_count') {
                     $query = $query->orderBy('orders_count', 'desc');

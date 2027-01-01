@@ -42,7 +42,7 @@ class AdminSetupTest extends VendorApiTestCase
     private const TABLES_TOO = [
         'admins' => 'f_name l_name email phone password image role_id zone_id remember_token login_remember_token is_logged_in', 'admin_roles' => 'name modules status', 'currencies' => 'country currency_code currency_symbol',
         'order_cancel_reasons' => 'reason user_type', 'refund_reasons' => 'reason', 'automated_messages' => 'message', 'store_subscriptions' => 'store_id', 'disbursements' => 'title created_for total_amount', 'orders' => 'order_status user_id store_id zone_id',
-        'users' => 'f_name l_name phone', 'delivery_men' => 'f_name l_name phone store_id', 'module_zone' => 'module_id zone_id', 'temp_products' => 'item_id store_id is_rejected',
+        'priority_lists' => 'name type value', 'users' => 'f_name l_name phone', 'delivery_men' => 'f_name l_name phone store_id', 'module_zone' => 'module_id zone_id', 'temp_products' => 'item_id store_id is_rejected',
     ];
 
     protected function setUp(): void
