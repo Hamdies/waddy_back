@@ -487,24 +487,14 @@ class VendorController extends Controller
         ->Notpos()
         ->first();
 
-        if($request['order_status']=='canceled')
-        {
-            if(!config('canceled_by_store'))
-            {
-                return response()->json([
-                    'errors' => [
-                        ['code' => 'status', 'message' => translate('messages.you_can_not_cancel_a_order')]
-                    ]
-                ], 403);
-            }
-            else if($order->confirmed)
-            {
-                return response()->json([
-                    'errors' => [
-                        ['code' => 'status', 'message' => translate('messages.you_can_not_cancel_after_confirm')]
-                    ]
-                ], 403);
-            }
+        // The app sends `status`; this used to read `order_status`, so the
+        // "stores may cancel" setting was never applied.
+        if ($request['status'] == 'canceled' && !config('canceled_by_store')) {
+            return response()->json([
+                'errors' => [
+                    ['code' => 'status', 'message' => translate('messages.you_can_not_cancel_a_order')]
+                ]
+            ], 403);
         }
 
         if($request['status'] =="confirmed" && !$vendor->stores[0]->sub_self_delivery && config('order_confirmation_model') == 'deliveryman' && $order->order_type != 'take_away')

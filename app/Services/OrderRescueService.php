@@ -156,9 +156,7 @@ class OrderRescueService
                 'type' => 'new_order',
                 'ring' => 1,
             ];
-            foreach ($tokens as $token) {
-                Helpers::send_push_notif_to_device($token, $data);
-            }
+            StorePushService::deliver($order->store, $tokens, $data);
         }
     }
 

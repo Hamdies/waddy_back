@@ -363,11 +363,13 @@ class ConfigController extends Controller
             return response()->json(['zone_id' => json_encode(array_column($data, 'id')), 'zone_data' => array_values($data)], 200);
         }
 
+        // 404 like "no zone here": the app reads any other status as a network
+        // blip and keeps the old zone, so a paused zone still looked open.
         return response()->json([
             'errors' => [
                 ['code' => 'coordinates', 'message' => translate('messages.we_are_temporarily_unavailable_in_this_area')]
             ]
-        ], 403);
+        ], 404);
     }
 
     public function place_api_autocomplete(Request $request)
@@ -386,6 +388,16 @@ class ConfigController extends Controller
             "input" => $request['search_text'],
             "languageCode" => app()->getLocale(),
         ];
+        // Prefer places near the map pin; the app sends it with every search.
+        if (is_numeric($request['lat']) && is_numeric($request['lng'])
+            && abs($request['lat']) <= 90 && abs($request['lng']) <= 180) {
+            $data['locationBias'] = [
+                'circle' => [
+                    'center' => ['latitude' => (float) $request['lat'], 'longitude' => (float) $request['lng']],
+                    'radius' => 20000.0,
+                ],
+            ];
+        }
 
         $headers = [
             "Content-Type: application/json",
@@ -490,7 +502,11 @@ class ConfigController extends Controller
         if ($validator->errors()->count() > 0) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
-        $response = Http::get('https://maps.googleapis.com/maps/api/geocode/json?latlng=' . $request->lat . ',' . $request->lng . '&key=' . $this->map_api_key);
+        $response = Http::get('https://maps.googleapis.com/maps/api/geocode/json', [
+            'latlng' => $request->lat . ',' . $request->lng,
+            'language' => app()->getLocale(),
+            'key' => $this->map_api_key,
+        ]);
         return $response->json();
     }
 
