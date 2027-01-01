@@ -52,8 +52,8 @@
     // Sound. Browsers keep a page silent until it is clicked once, so that is shown and any click ends it.
     const audio = new (window.AudioContext || window.webkitAudioContext)();
     const settings = () => {
-        const { tone, volume } = read('wd-sound', {});
-        return { tone: config.sounds[tone] ? tone : 'bell', volume: Math.min(100, Math.max(10, Number(volume) || 100)) };
+        const { volume } = read('wd-sound', {});
+        return { volume: Math.min(100, Math.max(10, Number(volume) || 100)) };
     };
     const loaded = new Map();
     let sounding = null; // { source, order }: what is heard now
@@ -62,8 +62,9 @@
         try { sounding?.source.stop(); } catch { /* it had just ended */ }
         sounding = null;
     };
-    const play = async (order, level = 1) => {
-        const { tone, volume } = settings();
+    // 'waddy' says the name once and rings; 'ring' only rings.
+    const play = async (order, level = 1, tone = 'waddy') => {
+        const { volume } = settings();
         const now = { order };
         if (sounding && order) return;
         hush();
@@ -115,14 +116,15 @@
         }
         if (!voice.held || audio.state !== 'running' || sounding) return;
         const now = Date.now();
-        if (fresh('rung', waiting).length) {
+        const first = fresh('rung', waiting).length > 0;
+        if (first) {
             keep(mine('ring-from'), now);
             nextRing = 0;
         }
         const quiet = now - read(mine('ring-from'), now) > LOUD_MS;
         if (now < nextRing || (quiet && now - read(mine('ring-last'), 0) < REMIND_MS)) return;
         keep(mine('ring-last'), now);
-        play(true, quiet ? 0.5 : 1).then(() => sounding?.source?.addEventListener('ended', () => { nextRing = Date.now() + 700; }));
+        play(true, quiet ? 0.5 : 1, first ? 'waddy' : 'ring').then(() => sounding?.source?.addEventListener('ended', () => { nextRing = Date.now() + 700; }));
     };
     const wake = () => { if (audio.state !== 'running') audio.resume(); };
     ['pointerdown', 'keydown'].forEach((kind) => window.addEventListener(kind, wake, true));
@@ -352,8 +354,7 @@
         $('wd-notes').textContent = text.notes[state === 'on' ? 'do_off' : 'do_on'];
     };
     const showSettings = () => {
-        const { tone, volume } = settings();
-        for (const choice of sheet.querySelectorAll('[name=wd-tone]')) choice.checked = choice.value === tone;
+        const { volume } = settings();
         $('wd-volume').value = volume;
         $('wd-loud').textContent = `${volume}%`;
         showNotes();
@@ -373,8 +374,8 @@
     sheet.addEventListener('click', (event) => { if (event.target === sheet || event.target.closest('[data-wd-close]')) sheet.close(); });
     sheet.addEventListener('close', () => { if (!sounding?.order) hush(); });
     sheet.addEventListener('change', ({ target }) => {
-        keep('wd-sound', { tone: sheet.querySelector('[name=wd-tone]:checked')?.value ?? settings().tone, volume: Number($('wd-volume').value) });
-        if (target.matches('[name=wd-tone], #wd-volume')) hear();
+        keep('wd-sound', { volume: Number($('wd-volume').value) });
+        if (target.matches('#wd-volume')) hear();
     });
     $('wd-volume').addEventListener('input', ({ target }) => { $('wd-loud').textContent = `${target.value}%`; });
     $('wd-hear').addEventListener('click', hear);

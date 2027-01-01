@@ -44,7 +44,7 @@
             'auth' => route('vendor.order.board.live'),
             'channel' => "private-store.$store->id",
         ] : null,
-        'sounds' => collect(['bell', 'chime', 'horn', 'ticket', 'classic'])->mapWithKeys(fn ($wdTone) => [$wdTone => VendorDesign::asset("sounds/$wdTone.mp3")]),
+        'sounds' => ['waddy' => VendorDesign::asset('sounds/waddy.mp3'), 'ring' => VendorDesign::asset('sounds/ring.mp3')],
         'text' => ['one' => __('panel.new_order_one'), 'many' => __('panel.new_order_many'), 'failed' => __('panel.failed'), 'offline' => __('panel.offline'), 'soundOff' => __('panel.sound_off'), 'noFile' => __('panel.no_file'),
             'close' => __('panel.close'), 'open' => __('panel.note_open'), 'notes' => collect(['none', 'blocked', 'off', 'on', 'do_on', 'do_off', 'hello', 'hello_about'])->mapWithKeys(fn ($wdKey) => [$wdKey => __("panel.notes_$wdKey")])],
     ];
@@ -153,9 +153,7 @@
     @if ($wdCanOrders)
         <fieldset>
             <legend>{{ __('panel.sound_order') }}</legend>
-            @foreach (array_keys($wdConfig['sounds']->all()) as $wdTone)
-                <label class="wd-tone"><input type="radio" name="wd-tone" value="{{ $wdTone }}"><b>{{ __("panel.tone_$wdTone") }}</b><span>{{ __("panel.tone_{$wdTone}_about") }}</span></label>
-            @endforeach
+            <div class="wd-tone"><b>{{ __('panel.tone_waddy') }}</b><span>{{ __('panel.tone_waddy_about') }}</span></div>
         </fieldset>
     @endif
     <label class="wd-volume">{{ __('panel.sound_volume') }}<output id="wd-loud"></output><input type="range" id="wd-volume" min="10" max="100" step="10"></label>

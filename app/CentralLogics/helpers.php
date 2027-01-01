@@ -1528,6 +1528,10 @@ class Helpers
             ]
         ];
 
+        if (!empty($data['alarm_tone'])) {
+            $postData = StorePushService::asAlarm($postData, $data['alarm_platform'] ?? null, (string) $data['alarm_tone']);
+        }
+
         return self::sendNotificationToHttp(self::as_rider_alarm($postData, (string) $data['type']));
     }
 
@@ -1558,7 +1562,7 @@ class Helpers
         return $postData;
     }
 
-    private static function push_rings(array $data, $order_id): bool
+    public static function push_rings(array $data, $order_id): bool
     {
         if ((string) $order_id === '') {
             return false;

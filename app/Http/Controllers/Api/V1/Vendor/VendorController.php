@@ -854,7 +854,7 @@ class VendorController extends Controller
                 $login->forceFill(['firebase_token' => '@'])->save();
             }
         } else {
-            StorePushService::register($login, $request['fcm_token'], $request['platform'], $request->header('X-localization'));
+            StorePushService::register($login, $request['fcm_token'], $request['platform'], $request->header('X-localization'), $request['alert_tone']);
             $login->forceFill(['firebase_token' => $request['fcm_token']])->save();
         }
 
