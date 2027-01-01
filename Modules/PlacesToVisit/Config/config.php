@@ -3,6 +3,12 @@
 return [
     'name' => 'PlacesToVisit',
 
+    // Is Waddy Spots open to customers? Closed until its launch: the app gets
+    // no Spots module, nobody can vote, no week is closed and nothing is drawn
+    // or pushed. Vouchers won before stay valid. Switched in the admin
+    // (Waddy Spots, Rules), which wins over this line.
+    'open' => false,
+
     // The weekly race flips on neighborhood time, independent of app.timezone
     'timezone' => 'Africa/Cairo',
 

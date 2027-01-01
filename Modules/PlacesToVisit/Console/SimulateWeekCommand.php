@@ -54,6 +54,9 @@ class SimulateWeekCommand extends Command
             return $this->cleanup();
         }
 
+        // A test week is played on purpose, also while Spots is closed.
+        config(['placestovisit.open' => true]);
+
         $outcome = (string) $this->option('outcome');
         if (!in_array($outcome, ['won', 'lost', 'onlooker'], true)) {
             $this->error("--outcome must be won, lost or onlooker (got \"{$outcome}\").");

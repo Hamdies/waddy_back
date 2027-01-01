@@ -386,6 +386,18 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::post('{box}/hands', 'ScratchDeskController@hand')->name('scratch.hand');
                 Route::delete('{box}/hands/{hand}', 'ScratchDeskController@dropHand')->name('scratch.hand.drop');
             });
+            Route::group(['prefix' => 'community', 'middleware' => 'module:community'], function () {
+                Route::get('/', 'CommunityDeskController@index')->name('community');
+                Route::post('settings', 'CommunityDeskController@settings')->name('community.settings');
+                Route::get('new', 'CommunityDeskController@create')->name('community.new');
+                Route::post('posts', 'CommunityDeskController@save')->name('community.add');
+                Route::get('posts/{post}', 'CommunityDeskController@show')->name('community.post');
+                Route::post('posts/{post}', 'CommunityDeskController@save')->name('community.save');
+                Route::post('posts/{post}/turn', 'CommunityDeskController@turn')->name('community.turn');
+                Route::post('posts/{post}/group', 'CommunityDeskController@group')->name('community.group');
+                Route::get('posts/{post}/file', 'CommunityDeskController@file')->name('community.file');
+                Route::delete('posts/{post}', 'CommunityDeskController@drop')->name('community.drop');
+            });
             Route::group(['prefix' => 'spots', 'middleware' => 'module:spots'], function () {
                 Route::get('/', 'SpotRaceController@week')->name('spots');
                 Route::post('close', 'SpotRaceController@close')->name('spots.close');

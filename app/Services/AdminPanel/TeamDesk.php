@@ -26,7 +26,7 @@ class TeamDesk
         'stores' => ['stores' => ['store'], 'plans' => ['subscription']],
         'products' => ['products' => ['item'], 'categories' => ['category'], 'units' => ['unit'], 'options' => ['attribute'], 'addons' => ['addon']],
         'people' => ['customers' => ['customer_management'], 'riders' => ['deliveryman']],
-        'grow' => ['coupons' => ['coupon'], 'cashback' => ['cashback'], 'banners' => ['banner'], 'campaigns' => ['campaign'], 'ads' => ['advertisement'], 'push' => ['notification'], 'spots' => ['spots']],
+        'grow' => ['coupons' => ['coupon'], 'cashback' => ['cashback'], 'banners' => ['banner'], 'campaigns' => ['campaign'], 'ads' => ['advertisement'], 'push' => ['notification'], 'community' => ['community'], 'spots' => ['spots']],
         'money' => ['payouts' => ['withdraw_list'], 'payouts_auto' => ['disbursement', 'account'], 'rider_pay' => ['provide_dm_earning'], 'cash' => ['collect_cash'], 'reports' => ['report']],
         'settings' => ['settings' => ['settings'], 'zones' => ['zone'], 'kinds' => ['module'], 'team' => ['employee'], 'roles' => ['custom_role']],
     ];

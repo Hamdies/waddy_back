@@ -31,6 +31,9 @@ class PlacePushService
      */
     public function checkLeadChange(int $placeId): void
     {
+        if (!RaceClock::isOpen()) {
+            return;
+        }
         try {
             $zoneId = Place::where('id', $placeId)->value('zone_id');
             $this->checkScope(null);
@@ -85,6 +88,9 @@ class PlacePushService
      */
     public function sendFinalHoursPushes(int $maxGap = 3): int
     {
+        if (!RaceClock::isOpen()) {
+            return 0;
+        }
         $period = \Modules\PlacesToVisit\Services\RaceClock::period();
         $sent = 0;
 

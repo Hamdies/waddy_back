@@ -12,6 +12,7 @@ class Settings
 
     /** Race setting => config path under placestovisit. */
     public const RACE = [
+        'open' => 'open',
         'prizeEnabled' => 'prize.enabled',
         'winnersPerWeek' => 'prize.winners_per_week',
         'validityDays' => 'prize.validity_days',
@@ -35,7 +36,7 @@ class Settings
         $values = [];
         foreach (self::RACE as $key => $path) {
             $value = config('placestovisit.' . $path);
-            $values[$key] = $key === 'prizeEnabled' ? (bool) $value : $value;
+            $values[$key] = in_array($key, ['open', 'prizeEnabled'], true) ? (bool) $value : $value;
         }
         return $values;
     }

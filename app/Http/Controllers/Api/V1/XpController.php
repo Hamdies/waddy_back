@@ -21,6 +21,12 @@ use Illuminate\Support\Facades\Validator;
 
 class XpController extends Controller
 {
+    /** What an action in Waddy Spots earns: nothing while Spots is closed, and the app leaves out what earns nothing. */
+    private static function spotsXp(string $action, int $usual): int
+    {
+        return config('placestovisit.open') ? (int) config("placestovisit.xp.$action", $usual) : 0;
+    }
+
     /**
      * Get XP configuration settings for client-side calculation.
      * This is a PUBLIC endpoint (no auth required) for caching on app startup.
@@ -56,10 +62,10 @@ class XpController extends Controller
             'xp_sources' => [
                 'order' => XpSetting::getInt('xp_per_order', 20),
                 'review' => XpSetting::getInt('xp_per_review', 30),
-                'vote' => (int) config('placestovisit.xp.vote', 5),
-                'place_review' => (int) config('placestovisit.xp.review', 10),
-                'photo_review' => (int) config('placestovisit.xp.photo_review', 15),
-                'place_submission' => (int) config('placestovisit.xp.submission_approved', 25),
+                'vote' => self::spotsXp('vote', 5),
+                'place_review' => self::spotsXp('review', 10),
+                'photo_review' => self::spotsXp('photo_review', 15),
+                'place_submission' => self::spotsXp('submission_approved', 25),
                 'streak_bonus' => XpSetting::getInt('streak_bonus_xp', 10),
             ],
         ], 200);

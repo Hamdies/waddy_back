@@ -22,6 +22,12 @@ class RaceClock
     /** Days between the Friday lock and the ISO Monday boundary. */
     private const SHIFT_DAYS = 3;
 
+    /** Is Spots open to customers? See `open` in the module's config. */
+    public static function isOpen(): bool
+    {
+        return (bool) config('placestovisit.open', false);
+    }
+
     public static function timezone(): string
     {
         return config('placestovisit.timezone', 'Africa/Cairo');

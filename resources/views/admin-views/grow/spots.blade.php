@@ -13,7 +13,8 @@
 @section('content')
     <div class="mo as al pe gr">
         <div class="ao-head"><div><h1>{{ __('admin.sp_title') }}</h1><p class="al-about">{{ __('admin.sp_ends', ['week' => SpotsDesk::week($period), 'day' => $last->translatedFormat('l'), 'time' => $last->translatedFormat('g:i a')]) }} · {{ $left >= 48 ? trans_choice('admin.sp_days_left', intdiv($left, 24), ['count' => intdiv($left, 24)]) : trans_choice('admin.sp_hours_left', $left, ['count' => $left]) }}</p></div></div>
-        @if ($unclosed)<div class="ao-tip pe-gap">{{ $icon('warn') }}<p><b>{{ __('admin.sp_unclosed') }}</b><span>{{ __('admin.sp_unclosed_about') }}</span></p><form action="{{ route('admin.grow.spots.close') }}" data-send data-ask="{{ __('admin.sp_close_ask') }}">@csrf<button class="wb-plain">{{ __('admin.sp_close') }}</button></form></div>@endif
+        @unless ($rules['open'])<div class="ao-tip pe-gap">{{ $icon('warn') }}<p><b>{{ __('admin.sp_closed_now') }}</b><span>{{ __('admin.sp_closed_about') }}</span></p><a class="wb-plain" href="{{ route('admin.grow.spots.rules') }}">{{ __('admin.page_spots_rules') }}</a></div>@endunless
+        @if ($unclosed && $rules['open'])<div class="ao-tip pe-gap">{{ $icon('warn') }}<p><b>{{ __('admin.sp_unclosed') }}</b><span>{{ __('admin.sp_unclosed_about') }}</span></p><form action="{{ route('admin.grow.spots.close') }}" data-send data-ask="{{ __('admin.sp_close_ask') }}">@csrf<button class="wb-plain">{{ __('admin.sp_close') }}</button></form></div>@endif
         <div class="wm-tiles gr-even">
             <section class="wh-card"><h2>{{ __('admin.sp_votes') }}</h2><strong>{{ number_format($votes) }}</strong><a class="wp-link" href="{{ route('admin.grow.spots.votes') }}">{{ __('admin.sp_see') }}</a></section>
             <section class="wh-card"><h2>{{ __('admin.sp_raced') }}</h2><strong>{{ number_format($raced) }}</strong><small>{{ trans_choice('admin.sp_of_places', $places, ['count' => number_format($places)]) }}</small></section>

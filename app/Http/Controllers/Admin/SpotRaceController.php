@@ -34,6 +34,9 @@ class SpotRaceController extends Controller
     /** It closes by itself every Friday; this is for the week it did not. */
     public function close(): JsonResponse
     {
+        if (!RaceClock::isOpen()) {
+            return self::wrong(__('admin.sp_closed_now'), 'week');
+        }
         $crowned = app(WinnerService::class)->closePeriod();
         SpotsDesk::refresh(RaceClock::lastClosedPeriod());
         if ($crowned->isEmpty()) {
@@ -86,7 +89,7 @@ class SpotRaceController extends Controller
         if ($validator->fails()) {
             return self::wrong($validator->errors()->first(), $validator->errors()->keys()[0]);
         }
-        SpotsDesk::saveRules(array_map(intval(...), $validator->validated()) + ['prizeEnabled' => $request->boolean('prizeEnabled')]);
+        SpotsDesk::saveRules(array_map(intval(...), $validator->validated()) + ['open' => $request->boolean('open'), 'prizeEnabled' => $request->boolean('prizeEnabled')]);
 
         return response()->json(['message' => __('admin.sp_rules_saved')]);
     }

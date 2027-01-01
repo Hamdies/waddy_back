@@ -97,6 +97,20 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
     Route::get('pets/categories', 'PetController@categories');
     Route::post('newsletter/subscribe','NewsletterController@index');
 
+    // Maadi Community: polls, events, announcements. No moduleId, because the app's first page sends none.
+    // `guest` on the cache is what keeps one person's vote out of everybody else's answer.
+    Route::group(['prefix' => 'community'], function () {
+        Route::get('/', 'CommunityController@index')->middleware('cache.response:60,guest');
+        Route::get('past', 'CommunityController@past')->middleware('cache.response:60,guest');
+        Route::get('posts/{post}', 'CommunityController@show')->whereNumber('post');
+        Route::group(['prefix' => 'posts/{post}', 'where' => ['post' => '[0-9]+'], 'middleware' => ['auth:api', 'throttle:30,1']], function () {
+            Route::post('vote', 'CommunityController@vote');
+            Route::post('rating', 'CommunityController@rate');
+            Route::post('ideas', 'CommunityController@suggest');
+            Route::match(['post', 'delete'], 'interest', 'CommunityController@interest');
+        });
+    });
+
     // Demand capture for un-served areas. Guest-capable (apiGuestCheck fills
     // $request->user when a token is present) because guests are the bulk of
     // out-of-zone traffic.

@@ -69,6 +69,7 @@ class AdminSpotsTest extends VendorApiTestCase
         DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', fn (...$parts) => implode('', $parts));
         Model::clearBootedModels();
         Cache::flush();
+        config(['placestovisit.open' => true]); // closed until its launch
         $this->as(1);
     }
 
@@ -322,6 +323,28 @@ class AdminSpotsTest extends VendorApiTestCase
         $this->assertSame([4, 5], DB::table('place_prizes')->orderBy('user_id')->pluck('user_id')->map(fn ($id) => (int) $id)->all());
         $this->assertFalse(SpotsDesk::unclosed());
         $this->send('close')->assertStatus(422);
+    }
+
+    public function test_before_its_launch_nothing_is_voted_closed_or_shown(): void
+    {
+        config(['placestovisit.open' => false]);
+        $last = RaceClock::lastClosedPeriod();
+        $this->vote(2, [4, 5], $last);
+        $this->send('close')->assertStatus(422)->assertJsonPath('message', __('admin.sp_closed_now'));
+        $this->assertSame([0, 0], [DB::table('place_winners')->count(), DB::table('place_prizes')->count()]);
+        $this->assertSame('spots_closed', app(VotingService::class)->vote(1, 1)['code']);
+        $this->assertSame(0, DB::table('place_votes')->where('period', RaceClock::period())->count());
+        $this->get('/admin/grow/spots')->assertOk()->assertSee(__('admin.sp_closed_now'));
+        $this->get('/admin/grow/spots/rules')->assertOk()->assertSee('name="open"', false);
+
+        $said = array_map(intval(...), array_diff_key(Settings::raceValues(), ['open' => 1]));
+        $this->send('rules', ['open' => 1] + $said)->assertOk();
+        $this->assertTrue(json_decode(DB::table('business_settings')->where('key', Settings::RACE_KEY)->value('value'), true)['open']);
+    }
+
+    public function test_a_place_never_gives_its_voucher_code_away(): void
+    {
+        $this->assertArrayNotHasKey('redeem_token', Place::find(1)->toArray());
     }
 
     public function test_a_voucher_is_used_once_and_only_in_time(): void

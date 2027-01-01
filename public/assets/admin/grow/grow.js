@@ -104,6 +104,9 @@
         field.addEventListener('blur', close);
     }
 
+    // On a page of its own, what was chosen before is there from the start.
+    for (const box of document.querySelectorAll('[data-pick][data-now]')) for (const row of JSON.parse(box.dataset.now)) chip(box, row);
+
     // -------------------------------------------------------------- the windows
 
     // After grow.js of the stores filled the window in.
@@ -124,7 +127,7 @@
         if (ticks) for (const tick of form.querySelectorAll('.gr-ticks [type=checkbox]')) tick.checked = ticks.includes(Number(tick.value));
         sync(form);
     }, true);
-    document.addEventListener('change', ({ target }) => { if (target.form?.closest('.gr-window')) sync(target.form); });
+    document.addEventListener('change', ({ target }) => { if (target.form?.matches('.gr-window form, form[data-parts]')) sync(target.form); });
 
     // --------------------------------------------- how a notification will look
 

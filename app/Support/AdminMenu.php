@@ -70,6 +70,7 @@ class AdminMenu
         'xp_levels' => 'points badge prize reward loyalty نقاط شارة جائزة جوائز مكافأة ولاء',
         'xp_settings' => 'points happy hour streak multiplier نقاط مضاعفة ساعة سعيدة',
         'xp_people' => 'points top customers نقاط أكثر العملاء',
+        'community' => 'poll vote survey event announcement maadi suggestion استطلاع تصويت رأي فعالية فعاليات إعلان معادي اقتراح',
         'spots_week' => 'race leaderboard board سباق ترتيب ودي',
         'spots_places' => 'cafe restaurant venue link counter مقهى كافيه مطعم رابط',
         'spots_lists' => 'category zone area kind تصنيف منطقة نوع',
@@ -232,6 +233,10 @@ class AdminMenu
                 ['scratch', 'admin.grow.scratch'],
                 ['~scratch_add', 'admin.grow.scratch', ['add' => 1]],
             ],
+            'community' => [
+                ['community', 'admin.grow.community'],
+                ['~community_add', 'admin.grow.community.new'],
+            ],
             'spots' => [
                 ['spots_week', 'admin.grow.spots'],
                 ['spots_places', 'admin.grow.spots.places'],
@@ -353,7 +358,7 @@ class AdminMenu
         'admin.people.wallets' => 'people.wallets', 'admin.people.bonuses*' => 'people.wallets', 'admin.people.messages*' => 'people.support', 'admin.people.*' => 'people.customers',
         'admin.users.*' => 'people.customers', 'admin.customer.*' => 'people.customers',
         'admin.grow.banners*' => 'grow.banners', 'admin.grow.campaigns*' => 'grow.campaigns', 'admin.grow.sales*' => 'grow.campaigns.flash_sales', 'admin.grow.ads*' => 'grow.ads', 'admin.grow.push*' => 'grow.push', 'admin.grow.scratch*' => 'grow.xp.scratch', 'admin.grow.xp*' => 'grow.xp',
-        'admin.grow.spots.place*' => 'grow.spots.spots_places', 'admin.grow.spots*' => 'grow.spots', 'admin.grow.*' => 'grow.coupons',
+        'admin.grow.community*' => 'grow.community', 'admin.grow.spots.place*' => 'grow.spots.spots_places', 'admin.grow.spots*' => 'grow.spots', 'admin.grow.*' => 'grow.coupons',
         'admin.money.payouts*' => 'money.payouts', 'admin.money.methods*' => 'money.payouts', 'admin.money.cash*' => 'money.cash', 'admin.money.reports' => 'money.reports', 'admin.money.taxes' => 'money.taxes', 'taxvat.*' => 'money.taxes',
         '*.report.*' => 'money.reports',
         'admin.setup.*' => 'settings.business', 'admin.zones.requests' => 'settings.delivery.zones_ask', 'admin.zones.*' => 'settings.delivery.zones', 'admin.business-settings.language.*' => 'settings.texts',

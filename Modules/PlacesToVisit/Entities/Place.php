@@ -16,6 +16,9 @@ class Place extends Model
     
     protected $guarded = ['id'];
 
+    /** The venue's only credential for its voucher page: never in an API answer. */
+    protected $hidden = ['redeem_token'];
+
     protected $casts = [
         'latitude' => 'decimal:8',
         'longitude' => 'decimal:8',

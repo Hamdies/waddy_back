@@ -17,6 +17,13 @@ class WinnerService
      */
     public function closePeriod(?string $period = null): Collection
     {
+        // Closed to customers: no winner, so no draw and no vouchers either.
+        // Here because the cron, the admin button and the lazy close on read
+        // all come through this method.
+        if (!RaceClock::isOpen()) {
+            return collect();
+        }
+
         $period = $period ?? $this->lastClosedPeriod();
 
         // Every caller that passes a period passes it from a `--period` flag,

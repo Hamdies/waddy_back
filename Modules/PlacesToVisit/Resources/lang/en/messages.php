@@ -130,4 +130,5 @@ return [
     'guest' => 'Guest',
     'delete' => 'Delete',
     'status' => 'Status',
+    'spots_closed' => 'Waddy Spots is not open yet',
 ];

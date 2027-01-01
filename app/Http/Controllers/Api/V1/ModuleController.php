@@ -35,6 +35,7 @@ class ModuleController extends Controller
                     $query->whereIn('zone_id', $zone_id);
                 })
                 ->active()
+                ->when(!config('placestovisit.open'), fn ($query) => $query->where('module_type', '!=', 'places')) // Waddy Spots before its launch
                 ->get();
         } else {
             $modules = Module::withCount([
@@ -51,6 +52,7 @@ class ModuleController extends Controller
                 })->notParcel();
             })
             ->active()
+            ->when(!config('placestovisit.open'), fn ($query) => $query->where('module_type', '!=', 'places')) // Waddy Spots before its launch
             ->get();
         }
 

@@ -27,6 +27,10 @@ class VotingService
         ?string $image = null,
         bool $switch = false
     ): array {
+        if (!RaceClock::isOpen()) {
+            return ['success' => false, 'code' => 'spots_closed', 'message' => trans('placestovisit::messages.spots_closed')];
+        }
+
         $period = $this->getCurrentPeriod();
 
         // Any vote this week, regardless of place

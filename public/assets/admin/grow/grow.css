@@ -75,3 +75,5 @@
 .gr-words { font-size: 17px; } .gr-foot { margin-top: 14px; color: var(--wd-light); } .gr-flat { border: 0; margin: 0; }
 @media (max-width: 760px) { .gr-services { grid-template-columns: minmax(0, 1fr); } .gr-vet { grid-template-columns: minmax(0, 1fr) 80px; } .gr-vet > :first-child { grid-column: 1 / -1; } .gr-week b { flex-basis: 84px; } .gr-week select { flex: 1; } .gr-week span:not([hidden]) { flex: 1 1 100%; } .gr-week span input { flex: 1; min-width: 0; } }
 .gr .ao-head .wm-row { align-items: center; }
+/* Maadi Community */
+.gr-place[hidden], .cm-option[hidden] { display: none; } .gr-place h2 { margin: 8px 0 0; } .cm-option + .cm-option { margin-top: 12px; } .gr .cm-board li { grid-template-columns: minmax(0, 1fr) auto; } .gr .cm-area .ws-row { border: 0; padding-top: 0; } .gr .gr-notes + .cm-area { margin-top: 18px; } .gr .cm-poll { margin-top: 16px; }
